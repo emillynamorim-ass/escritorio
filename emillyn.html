@@ -1820,7 +1820,7 @@ function getFinMes(mes) {
     if (prevData) {
       // Recorrentes entram no mês novo como "a receber"/"a pagar", no mesmo dia do mês (nunca como já recebidos)
       const vistos = new Set();
-      const copiar = (i, campo) => { const rid = i.recId || i.id; if (vistos.has(rid)) return null; vistos.add(rid); const c = { ...i, id: Date.now()+Math.random()+'', recId: rid, previsao: finDiaNoMes(mes, i[campo]) }; delete c.data; delete c.pago; return c; };
+      const copiar = (i, campo) => { const rid = i.recId || i.id; if (vistos.has(rid)) return null; vistos.add(rid); const c = { ...i, id: Date.now()+Math.random()+'', recId: rid, previsao: finDiaNoMes(mes, i[campo]) }; delete c.data; delete c.pago; delete c.dataPagamento; return c; };
       d.meses[mes] = {
         recebido: [],
         pendente: [ ...(prevData.recebido||[]).filter(i=>i.recorrente).map(i=>copiar(i,'data')), ...(prevData.pendente||[]).filter(i=>i.recorrente).map(i=>copiar(i,'previsao')) ].filter(Boolean),
