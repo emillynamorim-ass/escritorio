@@ -1824,7 +1824,7 @@ function getFinMes(mes) {
       d.meses[mes] = {
         recebido: [],
         pendente: [ ...(prevData.recebido||[]).filter(i=>i.recorrente).map(i=>copiar(i,'data')), ...(prevData.pendente||[]).filter(i=>i.recorrente).map(i=>copiar(i,'previsao')) ].filter(Boolean),
-        apagar: (prevData.apagar||[]).filter(i=>i.recorrente).map(i=>copiar(i,'previsao')).filter(Boolean),
+        apagar: [ ...(prevData.apagar||[]), ...(prevData.pagos||[]) ].filter(i=>i.recorrente).map(i=>copiar(i,'previsao')).filter(Boolean),
         meta: prevData.meta
       };
     } else {
@@ -1833,6 +1833,21 @@ function getFinMes(mes) {
     setFinData(d);
   }
   return d.meses[mes];
+}
+// Conserto único: meses criados pela versão antiga (recorrentes como "já recebido" e sem as contas fixas já pagas) são refeitos,
+// desde que ainda só tenham os lançamentos gerados automaticamente
+function consertarMesesGerados() {
+  if (!EAStore.getItem('ea_financeiro')) return; // dados ainda não carregados: não mexe em nada
+  const d = getFinData(); if (!d.meses || d._mesesV2) return;
+  const ks = Object.keys(d.meses).sort(); let mudou = false;
+  ks.forEach(k => {
+    const m = d.meses[k]; const prev = d.meses[getPrevMesStr(k)]; if (!prev || k < '2026-12') return;
+    const todos = [ ...(m.recebido||[]), ...(m.pendente||[]), ...(m.apagar||[]), ...(m.pagos||[]) ];
+    const soGerado = todos.length > 0 && todos.every(i => i.recorrente) && (m.recebido||[]).length > 0 && (m.recebido||[]).every(i => String(i.data||'').endsWith('-01')) && !(m.pagos||[]).length;
+    if (soGerado) { delete d.meses[k]; mudou = true; }
+  });
+  d._mesesV2 = true; setFinData(d);
+  if (mudou) Object.keys(d.meses).length && ks.forEach(k => { if (!getFinData().meses[k]) getFinMes(k); });
 }
 
 function mesLabel(mes) {
@@ -1855,6 +1870,7 @@ function nextMes() {
 function fmtBRL(n) { return 'R$'+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2}); }
 
 function renderFinanceiro() {
+  try { consertarMesesGerados(); } catch(e) { console.warn('[fin] conserto', e); }
   const mes = getFinMes(finMesAtual);
   const d = getFinData();
   document.getElementById('fin-mes-label').textContent = mesLabel(finMesAtual);
@@ -3750,6 +3766,7 @@ function nextMes() {
 function fmtBRL(n) { return 'R$'+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2}); }
 
 function renderFinanceiro() {
+  try { consertarMesesGerados(); } catch(e) { console.warn('[fin] conserto', e); }
   const mes = getFinMes(finMesAtual);
   const d = getFinData();
   document.getElementById('fin-mes-label').textContent = mesLabel(finMesAtual);
@@ -5479,7 +5496,27 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
     set('ov-piso-sub', meta > 0 ? '(' + Math.round(piso/meta*100) + '% da meta)' : '');
   }
   const _renderFinOrig = renderFinanceiro;
-  renderFinanceiro = function(){ _renderFinOrig.apply(this, arguments); try { renderFinV4(); } catch(e) { console.warn('[v4] fin', e); } };
+  renderFinanceiro = function(){ _renderFinOrig.apply(this, arguments); try { renderFinV4(); } catch(e) { console.warn('[v4] fin', e); } try { renderOvMes(); } catch(e) { console.warn('[ov] mes', e); } };
+
+  // Visão Geral sempre no mês de hoje + como fechou o mês anterior
+  function renderOvMes() {
+    const hoje = new Date(); const ym = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
+    const ant = new Date(hoje.getFullYear(), hoje.getMonth()-1, 1); const ymAnt = ant.getFullYear() + '-' + String(ant.getMonth()+1).padStart(2,'0');
+    const d = getFinData(); const nomes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    const tot = (m) => { const x = getFinMes(m); const meta = x.meta || d.meta || 6000; const rec = (x.recebido||[]).reduce((a,i)=>a+Number(i.valor),0); const pen = (x.pendente||[]).reduce((a,i)=>a+Number(i.valor),0); const ap = (x.apagar||[]).reduce((a,i)=>a+Number(i.valor),0); return { meta, rec, pen, receita: rec+pen, saldo: rec+pen-ap }; };
+    const a = tot(ym); const pct = a.meta > 0 ? Math.min(100, Math.round(a.receita/a.meta*100)) : 0;
+    const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+    const lbl = document.querySelector('#ov-receita') && document.querySelector('#ov-receita').parentElement.querySelector('.card-label');
+    if (lbl) lbl.textContent = 'Receita de ' + nomes[hoje.getMonth()];
+    set('ov-receita', brl(a.receita)); set('ov-meta', brl(a.meta));
+    set('ov-pct', pct + '% atingida · já recebido ' + brl(a.rec) + ' · saldo após contas ' + brl(a.saldo));
+    const p = tot(ymAnt); const pctAnt = p.meta > 0 ? Math.round(p.receita/p.meta*100) : 0;
+    let el = document.getElementById('ov-mes-anterior');
+    if (!el) { const card = document.getElementById('ov-meta') && document.getElementById('ov-meta').parentElement; if (card) { el = document.createElement('div'); el.id = 'ov-mes-anterior'; el.className = 'card-sub'; el.style.marginTop = '6px'; card.appendChild(el); } }
+    if (el) { el.innerHTML = p.receita > 0 ? ('<strong>' + nomes[ant.getMonth()].charAt(0).toUpperCase() + nomes[ant.getMonth()].slice(1) + ' fechou ' + brl(p.receita) + '</strong> · ' + pctAnt + '% da meta' + (p.receita >= p.meta ? ' ✓ meta batida' : '')) : ''; }
+    const side = document.querySelector('.sidebar-logo p, .logo p');
+    if (side && /·\s*\w{3}\/\d{4}/.test(side.textContent)) side.textContent = side.textContent.replace(/·\s*\w{3}\/\d{4}/, '· ' + nomes[hoje.getMonth()].slice(0,3).replace(/^./, c=>c.toUpperCase()) + '/' + hoje.getFullYear());
+  }
 
   // ---------- 2. Infoprodutos: lançamento duplo 30/11 ----------
   function patchInfoprodutos(arr) {
