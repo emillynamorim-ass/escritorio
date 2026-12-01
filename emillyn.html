@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(function(){
     var g=document.querySelectorAll('.sidebar .nav-group'); var alvo=g[g.length-1]; if(!alvo) return;
     var a=document.createElement('div'); a.className='nav-item'; a.textContent='👑 Minhas alunas ↗'; a.onclick=function(){ location.href='./#alunas'; }; alvo.appendChild(a);
+    var fb=document.createElement('div'); fb.className='nav-item'; fb.textContent='Feedbacks das alunas ↗'; fb.onclick=function(){ location.href='./#feedbacks'; }; alvo.appendChild(fb);
     var s=document.createElement('div'); s.className='nav-item'; s.textContent='Sair'; s.onclick=function(){ window.__FB&&window.__FB.sair(); }; alvo.appendChild(s);
   },1500);
 });
@@ -190,7 +191,11 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     convites:async()=>(await fdb.collection('convites').get()).docs.map(d=>({id:d.id,...d.data()})),
     setAtivo:(uid,v)=>fdb.doc('perfis/'+uid).update({ativo:!!v}),
     criarConvite:c=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO()}),
-    setConvite:(c,v)=>fdb.doc('convites/'+c).update({ativo:!!v})
+    setConvite:(c,v)=>fdb.doc('convites/'+c).update({ativo:!!v}),
+    enviarFeedback:d=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return fdb.collection('feedbacks').add({uid:u.uid,nome:String((p&&p.nome)||u.displayName||'Sem nome').slice(0,80),tipo:d.tipo,texto:String(d.texto).slice(0,3000),pagina:String(d.pagina||'').slice(0,40),criadoEm:hojeISO(),status:'novo'}); },
+    meusFeedbacks:async()=>(await fdb.collection('feedbacks').where('uid','==',auth.currentUser.uid).get()).docs.map(d=>({id:d.id,...d.data()})),
+    todosFeedbacks:async()=>(await fdb.collection('feedbacks').get()).docs.map(d=>({id:d.id,...d.data()})),
+    responderFeedback:(id,o)=>fdb.doc('feedbacks/'+id).update({status:o.status,resposta:o.resposta||'',respondidoEm:hojeISO()})
   };
   auth.getRedirectResult().catch(x=>{ const m=msgErr(x); if(m) setTimeout(()=>erro(m),300); });
   auth.onAuthStateChanged(fluxo);
@@ -1781,6 +1786,17 @@ function getPrevMesStr(mes) {
   return m === 1 ? (y-1)+'-12' : y+'-'+String(m-1).padStart(2,'0');
 }
 
+function finDiaNoMes(mes, dataRef) { const [y,m] = mes.split('-').map(Number); const dm = new Date(y, m, 0).getDate(); const dia = Math.min(Math.max(1, parseInt(String(dataRef||'').slice(8,10)) || 15), dm); return mes + '-' + String(dia).padStart(2,'0'); }
+// Mantém os meses seguintes que já existem em dia com um lançamento recorrente: atualiza, inclui ou tira
+function sincronizarRecorrente(d, mesBase, item, tipo, dataRef) {
+  const rid = item.recId || item.id; const destino = tipo === 'apagar' ? 'apagar' : 'pendente';
+  Object.keys(d.meses||{}).filter(k => k > mesBase).forEach(k => {
+    const m = d.meses[k];
+    ['recebido','pendente','apagar'].forEach(t => { if (m[t]) m[t] = m[t].filter(x => !((x.recId||x.id) === rid && t !== 'recebido')); });
+    if (item.recorrente) { const c = { ...item, id: Date.now()+Math.random()+'', recId: rid, previsao: finDiaNoMes(k, dataRef) }; delete c.data; (m[destino] || (m[destino] = [])).push(c); }
+  });
+}
+
 function getFinMes(mes) {
   const d = getFinData();
   if (!d.meses) d.meses = {};
@@ -1788,10 +1804,13 @@ function getFinMes(mes) {
     const prev = getPrevMesStr(mes);
     const prevData = d.meses[prev];
     if (prevData) {
+      // Recorrentes entram no mês novo como "a receber"/"a pagar", no mesmo dia do mês (nunca como já recebidos)
+      const vistos = new Set();
+      const copiar = (i, campo) => { const rid = i.recId || i.id; if (vistos.has(rid)) return null; vistos.add(rid); const c = { ...i, id: Date.now()+Math.random()+'', recId: rid, previsao: finDiaNoMes(mes, i[campo]) }; delete c.data; delete c.pago; return c; };
       d.meses[mes] = {
-        recebido: (prevData.recebido||[]).filter(i=>i.recorrente).map(i=>({...i, id: Date.now()+Math.random()+'', data: mes+'-01'})),
-        pendente: (prevData.pendente||[]).filter(i=>i.recorrente).map(i=>({...i, id: Date.now()+Math.random()+'', previsao: mes+'-15'})),
-        apagar: (prevData.apagar||[]).filter(i=>i.recorrente).map(i=>({...i, id: Date.now()+Math.random()+'', previsao: mes+'-15'})),
+        recebido: [],
+        pendente: [ ...(prevData.recebido||[]).filter(i=>i.recorrente).map(i=>copiar(i,'data')), ...(prevData.pendente||[]).filter(i=>i.recorrente).map(i=>copiar(i,'previsao')) ].filter(Boolean),
+        apagar: (prevData.apagar||[]).filter(i=>i.recorrente).map(i=>copiar(i,'previsao')).filter(Boolean),
         meta: prevData.meta
       };
     } else {
@@ -1927,7 +1946,8 @@ function saveFinItem() {
   const dataVal = document.getElementById('fin-data-input').value;
   const editId = document.getElementById('fin-edit-id').value;
   const categoria = document.getElementById('fin-categoria')?.value || '';
-  const item = { id: editId || (Date.now()+''), fonte, valor, recorrente, categoria };
+  const _antigo = editId ? ['recebido','pendente','apagar'].map(t=>(mes[t]||[]).find(i=>i.id==editId)).find(Boolean) : null;
+  const item = { id: editId || (Date.now()+''), fonte, valor, recorrente, categoria }; if (_antigo && _antigo.recId) item.recId = _antigo.recId;
   if (tipo==='recebido') item.data = dataVal; else item.previsao = dataVal;
   const getList = (m, t) => t==='recebido' ? (m.recebido||(m.recebido=[])) : t==='pendente' ? (m.pendente||(m.pendente=[])) : (m.apagar||(m.apagar=[]));
   const list = getList(mes, tipo);
@@ -1940,13 +1960,14 @@ function saveFinItem() {
       m2++; if(m2>12){m2=1;y++;}
       const key=y+'-'+String(m2).padStart(2,'0');
       const nm = d.meses[key] || getFinMes(key);
-      const nl = getList(nm, tipo);
+      const nl = getList(nm, tipo==='recebido' ? 'pendente' : tipo);
       const ni = {...item, id: Date.now()+i+Math.random()+''};
-      if(tipo==='recebido') ni.data=key+'-'+dia; else ni.previsao=key+'-'+dia;
-      const ei=nl.findIndex(x=>x.fonte===fonte); if(ei>=0) nl[ei]=ni; else nl.push(ni);
+      delete ni.data; ni.previsao=finDiaNoMes(key, finMesAtual+'-'+dia); ni.recId=item.recId||item.id;
+      const ei=nl.findIndex(x=>(x.recId||x.id)===(item.recId||item.id)||x.fonte===fonte); if(ei>=0) nl[ei]=ni; else nl.push(ni);
       d.meses[key]=nm;
     }
   }
+  if (!propagar) sincronizarRecorrente(d, finMesAtual, item, tipo, dataVal);
   setFinData(d);
   closeModal('modal-add-fin'); renderFinanceiro(); showToast(propagar?'Replicado em 12 meses!':'Salvo!','success');
 }
@@ -3820,7 +3841,8 @@ function saveFinItem() {
   const dataVal = document.getElementById('fin-data-input').value;
   const editId = document.getElementById('fin-edit-id').value;
   const categoria = document.getElementById('fin-categoria')?.value || '';
-  const item = { id: editId || (Date.now()+''), fonte, valor, recorrente, categoria };
+  const _antigo = editId ? ['recebido','pendente','apagar'].map(t=>(mes[t]||[]).find(i=>i.id==editId)).find(Boolean) : null;
+  const item = { id: editId || (Date.now()+''), fonte, valor, recorrente, categoria }; if (_antigo && _antigo.recId) item.recId = _antigo.recId;
   if (tipo==='recebido') item.data = dataVal; else item.previsao = dataVal;
   const getList = (m, t) => t==='recebido' ? (m.recebido||(m.recebido=[])) : t==='pendente' ? (m.pendente||(m.pendente=[])) : (m.apagar||(m.apagar=[]));
   const list = getList(mes, tipo);
@@ -3833,13 +3855,14 @@ function saveFinItem() {
       m2++; if(m2>12){m2=1;y++;}
       const key=y+'-'+String(m2).padStart(2,'0');
       const nm = d.meses[key] || getFinMes(key);
-      const nl = getList(nm, tipo);
+      const nl = getList(nm, tipo==='recebido' ? 'pendente' : tipo);
       const ni = {...item, id: Date.now()+i+Math.random()+''};
-      if(tipo==='recebido') ni.data=key+'-'+dia; else ni.previsao=key+'-'+dia;
-      const ei=nl.findIndex(x=>x.fonte===fonte); if(ei>=0) nl[ei]=ni; else nl.push(ni);
+      delete ni.data; ni.previsao=finDiaNoMes(key, finMesAtual+'-'+dia); ni.recId=item.recId||item.id;
+      const ei=nl.findIndex(x=>(x.recId||x.id)===(item.recId||item.id)||x.fonte===fonte); if(ei>=0) nl[ei]=ni; else nl.push(ni);
       d.meses[key]=nm;
     }
   }
+  if (!propagar) sincronizarRecorrente(d, finMesAtual, item, tipo, dataVal);
   setFinData(d);
   closeModal('modal-add-fin'); renderFinanceiro(); showToast(propagar?'Replicado em 12 meses!':'Salvo!','success');
 }
@@ -5941,6 +5964,8 @@ th,td{border-bottom:1px solid var(--line)!important}
 .modal-overlay{background:rgba(20,14,12,.45)!important;backdrop-filter:blur(2px)}
 .toast{border-radius:999px!important;background:var(--ink)!important}
 #ea-boot{background:#f3eee6!important;color:#231a17!important;font-family:var(--serif);font-size:22px}
+/* Botões de IA escondidos até a IA "Falar com a Emillyn" chegar (janeiro): fora do Claude eles não funcionam */
+[onclick*="analisarRelatorio"],[onclick*="gerarAnaliseEstrategia"],[onclick*="gerarRoteiroIA"],[onclick*="importarPostsTexto"],[onclick*="processImportPDF"],[onchange*="processImportPDF"]{display:none!important}
 @media (max-width:760px){main{margin-left:0!important;padding:66px 14px 40px!important}.page-header-left h2{font-size:32px!important}}
 </style>
 <script>
