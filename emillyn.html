@@ -75,7 +75,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
 .au-foot{text-align:center;font-size:11px;color:var(--muted);margin-top:16px}
 </style>
 <div id="auth" hidden>
-  <div class="au-art"><div class="e">Escritório Virtual · Emillyn Amorim</div>
+  <div class="au-art"><div class="e">Escritório Digital · Emillyn Amorim</div>
     <div><h1>O simples <em>bem feito</em> dá certo.</h1><p>Seu escritório virtual: vendas, clientes, finanças e conteúdo do seu negócio, organizados num lugar só.</p></div>
     <div class="sig">Emillyn Amorim</div></div>
   <div class="au-side"><div class="au-card"><div id="au-body"></div><div class="au-foot">Precisa de ajuda? WhatsApp (47) 99932-3070</div></div></div>
@@ -89,7 +89,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
   const LS={get:k=>{ try{ return localStorage.getItem(k); }catch(x){ return LS.m[k]||null; } },set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(x){ LS.m[k]=v; } },del:k=>{ try{ localStorage.removeItem(k); }catch(x){} delete LS.m[k]; },m:{}};
   const AVISO=`<div class="au-aviso">
     <h4>🔒 Onde ficam seus dados</h4><p>No Firebase, serviço de banco de dados do Google. Tudo trafega criptografado (HTTPS) e fica guardado criptografado nos servidores do Google.</p>
-    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li><li>Se você é da mentoria, o que você posta na <b>Central das Bests</b> (texto, foto, link, comentário) é visto por todas as alunas com acesso ativo e pela Emillyn. Não poste dados de clientes.</li></ul>
+    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li><li>Se você tem acesso à <b>Central das Bests</b>, o que você posta lá (texto, foto, link, comentário) é visto por todas as alunas com acesso ativo e pela Emillyn. Não poste dados de clientes.</li></ul>
     <h4>⚠️ Os riscos que dependem de você</h4><ul><li>Use uma senha que você <b>não</b> usa em outro lugar, ou entre com o Google (mais seguro).</li><li>Nunca passe sua senha para ninguém. A Emillyn nunca vai pedir.</li><li>Só entre pelo link oficial do escritório. Desconfie de links recebidos de outras pessoas.</li><li>Não deixe o escritório aberto em computador de outra pessoa. Use o botão Sair.</li><li>Faça backup de vez em quando (botão 📤 no menu).</li></ul>
     <h4>📋 Dados das suas clientes (LGPD)</h4><p>O escritório guarda nome, WhatsApp e aniversário das suas clientes. Cadastre só o necessário para atender, e apague quando a cliente pedir.</p>
     <h4>🗑️ Se quiser sair</h4><p>Peça pelo Suporte e sua conta e seus dados são apagados.</p></div>`;
@@ -191,8 +191,8 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     perfis:async()=>(await fdb.collection('perfis').get()).docs.map(d=>({id:d.id,...d.data()})),
     convites:async()=>(await fdb.collection('convites').get()).docs.map(d=>({id:d.id,...d.data()})),
     setAtivo:(uid,v)=>fdb.doc('perfis/'+uid).update({ativo:!!v}),
-    criarConvite:(c,plano)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:plano==='escritorio'?'escritorio':'mentoria'}),
-    setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:p==='escritorio'?'escritorio':'mentoria'}),
+    criarConvite:(c,plano)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(plano)?plano:'mentoria'}),
+    setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:['escritorio','comunidade'].includes(p)?p:'mentoria'}),
     setConvite:(c,v)=>fdb.doc('convites/'+c).update({ativo:!!v}),
     enviarFeedback:d=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return fdb.collection('feedbacks').add({uid:u.uid,nome:String((p&&p.nome)||u.displayName||'Sem nome').slice(0,80),tipo:d.tipo,texto:String(d.texto).slice(0,3000),pagina:String(d.pagina||'').slice(0,40),criadoEm:hojeISO(),status:'novo'}); },
     meusFeedbacks:async()=>(await fdb.collection('feedbacks').where('uid','==',auth.currentUser.uid).get()).docs.map(d=>({id:d.id,...d.data()})),

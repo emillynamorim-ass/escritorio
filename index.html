@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
-<title>Escrit&#243;rio Virtual &#183; Mentoria Estrutura</title>
+<title>Escrit&#243;rio Digital &#183; Emillyn Amorim</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -445,7 +445,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
 .au-foot{text-align:center;font-size:11px;color:var(--muted);margin-top:16px}
 </style>
 <div id="auth" hidden>
-  <div class="au-art"><div class="e">Escritório Virtual · Emillyn Amorim</div>
+  <div class="au-art"><div class="e">Escritório Digital · Emillyn Amorim</div>
     <div><h1>O simples <em>bem feito</em> dá certo.</h1><p>Seu escritório virtual: vendas, clientes, finanças e conteúdo do seu negócio, organizados num lugar só.</p></div>
     <div class="sig">Emillyn Amorim</div></div>
   <div class="au-side"><div class="au-card"><div id="au-body"></div><div class="au-foot">Precisa de ajuda? WhatsApp (47) 99932-3070</div></div></div>
@@ -459,7 +459,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
   const LS={get:k=>{ try{ return localStorage.getItem(k); }catch(x){ return LS.m[k]||null; } },set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(x){ LS.m[k]=v; } },del:k=>{ try{ localStorage.removeItem(k); }catch(x){} delete LS.m[k]; },m:{}};
   const AVISO=`<div class="au-aviso">
     <h4>🔒 Onde ficam seus dados</h4><p>No Firebase, serviço de banco de dados do Google. Tudo trafega criptografado (HTTPS) e fica guardado criptografado nos servidores do Google.</p>
-    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li><li>Se você é da mentoria, o que você posta na <b>Central das Bests</b> (texto, foto, link, comentário) é visto por todas as alunas com acesso ativo e pela Emillyn. Não poste dados de clientes.</li></ul>
+    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li><li>Se você tem acesso à <b>Central das Bests</b>, o que você posta lá (texto, foto, link, comentário) é visto por todas as alunas com acesso ativo e pela Emillyn. Não poste dados de clientes.</li></ul>
     <h4>⚠️ Os riscos que dependem de você</h4><ul><li>Use uma senha que você <b>não</b> usa em outro lugar, ou entre com o Google (mais seguro).</li><li>Nunca passe sua senha para ninguém. A Emillyn nunca vai pedir.</li><li>Só entre pelo link oficial do escritório. Desconfie de links recebidos de outras pessoas.</li><li>Não deixe o escritório aberto em computador de outra pessoa. Use o botão Sair.</li><li>Faça backup de vez em quando (botão 📤 no menu).</li></ul>
     <h4>📋 Dados das suas clientes (LGPD)</h4><p>O escritório guarda nome, WhatsApp e aniversário das suas clientes. Cadastre só o necessário para atender, e apague quando a cliente pedir.</p>
     <h4>🗑️ Se quiser sair</h4><p>Peça pelo Suporte e sua conta e seus dados são apagados.</p></div>`;
@@ -561,8 +561,8 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     perfis:async()=>(await fdb.collection('perfis').get()).docs.map(d=>({id:d.id,...d.data()})),
     convites:async()=>(await fdb.collection('convites').get()).docs.map(d=>({id:d.id,...d.data()})),
     setAtivo:(uid,v)=>fdb.doc('perfis/'+uid).update({ativo:!!v}),
-    criarConvite:(c,plano)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:plano==='escritorio'?'escritorio':'mentoria'}),
-    setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:p==='escritorio'?'escritorio':'mentoria'}),
+    criarConvite:(c,plano)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(plano)?plano:'mentoria'}),
+    setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:['escritorio','comunidade'].includes(p)?p:'mentoria'}),
     setConvite:(c,v)=>fdb.doc('convites/'+c).update({ativo:!!v}),
     enviarFeedback:d=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return fdb.collection('feedbacks').add({uid:u.uid,nome:String((p&&p.nome)||u.displayName||'Sem nome').slice(0,80),tipo:d.tipo,texto:String(d.texto).slice(0,3000),pagina:String(d.pagina||'').slice(0,40),criadoEm:hojeISO(),status:'novo'}); },
     meusFeedbacks:async()=>(await fdb.collection('feedbacks').where('uid','==',auth.currentUser.uid).get()).docs.map(d=>({id:d.id,...d.data()})),
@@ -998,12 +998,12 @@ const TAB={crm:'leads',fin:'resumo',ideias:'ideias',est:'produtos'};
 const UI={finMes:mesAtual(),igMes:mesAtual(),estMes:mesAtual(),semana:null,gFiltro:'todos',gBusca:'',iFiltro:'todos',cBusca:'',cFiltro:null};
 function sidebar(){
   const cfg=get('cfg',{});
-  document.title=cfg.negocio?'Escritório · '+cfg.negocio:'Meu Escritório';
+  document.title=(cfg.negocio?cfg.negocio+' · ':'')+(window.FB_MODE?MARCA():'Escritório');
   const nome=String(cfg.negocio||'Meu escritório').trim(); const ps=nome.split(' ');
   const logo=ps.length>1?esc(ps.slice(0,-1).join(' '))+' <em>'+esc(ps[ps.length-1])+'</em>':'<em>'+esc(nome)+'</em>';
   const admin=window.__CTX&&window.__CTX.isAdmin;
   const buscaAtual=($('#busca')&&$('#busca').value)||'';
-  $('#sidebar').innerHTML=`<div class="logo"><div class="logo-eyebrow">${PLANO()==='escritorio'?'Escritório Virtual':'Mentoria Estrutura'}</div><div class="logo-name">${logo}</div></div>`+
+  $('#sidebar').innerHTML=`<div class="logo"><div class="logo-eyebrow">${MARCA()}</div><div class="logo-name">${logo}</div></div>`+
     `<div class="side-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="busca" type="search" placeholder="Buscar…" autocomplete="off" aria-label="Buscar cliente, produto, processo" value="${esc(buscaAtual)}"><div class="search-res" id="busca-res" hidden></div></div>`+
     NAV().map(([g,itens])=>`<div class="nav-label">${g}</div>`+itens.map(([id,,t])=>`<button class="nav-item ${PAGE===id?'active':''}" onclick="ir('${id}')"><span class="dot" aria-hidden="true"></span>${t}</button>`).join('')).join('')+
     (admin&&window.FB_MODE?`<button class="nav-item" onclick="location.href='emillyn.html'">Meu escritório completo<span class="ext">↗</span></button>`:'')+
@@ -1663,6 +1663,8 @@ const CB={posts:null,erro:'',unsub:null,img:'',abertos:{},coment:{},rasc:{},novo
 /* Planos: 'mentoria' (tudo, com a Central) ou 'escritorio' (só o escritório). A Emillyn vê tudo. */
 const PLANO=()=>(window.__CTX&&window.__CTX.isAdmin)?'mentoria':((window.__CTX&&window.__CTX.perfil&&window.__CTX.perfil.plano)||'mentoria');
 const temCentral=()=>!window.FB_MODE||PLANO()!=='escritorio';
+const NOME_PLANO={mentoria:'Mentoria',comunidade:'BEST + Escritório',escritorio:'Escritório avulso'};
+const MARCA=()=>PLANO()==='mentoria'?'Escritório Mentoria Estrutura':'Escritório Digital';
 function ouvirCentral(){
   if(!window.FB_MODE||!window.__FB||CB.unsub) return;
   CB.unsub=window.__FB.ouvirCentral(L=>{ CB.posts=L; CB.erro='';
@@ -1676,11 +1678,11 @@ const quandoHora=iso=>{ const d=new Date(iso); const min=Math.round((Date.now()-
 const linkSeguro=u=>/^https?:\/\//i.test(String(u||''))?String(u):'';
 const dominio=u=>{ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return ''; } };
 PAGES.central=()=>{
-  if(window.FB_MODE&&!temCentral()) return head('Central das Bests','')+`<div class="section"><p style="margin:0">A Central das Bests é o espaço exclusivo das alunas da mentoria.</p></div>`;
+  if(window.FB_MODE&&!temCentral()) return head('Central das Bests','')+`<div class="section"><p style="margin:0">A Central das Bests é o espaço exclusivo das alunas da comunidade BEST e da mentoria.</p></div>`;
   if(!window.FB_MODE) return head('Central das Bests','O espaço de troca entre as alunas.')+`<div class="section"><p style="margin:0">A Central funciona no escritório do site, onde as alunas entram com login.</p></div>`;
   put('centralVisto',new Date().toISOString()); CB.novos=0;
   const eu=window.__FB.meuNome();
-  return head('Central das Bests','Compartilhe conquistas, dúvidas, posts e bastidores com as outras alunas. Só quem é da mentoria vê o que é postado aqui.')+
+  return head('Central das Bests','Compartilhe conquistas, dúvidas, posts e bastidores com as outras alunas. Só alunas com acesso à Central veem o que é postado aqui.')+
   `<div class="cb-wrap"><div class="section cb-comp"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="cb-av">${esc(iniciais(eu))}</div>
     <div style="flex:1;min-width:0"><textarea id="cb-txt" class="inp" maxlength="2000" placeholder="Compartilhe algo com as Bests…" style="min-height:80px"></textarea>
     <input id="cb-link" class="inp" style="width:100%;margin-top:8px" placeholder="Link (opcional): post, vídeo, site…">
@@ -1789,18 +1791,18 @@ PAGES.alunas=()=>{
   const site=location.origin+location.pathname;
   return head('👑 Minhas alunas','Você vê só o nome e o WhatsApp de cada cadastro. Os dados do negócio de cada aluna ficam só com ela.',`<button class="btn btn-ghost btn-sm" onclick="admCarregar()">↻ Atualizar</button>`)+
   `<div class="grid g3" style="margin-bottom:14px">${kpi('Alunas ativas',ativas,'','green')}${kpi('Pausadas',P.length-ativas,'sem acesso ao escritório','red')}${kpi('Códigos de convite',C.filter(c=>c.ativo).length+' ativo(s)',C.length+' no total','blue')}</div>
-  <div class="section"><div class="section-title"><span>Cadastros</span></div>${P.length?`<div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>WhatsApp</th><th>Plano</th><th>Desde</th><th>Último acesso</th><th>Convite</th><th>Acesso</th></tr></thead><tbody>${P.sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm))).map(p=>`<tr class="${p.ativo?'':'faded'}"><td><b>${esc(p.nome)}</b></td><td>${esc(p.whatsapp)} ${wppBtn(p.whatsapp,'','Chamar')}</td><td><select class="inp" style="padding:4px 8px;font-size:12px" onchange="admPlano('${esc(p.id)}',this.value)"><option value="mentoria" ${(p.plano||'mentoria')==='mentoria'?'selected':''}>Mentoria</option><option value="escritorio" ${p.plano==='escritorio'?'selected':''}>Só escritório</option></select></td><td>${p.criadoEm?fData(String(p.criadoEm).slice(0,10)):'—'}</td><td>${p.ultimoAcesso?fData(String(p.ultimoAcesso).slice(0,10))+` <span class="small muted">(${quando(diasAte(String(p.ultimoAcesso).slice(0,10)))})</span>`:'—'}</td><td><span class="badge b-gray">${esc(p.convite||'')}</span></td><td><button class="btn btn-sm ${p.ativo?'btn-ghost':'btn-primary'}" onclick="admAtivo('${esc(p.id)}',${!p.ativo})">${p.ativo?'Pausar':'Reativar'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma aluna cadastrada ainda. Crie um código de convite abaixo e mande para ela.</div>'}</div>
+  <div class="section"><div class="section-title"><span>Cadastros</span></div>${P.length?`<div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>WhatsApp</th><th>Plano</th><th>Desde</th><th>Último acesso</th><th>Convite</th><th>Acesso</th></tr></thead><tbody>${P.sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm))).map(p=>`<tr class="${p.ativo?'':'faded'}"><td><b>${esc(p.nome)}</b></td><td>${esc(p.whatsapp)} ${wppBtn(p.whatsapp,'','Chamar')}</td><td><select class="inp" style="padding:4px 8px;font-size:12px" onchange="admPlano('${esc(p.id)}',this.value)"><option value="mentoria" ${(p.plano||'mentoria')==='mentoria'?'selected':''}>Mentoria</option><option value="comunidade" ${p.plano==='comunidade'?'selected':''}>BEST + Escritório</option><option value="escritorio" ${p.plano==='escritorio'?'selected':''}>Escritório avulso</option></select></td><td>${p.criadoEm?fData(String(p.criadoEm).slice(0,10)):'—'}</td><td>${p.ultimoAcesso?fData(String(p.ultimoAcesso).slice(0,10))+` <span class="small muted">(${quando(diasAte(String(p.ultimoAcesso).slice(0,10)))})</span>`:'—'}</td><td><span class="badge b-gray">${esc(p.convite||'')}</span></td><td><button class="btn btn-sm ${p.ativo?'btn-ghost':'btn-primary'}" onclick="admAtivo('${esc(p.id)}',${!p.ativo})">${p.ativo?'Pausar':'Reativar'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma aluna cadastrada ainda. Crie um código de convite abaixo e mande para ela.</div>'}</div>
   <div class="section"><div class="section-title"><span>Códigos de convite</span></div>
-    <p class="small muted" style="margin-top:-6px">Só cria conta quem tem um código ativo. Cada código tem um plano: <b>Mentoria</b> (escritório + Central das Bests) ou <b>Só escritório</b> (para quem comprou só o escritório). Desativar um código não tira o acesso de quem já entrou.</p>
-    <form class="row" style="margin-bottom:10px" onsubmit="event.preventDefault();admNovoConvite()"><select class="inp" id="cv-plano" aria-label="Plano do código"><option value="mentoria">Plano Mentoria (com a Central)</option><option value="escritorio">Plano Só escritório</option></select><input class="inp" id="cv-novo" placeholder="ex: ESTRUTURA2027" style="flex:1;min-width:160px;text-transform:uppercase"><button type="button" class="btn btn-ghost btn-sm" onclick="$('#cv-novo').value='EST-'+Math.random().toString(36).slice(2,8).toUpperCase()">Gerar</button><button class="btn btn-primary btn-sm">Criar código</button></form>
-    ${C.length?C.map(c=>`<div class="li"><div class="grow"><b style="font-family:monospace;font-size:13px">${esc(c.id)}</b> <span class="badge ${c.plano==='escritorio'?'b-blue':'b-pink'}">${c.plano==='escritorio'?'Só escritório':'Mentoria'}</span> <span class="small muted">· ${uso[c.id]||0} cadastro(s)</span></div><span class="badge ${c.ativo?'b-green':'b-gray'}">${c.ativo?'ativo':'desativado'}</span><button class="btn btn-wpp btn-sm" onclick="copiar(${esc(JSON.stringify((c.plano==='escritorio'?'Oi! Seu acesso ao Escritório Virtual está liberado 💛\nVendas, clientes, financeiro e conteúdo do seu negócio num lugar só.':'Oi! Seu escritório da Mentoria Estrutura está pronto 💛')+'\n\n1. Entre em '+site+'\n2. Clique em "Criar conta" (ou entre com o Google, que é mais seguro)\n3. Use o código de convite: '+c.id+'\n\nQualquer dúvida, é só me chamar.'))})">Copiar mensagem</button><button class="btn btn-ghost btn-sm" onclick="admConvite('${esc(c.id)}',${!c.ativo})">${c.ativo?'Desativar':'Ativar'}</button></div>`).join(''):'<div class="empty">Nenhum código ainda.</div>'}
+    <p class="small muted" style="margin-top:-6px">Só cria conta quem tem um código ativo. Cada código tem um plano: <b>Mentoria</b> (Escritório Mentoria Estrutura + Central), <b>BEST + Escritório</b> (Escritório Digital + Central) ou <b>Escritório avulso</b> (Escritório Digital, sem a Central). Desativar um código não tira o acesso de quem já entrou.</p>
+    <form class="row" style="margin-bottom:10px" onsubmit="event.preventDefault();admNovoConvite()"><select class="inp" id="cv-plano" aria-label="Plano do código"><option value="mentoria">Mentoria (com a Central)</option><option value="comunidade">BEST + Escritório (com a Central)</option><option value="escritorio">Escritório avulso (sem a Central)</option></select><input class="inp" id="cv-novo" placeholder="ex: ESTRUTURA2027" style="flex:1;min-width:160px;text-transform:uppercase"><button type="button" class="btn btn-ghost btn-sm" onclick="$('#cv-novo').value='EST-'+Math.random().toString(36).slice(2,8).toUpperCase()">Gerar</button><button class="btn btn-primary btn-sm">Criar código</button></form>
+    ${C.length?C.map(c=>`<div class="li"><div class="grow"><b style="font-family:monospace;font-size:13px">${esc(c.id)}</b> <span class="badge ${c.plano==='escritorio'?'b-blue':c.plano==='comunidade'?'b-purple':'b-pink'}">${NOME_PLANO[c.plano||'mentoria']}</span> <span class="small muted">· ${uso[c.id]||0} cadastro(s)</span></div><span class="badge ${c.ativo?'b-green':'b-gray'}">${c.ativo?'ativo':'desativado'}</span><button class="btn btn-wpp btn-sm" onclick="copiar(${esc(JSON.stringify((c.plano==='mentoria'||!c.plano?'Oi! Seu Escritório Mentoria Estrutura está pronto 💛':c.plano==='comunidade'?'Oi! Seu Escritório Digital está liberado 💛\nVendas, clientes, financeiro e conteúdo do seu negócio num lugar só, e a Central das Bests para trocar com as outras alunas.':'Oi! Seu Escritório Digital está liberado 💛\nVendas, clientes, financeiro e conteúdo do seu negócio num lugar só.')+'\n\n1. Entre em '+site+'\n2. Clique em "Criar conta" (ou entre com o Google, que é mais seguro)\n3. Use o código de convite: '+c.id+'\n\nQualquer dúvida, é só me chamar.'))})">Copiar mensagem</button><button class="btn btn-ghost btn-sm" onclick="admConvite('${esc(c.id)}',${!c.ativo})">${c.ativo?'Desativar':'Ativar'}</button></div>`).join(''):'<div class="empty">Nenhum código ainda.</div>'}
   </div>`;
 };
 AFTER.alunas=()=>{ if(!ADM.perfis&&!ADM.erro) admCarregar(); };
 async function admCarregar(){ try{ const [p,c]=await Promise.all([window.__FB.perfis(),window.__FB.convites()]); ADM.perfis=p; ADM.convites=c; ADM.erro=''; }catch(e){ ADM.erro='Não consegui buscar os cadastros. Confira se as regras do Firebase foram publicadas.'; console.error(e); } if(PAGE==='alunas') render(); }
 async function admAtivo(uid,v){ try{ await window.__FB.setAtivo(uid,v); toast(v?'Acesso reativado':'Acesso pausado'); }catch(e){ toast('Não consegui mudar o acesso.'); } admCarregar(); }
 async function admNovoConvite(){ const c=$('#cv-novo').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,''); if(c.length<4){ toast('Use pelo menos 4 letras ou números'); return; } try{ await window.__FB.criarConvite(c,$('#cv-plano').value); toast('Código criado!'); }catch(e){ toast('Não consegui criar o código.'); } admCarregar(); }
-async function admPlano(uid,p){ try{ await window.__FB.setPlano(uid,p); toast(p==='escritorio'?'Agora no plano Só escritório':'Agora no plano Mentoria'); }catch(e){ toast('Não consegui mudar o plano.'); } admCarregar(); }
+async function admPlano(uid,p){ try{ await window.__FB.setPlano(uid,p); toast('Agora no plano '+NOME_PLANO[p]); }catch(e){ toast('Não consegui mudar o plano.'); } admCarregar(); }
 async function admConvite(c,v){ try{ await window.__FB.setConvite(c,v); }catch(e){ toast('Não consegui mudar o código.'); } admCarregar(); }
 
 /* ================== INÍCIO ================== */
