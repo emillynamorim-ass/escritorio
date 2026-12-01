@@ -478,7 +478,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div id="alerta-3dias"></div>
   <div id="ov-lanc"></div>
   <div class="cards cards-4">
-    <div class="card card-accent"><div class="card-label">Receita projetada</div><div class="card-value" id="ov-receita">—</div><div class="card-sub" id="ov-mes">Este mês · piso do próximo: <strong id="ov-piso">—</strong> <span id="ov-piso-sub"></span></div></div>
+    <div class="card card-accent"><div class="card-label">Receita do mês</div><div class="card-value" id="ov-receita">—</div><div class="card-sub" id="ov-mes">Este mês · piso do próximo: <strong id="ov-piso">—</strong> <span id="ov-piso-sub"></span></div></div>
     <div class="card card-green"><div class="card-label">Meta mensal</div><div class="card-value" id="ov-meta">R$6.000</div><div class="card-sub" id="ov-pct">—% atingida</div></div>
     <div class="card card-blue"><div class="card-label">Leads ativos</div><div class="card-value" id="ov-leads">—</div><div class="card-sub">No CRM</div></div>
     <div class="card card-yellow"><div class="card-label">Fechamentos</div><div class="card-value" id="ov-fechamentos">—</div><div class="card-sub">Este mês</div></div>
@@ -1831,7 +1831,7 @@ function renderFinanceiro() {
   const penTot = (mes.pendente||[]).reduce((a,i)=>a+Number(i.valor),0);
   const apagarTot = (mes.apagar||[]).reduce((a,i)=>a+Number(i.valor),0);
   const saldo = recTot + penTot - apagarTot;
-  const projPct = meta>0 ? Math.min(100, Math.round(saldo/meta*100)) : 0;
+  const receitaMes = recTot + penTot; const projPct = meta>0 ? Math.min(100, Math.round(receitaMes/meta*100)) : 0;
   const recPct = meta>0 ? Math.min(100, Math.round(recTot/meta*100)) : 0;
   document.getElementById('fin-recebido-total').textContent = fmtBRL(recTot);
   document.getElementById('fin-recebido-bar').style.width = recPct+'%';
@@ -1840,11 +1840,11 @@ function renderFinanceiro() {
   const apSub = document.getElementById('fin-apagar-sub'); if(apSub) apSub.textContent = (mes.apagar||[]).length+' item(s)';
   document.getElementById('fin-projetado').textContent = fmtBRL(saldo);
   document.getElementById('fin-projetado').style.color = saldo<0?'#d94040':'';
-  document.getElementById('fin-projetado-pct').textContent = projPct+'% da meta';
+  document.getElementById('fin-projetado-pct').textContent = 'receita '+fmtBRL(receitaMes)+' · '+projPct+'% da meta';
   document.getElementById('fin-meta-val').textContent = fmtBRL(meta);
-  document.getElementById('fin-gap').textContent = saldo>=meta ? '✅ Meta atingida!' : 'Gap: '+fmtBRL(Math.max(0,meta-saldo));
+  document.getElementById('fin-gap').textContent = receitaMes>=meta ? '✅ Meta atingida!' : 'Gap: '+fmtBRL(Math.max(0,meta-receitaMes));
   const ovR = document.getElementById('ov-receita');
-  if (ovR) { ovR.textContent = fmtBRL(saldo); document.getElementById('ov-meta').textContent = fmtBRL(meta); document.getElementById('ov-pct').textContent = projPct+'% atingida'; }
+  if (ovR) { ovR.textContent = fmtBRL(receitaMes); document.getElementById('ov-meta').textContent = fmtBRL(meta); document.getElementById('ov-pct').textContent = projPct+'% atingida · saldo após contas '+fmtBRL(saldo); }
 
   function renderList(items, tipo, cId, tId) {
     const el = document.getElementById(cId);
@@ -3724,7 +3724,7 @@ function renderFinanceiro() {
   const penTot = (mes.pendente||[]).reduce((a,i)=>a+Number(i.valor),0);
   const apagarTot = (mes.apagar||[]).reduce((a,i)=>a+Number(i.valor),0);
   const saldo = recTot + penTot - apagarTot;
-  const projPct = meta>0 ? Math.min(100, Math.round(saldo/meta*100)) : 0;
+  const receitaMes = recTot + penTot; const projPct = meta>0 ? Math.min(100, Math.round(receitaMes/meta*100)) : 0;
   const recPct = meta>0 ? Math.min(100, Math.round(recTot/meta*100)) : 0;
   document.getElementById('fin-recebido-total').textContent = fmtBRL(recTot);
   document.getElementById('fin-recebido-bar').style.width = recPct+'%';
@@ -3733,11 +3733,11 @@ function renderFinanceiro() {
   const apSub = document.getElementById('fin-apagar-sub'); if(apSub) apSub.textContent = (mes.apagar||[]).length+' item(s)';
   document.getElementById('fin-projetado').textContent = fmtBRL(saldo);
   document.getElementById('fin-projetado').style.color = saldo<0?'#d94040':'';
-  document.getElementById('fin-projetado-pct').textContent = projPct+'% da meta';
+  document.getElementById('fin-projetado-pct').textContent = 'receita '+fmtBRL(receitaMes)+' · '+projPct+'% da meta';
   document.getElementById('fin-meta-val').textContent = fmtBRL(meta);
-  document.getElementById('fin-gap').textContent = saldo>=meta ? '✅ Meta atingida!' : 'Gap: '+fmtBRL(Math.max(0,meta-saldo));
+  document.getElementById('fin-gap').textContent = receitaMes>=meta ? '✅ Meta atingida!' : 'Gap: '+fmtBRL(Math.max(0,meta-receitaMes));
   const ovR = document.getElementById('ov-receita');
-  if (ovR) { ovR.textContent = fmtBRL(saldo); document.getElementById('ov-meta').textContent = fmtBRL(meta); document.getElementById('ov-pct').textContent = projPct+'% atingida'; }
+  if (ovR) { ovR.textContent = fmtBRL(receitaMes); document.getElementById('ov-meta').textContent = fmtBRL(meta); document.getElementById('ov-pct').textContent = projPct+'% atingida · saldo após contas '+fmtBRL(saldo); }
 
   function renderList(items, tipo, cId, tId) {
     const el = document.getElementById(cId);
