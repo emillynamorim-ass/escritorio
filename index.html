@@ -329,6 +329,29 @@ textarea.inp{width:100%;resize:vertical;min-height:70px;line-height:1.55}
 #remoto{display:none;position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:3000;background:var(--ink);color:var(--ink-fg);border-radius:999px;padding:9px 10px 9px 18px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.2);align-items:center;gap:10px;max-width:calc(100vw - 24px)}
 #remoto button{background:var(--ink-fg);color:var(--ink);border:0;border-radius:999px;padding:5px 12px;font-weight:700;cursor:pointer}
 #menu-btn,#side-bg{display:none}
+/* CENTRAL DAS BESTS */
+.cb-wrap{max-width:680px}
+.cb-av{width:40px;height:40px;border-radius:50%;background:var(--pink-soft);color:var(--pink-dark);display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0}
+.cb-av.adm{background:var(--pink);color:var(--on-pink)}
+.cb-av.sm{width:30px;height:30px;font-size:11px}
+.cb-post{padding:18px 20px}
+.cb-post.fix{border-color:var(--pink)}
+.cb-fixtag{font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--pink-dark);margin-bottom:10px}
+.cb-txt{margin-top:12px;white-space:pre-wrap;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.cb-img{display:block;width:100%;max-height:560px;object-fit:cover;border-radius:14px;margin-top:12px;background:var(--surface2)}
+.cb-link{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--fg);background:var(--bg);overflow-wrap:anywhere}
+.cb-link span{font-size:12px;color:var(--muted)}
+.cb-link:hover{border-color:var(--pink)}
+.cb-acoes{display:flex;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cb-like{background:none;border:0;cursor:pointer;padding:6px 12px;border-radius:999px;font-weight:600;font-size:12.5px;color:var(--muted)}
+.cb-like:hover{background:var(--surface2);color:var(--fg)}
+.cb-like.on{color:var(--pink-dark);background:var(--pink-soft)}
+.cb-coments{margin-top:10px}
+.cb-com{display:flex;gap:8px;align-items:flex-start;margin-top:8px}
+.cb-bal{background:var(--surface2);border-radius:12px;padding:8px 12px;font-size:13px;flex:1;min-width:0;overflow-wrap:anywhere}
+.cb-prev{position:relative;margin-top:10px;display:inline-block}
+.cb-prev img{max-height:180px;border-radius:12px;display:block}
+.cb-prev .icon-btn{position:absolute;top:6px;right:6px;background:var(--surface)}
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:1250px){.home{grid-template-columns:minmax(0,1fr)}.home-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
 @media (max-width:1100px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -432,7 +455,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
   const LS={get:k=>{ try{ return localStorage.getItem(k); }catch(x){ return LS.m[k]||null; } },set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(x){ LS.m[k]=v; } },del:k=>{ try{ localStorage.removeItem(k); }catch(x){} delete LS.m[k]; },m:{}};
   const AVISO=`<div class="au-aviso">
     <h4>🔒 Onde ficam seus dados</h4><p>No Firebase, serviço de banco de dados do Google. Tudo trafega criptografado (HTTPS) e fica guardado criptografado nos servidores do Google.</p>
-    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li></ul>
+    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li><li>O que você posta na <b>Central das Bests</b> (texto, foto, link, comentário) é visto por todas as alunas com acesso ativo e pela Emillyn. Não poste dados de clientes.</li></ul>
     <h4>⚠️ Os riscos que dependem de você</h4><ul><li>Use uma senha que você <b>não</b> usa em outro lugar, ou entre com o Google (mais seguro).</li><li>Nunca passe sua senha para ninguém. A Emillyn nunca vai pedir.</li><li>Só entre pelo link oficial do escritório. Desconfie de links recebidos de outras pessoas.</li><li>Não deixe o escritório aberto em computador de outra pessoa. Use o botão Sair.</li><li>Faça backup de vez em quando (botão 📤 no menu).</li></ul>
     <h4>📋 Dados das suas clientes (LGPD)</h4><p>O escritório guarda nome, WhatsApp e aniversário das suas clientes. Cadastre só o necessário para atender, e apague quando a cliente pedir.</p>
     <h4>🗑️ Se quiser sair</h4><p>Peça pelo Suporte e sua conta e seus dados são apagados.</p></div>`;
@@ -539,7 +562,18 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     enviarFeedback:d=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return fdb.collection('feedbacks').add({uid:u.uid,nome:String((p&&p.nome)||u.displayName||'Sem nome').slice(0,80),tipo:d.tipo,texto:String(d.texto).slice(0,3000),pagina:String(d.pagina||'').slice(0,40),criadoEm:hojeISO(),status:'novo'}); },
     meusFeedbacks:async()=>(await fdb.collection('feedbacks').where('uid','==',auth.currentUser.uid).get()).docs.map(d=>({id:d.id,...d.data()})),
     todosFeedbacks:async()=>(await fdb.collection('feedbacks').get()).docs.map(d=>({id:d.id,...d.data()})),
-    responderFeedback:(id,o)=>fdb.doc('feedbacks/'+id).update({status:o.status,resposta:o.resposta||'',respondidoEm:hojeISO()})
+    responderFeedback:(id,o)=>fdb.doc('feedbacks/'+id).update({status:o.status,resposta:o.resposta||'',respondidoEm:hojeISO()}),
+    /* Central das Bests */
+    uid:()=>auth.currentUser&&auth.currentUser.uid,
+    meuNome:()=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return String((p&&p.nome)||u.displayName||(isAdmin(u)?'Emillyn Amorim':'Aluna')).slice(0,80); },
+    ouvirCentral:(cb,erro)=>fdb.collection('comunidade').orderBy('criadoEm','desc').limit(80).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),erro),
+    postar:d=>{ const u=auth.currentUser; return fdb.collection('comunidade').add({uid:u.uid,nome:window.__FB.meuNome(),admin:isAdmin(u),texto:String(d.texto||'').slice(0,2000),link:String(d.link||'').slice(0,500),img:d.img||'',criadoEm:hojeISO(),likes:[],nComentarios:0,fixado:false}); },
+    curtir:(id,on)=>{ const FV=firebase.firestore.FieldValue; return fdb.doc('comunidade/'+id).update({likes:on?FV.arrayUnion(auth.currentUser.uid):FV.arrayRemove(auth.currentUser.uid)}); },
+    comentarios:async id=>(await fdb.collection('comunidade/'+id+'/comentarios').orderBy('criadoEm').get()).docs.map(d=>({id:d.id,...d.data()})),
+    comentar:async(id,texto)=>{ const u=auth.currentUser; await fdb.collection('comunidade/'+id+'/comentarios').add({uid:u.uid,nome:window.__FB.meuNome(),admin:isAdmin(u),texto:String(texto).slice(0,1000),criadoEm:hojeISO()}); await fdb.doc('comunidade/'+id).update({nComentarios:firebase.firestore.FieldValue.increment(1)}); },
+    apagarComentario:async(id,cid)=>{ await fdb.doc('comunidade/'+id+'/comentarios/'+cid).delete(); await fdb.doc('comunidade/'+id).update({nComentarios:firebase.firestore.FieldValue.increment(-1)}); },
+    apagarPost:id=>fdb.doc('comunidade/'+id).delete(),
+    fixarPost:(id,v)=>fdb.doc('comunidade/'+id).update({fixado:!!v})
   };
   auth.getRedirectResult().catch(x=>{ const m=msgErr(x); if(m) setTimeout(()=>erro(m),300); });
   auth.onAuthStateChanged(fluxo);
@@ -948,7 +982,7 @@ function fecharLead(id){
 
 /* ================== NAVEGAÇÃO ================== */
 const NAV=()=>[
-  ['Principal',[['inicio','','Visão geral'],['crm','','Comercial e clientes'],['financeiro','','Financeiro'],['agenda','','Agenda'],['esteira','','Produtos e preços']]],
+  ['Principal',[['inicio','','Visão geral'],['central','',`Central das Bests${CB.novos?' ('+CB.novos+')':''}`],['crm','','Comercial e clientes'],['financeiro','','Financeiro'],['agenda','','Agenda'],['esteira','','Produtos e preços']]],
   ['Conteúdo',[['instagram','','Instagram'],['estrategia','','Estratégia do mês'],['stories','','Stories'],['tarefas','','Tarefas'],['ganchos','','Ganchos']]],
   ['Negócio',[['ideias','','Ideias e compras'],['marca','','Marca e identidade'],['processos','','Processos']]],
   ['Escritório',[['ajustes','⚙️','Ajustes e categorias'],['feedback','','Feedback e sugestões'],...(window.__CTX&&window.__CTX.isAdmin?[['alunas','👑','Minhas alunas'],['feedbacks','',`Feedbacks das alunas${FBK.novos?' ('+FBK.novos+')':''}`]]:[])]]
@@ -1618,6 +1652,73 @@ $('#import-input').addEventListener('change',function(){
   rd.readAsText(file);
 });
 
+/* ================== CENTRAL DAS BESTS (rede fechada das alunas ativas + Emillyn) ================== */
+const CB={posts:null,erro:'',unsub:null,img:'',abertos:{},coment:{},rasc:{},novos:0};
+function ouvirCentral(){
+  if(!window.FB_MODE||!window.__FB||CB.unsub) return;
+  CB.unsub=window.__FB.ouvirCentral(L=>{ CB.posts=L; CB.erro='';
+    const visto=get('centralVisto',''); const eu=window.__FB.uid();
+    CB.novos=L.filter(p=>p.uid!==eu&&String(p.criadoEm)>visto).length;
+    if(PAGE==='central'){ put('centralVisto',new Date().toISOString()); CB.novos=0; renderFeed(); } else sidebar(); },
+    e=>{ console.error(e); CB.erro='Não consegui carregar a Central. Confira se as regras do Firebase foram publicadas.'; if(PAGE==='central') renderFeed(); });
+}
+const iniciais=n=>(String(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('')||'·').toUpperCase();
+const quandoHora=iso=>{ const d=new Date(iso); const min=Math.round((Date.now()-d)/6e4); if(min<1) return 'agora'; if(min<60) return 'há '+min+' min'; const h=Math.round(min/60); if(h<24) return 'há '+h+' h'; return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}); };
+const linkSeguro=u=>/^https?:\/\//i.test(String(u||''))?String(u):'';
+const dominio=u=>{ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return ''; } };
+PAGES.central=()=>{
+  if(!window.FB_MODE) return head('Central das Bests','O espaço de troca entre as alunas.')+`<div class="section"><p style="margin:0">A Central funciona no escritório do site, onde as alunas entram com login.</p></div>`;
+  put('centralVisto',new Date().toISOString()); CB.novos=0;
+  const eu=window.__FB.meuNome();
+  return head('Central das Bests','Compartilhe conquistas, dúvidas, posts e bastidores com as outras alunas. Só quem é da mentoria vê o que é postado aqui.')+
+  `<div class="cb-wrap"><div class="section cb-comp"><div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="cb-av">${esc(iniciais(eu))}</div>
+    <div style="flex:1;min-width:0"><textarea id="cb-txt" class="inp" maxlength="2000" placeholder="Compartilhe algo com as Bests…" style="min-height:80px"></textarea>
+    <input id="cb-link" class="inp" style="width:100%;margin-top:8px" placeholder="Link (opcional): post, vídeo, site…">
+    <div id="cb-prev"></div>
+    <div class="row" style="margin-top:10px;justify-content:space-between"><label class="btn btn-ghost btn-sm" style="cursor:pointer">Adicionar foto<input type="file" id="cb-foto" accept="image/*" hidden></label><button class="btn btn-primary" id="cb-pub">Publicar</button></div></div></div></div>
+    <div id="cb-feed"></div></div>`;
+};
+AFTER.central=()=>{
+  if(!window.FB_MODE) return;
+  ouvirCentral(); renderFeed();
+  $('#cb-foto').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return; try{ CB.img=await reduzirFoto(f); $('#cb-prev').innerHTML=`<div class="cb-prev"><img src="${CB.img}" alt="Foto escolhida"><button class="icon-btn" onclick="CB.img='';this.parentElement.remove()" aria-label="Tirar foto">✕</button></div>`; polir($('#cb-prev')); }catch(x){ toast('Não consegui usar essa foto.'); } });
+  $('#cb-pub').onclick=async()=>{ const texto=$('#cb-txt').value.trim(); let link=$('#cb-link').value.trim(); if(link&&!/^https?:\/\//i.test(link)) link='https://'+link;
+    if(!texto&&!link&&!CB.img){ toast('Escreva algo, cole um link ou escolha uma foto'); return; }
+    const b=$('#cb-pub'); b.disabled=true; b.textContent='Publicando…';
+    try{ await window.__FB.postar({texto,link,img:CB.img}); CB.img=''; $('#cb-txt').value=''; $('#cb-link').value=''; $('#cb-prev').innerHTML=''; toast('Publicado!'); }catch(x){ console.error(x); toast('Não consegui publicar. Tente de novo.'); }
+    b.disabled=false; b.textContent='Publicar'; };
+};
+/* reduz a foto no próprio aparelho (máx. 1280px, JPEG) para caber no plano gratuito */
+function reduzirFoto(file){ return new Promise((ok,erro)=>{ const fr=new FileReader(); fr.onerror=erro; fr.onload=()=>{ const im=new Image(); im.onerror=erro; im.onload=()=>{ let max=1280,q=.78,out='';
+  for(let i=0;i<6;i++){ const s=Math.min(1,max/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*s); c.height=Math.round(im.height*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); out=c.toDataURL('image/jpeg',q); if(out.length<850000) break; max=Math.round(max*.8); q=Math.max(.5,q-.08); }
+  out.length<890000?ok(out):erro(new Error('grande')); }; im.src=fr.result; }; fr.readAsDataURL(file); }); }
+function renderFeed(){
+  const el=$('#cb-feed'); if(!el) return;
+  if(CB.erro){ el.innerHTML=`<div class="empty">${esc(CB.erro)}</div>`; return; }
+  if(!CB.posts){ el.innerHTML='<div class="empty">Carregando a Central…</div>'; return; }
+  const eu=window.__FB.uid(); const adm=window.__CTX&&window.__CTX.isAdmin;
+  const L=CB.posts.slice().sort((a,b)=>(b.fixado?1:0)-(a.fixado?1:0)||String(b.criadoEm).localeCompare(String(a.criadoEm)));
+  el.innerHTML=L.length?L.map(p=>{ const curti=(p.likes||[]).includes(eu); const lk=linkSeguro(p.link); const aberto=CB.abertos[p.id];
+    return `<article class="section cb-post ${p.fixado?'fix':''}">${p.fixado?'<div class="cb-fixtag">Fixado pela Emillyn</div>':''}
+      <div class="row" style="flex-wrap:nowrap"><div class="cb-av ${p.admin?'adm':''}">${esc(iniciais(p.nome))}</div><div style="flex:1;min-width:0"><b>${esc(p.nome)}</b>${p.admin?' <span class="badge b-pink">Mentora</span>':''}<div class="small muted">${quandoHora(p.criadoEm)}</div></div>
+      ${adm?`<button class="icon-btn" title="${p.fixado?'Desafixar':'Fixar no topo'}" onclick="cbFixar('${p.id}',${!p.fixado})">${p.fixado?'Desafixar':'Fixar'}</button>`:''}${p.uid===eu||adm?`<button class="icon-btn" onclick="cbApagar('${p.id}')" aria-label="Apagar post">✕</button>`:''}</div>
+      ${p.texto?`<div class="cb-txt">${esc(p.texto)}</div>`:''}
+      ${p.img&&/^data:image\/(jpeg|png|webp);base64,/.test(p.img)?`<img class="cb-img" src="${p.img}" alt="Foto de ${esc(p.nome)}" loading="lazy">`:''}
+      ${lk?`<a class="cb-link" href="${esc(lk)}" target="_blank" rel="noopener noreferrer"><b>${esc(dominio(lk))}</b><span>${esc(lk.length>70?lk.slice(0,70)+'…':lk)}</span></a>`:''}
+      <div class="cb-acoes"><button class="cb-like ${curti?'on':''}" onclick="cbCurtir('${p.id}',${!curti})" aria-pressed="${curti}">${curti?'♥':'♡'} ${(p.likes||[]).length||''} Curtir</button><button class="cb-like" onclick="cbAbrir('${p.id}')">${p.nComentarios||''} Comentar</button></div>
+      ${aberto?`<div class="cb-coments">${(CB.coment[p.id]||null)===null?'<p class="small muted">Carregando…</p>':CB.coment[p.id].map(c=>`<div class="cb-com"><div class="cb-av sm ${c.admin?'adm':''}">${esc(iniciais(c.nome))}</div><div class="cb-bal"><b>${esc(c.nome)}</b>${c.admin?' <span class="badge b-pink">Mentora</span>':''} <span class="small muted">${quandoHora(c.criadoEm)}</span><div>${esc(c.texto)}</div></div>${c.uid===eu||adm?`<button class="icon-btn" onclick="cbApagarCom('${p.id}','${c.id}')" aria-label="Apagar comentário">✕</button>`:''}</div>`).join('')}
+        <form class="row" style="margin-top:8px;flex-wrap:nowrap" onsubmit="event.preventDefault();cbComentar('${p.id}')"><input class="inp" id="cbc-${p.id}" maxlength="1000" placeholder="Escreva um comentário…" style="flex:1" value="${esc(CB.rasc[p.id]||'')}" oninput="CB.rasc['${p.id}']=this.value"><button class="btn btn-primary btn-sm">Enviar</button></form></div>`:''}
+    </article>`; }).join(''):'<div class="empty">Ainda não tem nada aqui. Que tal ser a primeira a postar?</div>';
+  polir(el);
+}
+async function cbCurtir(id,on){ try{ await window.__FB.curtir(id,on); }catch(e){ console.error(e); toast('Não consegui curtir.'); } }
+async function cbAbrir(id){ if(CB.abertos[id]){ delete CB.abertos[id]; renderFeed(); return; } CB.abertos[id]=true; CB.coment[id]=null; renderFeed(); await cbCarregarCom(id); }
+async function cbCarregarCom(id){ try{ CB.coment[id]=await window.__FB.comentarios(id); }catch(e){ console.error(e); CB.coment[id]=[]; } renderFeed(); }
+async function cbComentar(id){ const inp=$('#cbc-'+id); const t=inp.value.trim(); if(!t) return; inp.disabled=true; try{ await window.__FB.comentar(id,t); CB.rasc[id]=''; await cbCarregarCom(id); }catch(e){ console.error(e); toast('Não consegui comentar.'); inp.disabled=false; } }
+function cbApagar(id){ confirmar('Apagar este post da Central?',async()=>{ try{ await window.__FB.apagarPost(id); toast('Post apagado.'); }catch(e){ toast('Não consegui apagar.'); } }); }
+function cbApagarCom(id,cid){ confirmar('Apagar este comentário?',async()=>{ try{ await window.__FB.apagarComentario(id,cid); await cbCarregarCom(id); }catch(e){ toast('Não consegui apagar.'); } }); }
+async function cbFixar(id,v){ try{ await window.__FB.fixarPost(id,v); toast(v?'Fixado no topo.':'Desafixado.'); }catch(e){ toast('Não consegui fixar.'); } }
+
 /* ================== FEEDBACK (aluna envia; a Emillyn vê e responde) ================== */
 const FBK={meus:null,todos:null,erro:'',novos:0,filtro:'abertos'};
 const TIPOS_FB={duvida:['Dúvida','b-blue'],ideia:['Ideia de melhoria','b-green'],erro:['Algo deu errado','b-red']};
@@ -1697,6 +1798,7 @@ function iniciarEscritorio(){
     const h=location.hash.slice(1); if(PAGES[h]) PAGE=h;
     render(); $('#boot').remove();
     if(window.FB_MODE&&window.__CTX&&window.__CTX.isAdmin) carregarFeedbacks();
+    if(window.FB_MODE) ouvirCentral();
     if(!get('cfg',{}).tipo) boasVindas();
   })
   .catch(e=>{ console.error(e); $('#boot-msg').innerHTML='Não consegui buscar seus dados agora.<br><br><button class="btn btn-primary" onclick="location.reload()">Tentar de novo</button>'; });

@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded',function(){
   setTimeout(function(){
     var g=document.querySelectorAll('.sidebar .nav-group'); var alvo=g[g.length-1]; if(!alvo) return;
     var a=document.createElement('div'); a.className='nav-item'; a.textContent='👑 Minhas alunas ↗'; a.onclick=function(){ location.href='./#alunas'; }; alvo.appendChild(a);
+    var cb=document.createElement('div'); cb.className='nav-item'; cb.textContent='Central das Bests ↗'; cb.onclick=function(){ location.href='./#central'; }; alvo.appendChild(cb);
     var fb=document.createElement('div'); fb.className='nav-item'; fb.textContent='Feedbacks das alunas ↗'; fb.onclick=function(){ location.href='./#feedbacks'; }; alvo.appendChild(fb);
     var s=document.createElement('div'); s.className='nav-item'; s.textContent='Sair'; s.onclick=function(){ window.__FB&&window.__FB.sair(); }; alvo.appendChild(s);
   },1500);
@@ -88,7 +89,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
   const LS={get:k=>{ try{ return localStorage.getItem(k); }catch(x){ return LS.m[k]||null; } },set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(x){ LS.m[k]=v; } },del:k=>{ try{ localStorage.removeItem(k); }catch(x){} delete LS.m[k]; },m:{}};
   const AVISO=`<div class="au-aviso">
     <h4>🔒 Onde ficam seus dados</h4><p>No Firebase, serviço de banco de dados do Google. Tudo trafega criptografado (HTTPS) e fica guardado criptografado nos servidores do Google.</p>
-    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li></ul>
+    <h4>👤 Quem vê o quê</h4><ul><li>Só você vê os dados do seu escritório: vendas, clientes, finanças, conteúdo.</li><li>A Emillyn vê apenas o seu <b>nome</b> e <b>WhatsApp</b> de cadastro, para acompanhar quem está ativa na mentoria.</li><li>Ninguém vê a sua senha, nem a Emillyn: ela fica embaralhada no Google.</li><li>O que você posta na <b>Central das Bests</b> (texto, foto, link, comentário) é visto por todas as alunas com acesso ativo e pela Emillyn. Não poste dados de clientes.</li></ul>
     <h4>⚠️ Os riscos que dependem de você</h4><ul><li>Use uma senha que você <b>não</b> usa em outro lugar, ou entre com o Google (mais seguro).</li><li>Nunca passe sua senha para ninguém. A Emillyn nunca vai pedir.</li><li>Só entre pelo link oficial do escritório. Desconfie de links recebidos de outras pessoas.</li><li>Não deixe o escritório aberto em computador de outra pessoa. Use o botão Sair.</li><li>Faça backup de vez em quando (botão 📤 no menu).</li></ul>
     <h4>📋 Dados das suas clientes (LGPD)</h4><p>O escritório guarda nome, WhatsApp e aniversário das suas clientes. Cadastre só o necessário para atender, e apague quando a cliente pedir.</p>
     <h4>🗑️ Se quiser sair</h4><p>Peça pelo Suporte e sua conta e seus dados são apagados.</p></div>`;
@@ -195,7 +196,18 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     enviarFeedback:d=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return fdb.collection('feedbacks').add({uid:u.uid,nome:String((p&&p.nome)||u.displayName||'Sem nome').slice(0,80),tipo:d.tipo,texto:String(d.texto).slice(0,3000),pagina:String(d.pagina||'').slice(0,40),criadoEm:hojeISO(),status:'novo'}); },
     meusFeedbacks:async()=>(await fdb.collection('feedbacks').where('uid','==',auth.currentUser.uid).get()).docs.map(d=>({id:d.id,...d.data()})),
     todosFeedbacks:async()=>(await fdb.collection('feedbacks').get()).docs.map(d=>({id:d.id,...d.data()})),
-    responderFeedback:(id,o)=>fdb.doc('feedbacks/'+id).update({status:o.status,resposta:o.resposta||'',respondidoEm:hojeISO()})
+    responderFeedback:(id,o)=>fdb.doc('feedbacks/'+id).update({status:o.status,resposta:o.resposta||'',respondidoEm:hojeISO()}),
+    /* Central das Bests */
+    uid:()=>auth.currentUser&&auth.currentUser.uid,
+    meuNome:()=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return String((p&&p.nome)||u.displayName||(isAdmin(u)?'Emillyn Amorim':'Aluna')).slice(0,80); },
+    ouvirCentral:(cb,erro)=>fdb.collection('comunidade').orderBy('criadoEm','desc').limit(80).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),erro),
+    postar:d=>{ const u=auth.currentUser; return fdb.collection('comunidade').add({uid:u.uid,nome:window.__FB.meuNome(),admin:isAdmin(u),texto:String(d.texto||'').slice(0,2000),link:String(d.link||'').slice(0,500),img:d.img||'',criadoEm:hojeISO(),likes:[],nComentarios:0,fixado:false}); },
+    curtir:(id,on)=>{ const FV=firebase.firestore.FieldValue; return fdb.doc('comunidade/'+id).update({likes:on?FV.arrayUnion(auth.currentUser.uid):FV.arrayRemove(auth.currentUser.uid)}); },
+    comentarios:async id=>(await fdb.collection('comunidade/'+id+'/comentarios').orderBy('criadoEm').get()).docs.map(d=>({id:d.id,...d.data()})),
+    comentar:async(id,texto)=>{ const u=auth.currentUser; await fdb.collection('comunidade/'+id+'/comentarios').add({uid:u.uid,nome:window.__FB.meuNome(),admin:isAdmin(u),texto:String(texto).slice(0,1000),criadoEm:hojeISO()}); await fdb.doc('comunidade/'+id).update({nComentarios:firebase.firestore.FieldValue.increment(1)}); },
+    apagarComentario:async(id,cid)=>{ await fdb.doc('comunidade/'+id+'/comentarios/'+cid).delete(); await fdb.doc('comunidade/'+id).update({nComentarios:firebase.firestore.FieldValue.increment(-1)}); },
+    apagarPost:id=>fdb.doc('comunidade/'+id).delete(),
+    fixarPost:(id,v)=>fdb.doc('comunidade/'+id).update({fixado:!!v})
   };
   auth.getRedirectResult().catch(x=>{ const m=msgErr(x); if(m) setTimeout(()=>erro(m),300); });
   auth.onAuthStateChanged(fluxo);
