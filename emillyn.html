@@ -1356,6 +1356,570 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   </div>
 </div>
 
+<!-- RESTAURADO (versão de 27/11): páginas Processos e Estratégia + janelas de cadastro -->
+<!-- PROCESSOS -->
+<div id="page-processos" class="page">
+  <div class="page-header"><div class="page-header-left"><h2>📋 Processos</h2><p>Roteiros de DM prontos para copiar</p></div></div>
+  <div class="section"><div class="section-title"><span>🤖 ManyChat — GPS ("Comenta GPS")</span></div>
+    <div class="msg-box"><div class="msg-label">Mensagem 1</div>Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜<br><em style="color:var(--gray)">[Botão: Adorei!]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜')">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Mensagem 2</div>Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄<br><em style="color:var(--gray)">[Botão: Eu queroo → link WPP]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄')">📋 Copiar</button></div>
+  </div>
+  <div class="section"><div class="section-title"><span>✅ Checklist antes de publicar</span></div>
+    <div class="prose"><ul><li>Tem âncora pessoal (história ou situação real)?</li><li>O gancho cria tensão nos primeiros 3 segundos?</li><li>O CTA é específico — comenta GPS / BEST / link na bio?</li><li>Tem pelo menos 1 dado ou referência de autoridade?</li><li>Está alinhado com o foco da semana?</li><li>Maternidade aparece como contexto — nunca tema central?</li></ul></div>
+  </div>
+</div>
+
+<!-- ESTRATÉGIA MENSAL -->
+<div id="page-estrategia" class="page">
+  <div class="page-header">
+    <div class="page-header-left"><h2>📊 Estratégia Mensal</h2><p>Planejamento semanal, lançamentos e resultados</p></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="est-mes-sel" onchange="renderEstrategia()" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--brown)"></select>
+      <span id="est-novo-mes-form" style="display:none;align-items:center;gap:4px">
+        <input type="month" id="est-novo-mes-input" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:5px 8px;font-size:13px;color:var(--brown)">
+        <button class="btn btn-primary btn-sm" onclick="confirmarAddEstMes()">✓</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('est-novo-mes-form').style.display='none'">✕</button>
+      </span>
+      <button class="btn btn-ghost btn-sm" id="btn-add-est-mes" onclick="document.getElementById('est-novo-mes-form').style.display='flex';document.getElementById('btn-add-est-mes').style.display='none'">+ Novo mês</button>
+      <button class="btn btn-primary btn-sm" onclick="salvarEstrategia()">💾 Salvar</button>
+    </div>
+  </div>
+
+  <div id="est-vazio" style="text-align:center;padding:48px 24px;color:var(--gray)">
+    <div style="font-size:40px;margin-bottom:12px">📊</div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:6px">Nenhum mês criado ainda</div>
+    <div style="font-size:12px;margin-bottom:16px">Clique em "+ Novo mês" para começar a planejar</div>
+  </div>
+
+  <div id="est-conteudo" style="display:none">
+    <!-- Foco do mês -->
+    <div class="section">
+      <div class="section-title"><span>🎯 Foco Geral do Mês</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="form-group"><label>Meta principal</label><input type="text" id="est-meta" placeholder="ex: Fechar 4 GPS + 2 renovações BEST"></div>
+        <div class="form-group"><label>Produto/Serviço em destaque</label><input type="text" id="est-produto" placeholder="ex: GPS do Perfil"></div>
+      </div>
+      <div class="form-group"><label>Observações gerais do mês</label><textarea id="est-obs-geral" style="width:100%;min-height:55px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Viagens, eventos, período de férias, campanhas especiais..."></textarea></div>
+    </div>
+
+    <!-- Semanas -->
+    <div class="section">
+      <div class="section-title"><span>📅 Planejamento Semanal</span></div>
+      <div id="est-semanas-cont" style="display:flex;flex-direction:column;gap:14px"></div>
+    </div>
+
+    <!-- Resultado do mês -->
+    <div class="section">
+      <div class="section-title">
+        <span>✅ Resultado do Mês</span>
+        <button class="btn btn-ghost btn-sm" onclick="toggleEstResultado()">Expandir</button>
+      </div>
+      <div id="est-resultado-sec" style="display:none">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+          <div class="form-group"><label>💰 Faturamento do mês (R$)</label><input type="number" id="est-fat" placeholder="ex: 4500"></div>
+          <div class="form-group"><label>🎯 Meta atingida?</label><select id="est-meta-atingida"><option value="">-- selecione --</option><option value="sim">✅ Sim</option><option value="parcial">🟡 Parcialmente</option><option value="nao">❌ Não</option></select></div>
+        </div>
+        <div class="form-group"><label>✨ O que funcionou bem</label><textarea id="est-funcionou" style="width:100%;min-height:60px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Posts que bombaram, estratégias que converteram..."></textarea></div>
+        <div class="form-group"><label>🔧 O que precisa melhorar</label><textarea id="est-melhorar" style="width:100%;min-height:60px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="O que não funcionou, o que mudar no próximo mês..."></textarea></div>
+        <div class="form-group"><label>📊 Conexão com relatório Instagram</label>
+          <div id="est-rel-link" style="background:#faf5f2;border:1.5px solid #e8ddd8;border-radius:8px;padding:10px;font-size:12px;color:var(--brown)">
+            <span id="est-rel-preview">Salve o mês para ver o link com o relatório.</span>
+            <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="irParaRelatorio()">📈 Ver relatório do Instagram</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-primary" onclick="salvarEstrategia()">💾 Salvar resultado</button>
+        </div>
+        <div id="est-analise-loading" style="display:none;margin-top:8px" class="loading"><span class="spinner"></span>Gerando análise…</div>
+        <div id="est-analise-resultado" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAIS -->
+
+<!-- MODAL IMPORTAR POSTS DO INSTAGRAM -->
+<div class="modal-overlay" id="modal-ig-sync">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><h3>🔄 Importar Posts do Instagram</h3><button class="modal-close" onclick="closeModal('modal-ig-sync')">✕</button></div>
+    <div style="font-size:12px;color:var(--gray);margin-bottom:12px;line-height:1.5">
+      <strong style="color:var(--brown)">Como funciona:</strong> Vá ao seu perfil no Instagram, copie as legendas ou títulos dos posts recentes e cole aqui. A IA vai identificar e importar automaticamente.
+    </div>
+    <div class="form-group">
+      <label>Cole o texto dos seus posts aqui</label>
+      <textarea id="ig-sync-texto" style="width:100%;min-height:140px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex:
+📌 Como criar conteúdo sem tempo — 3 estratégias que uso
+Reel · 15/11/2026
+
+📌 Meu casamento + 30 mil em permuta
+Carrossel · 12/11/2026
+
+(pode colar direto do app, da notificação, ou escrever à mão)"></textarea>
+    </div>
+    <div style="font-size:11px;color:var(--gray);margin-bottom:12px">💡 Dica: no Instagram, abra cada post → os 3 pontinhos → Copiar link. Ou copie a legenda diretamente do feed.</div>
+    <div id="ig-sync-loading" style="display:none;margin-bottom:8px" class="loading"><span class="spinner"></span>Interpretando posts com IA…</div>
+    <div id="ig-sync-preview" style="margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('modal-ig-sync')">Cancelar</button>
+      <button class="btn btn-primary" onclick="importarPostsTexto()">✨ Importar com IA</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-lead">
+  <div class="modal">
+    <div class="modal-header"><h3>➕ Novo Lead</h3><button class="modal-close" onclick="closeModal('modal-add-lead')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Nome *</label><input type="text" id="lead-nome" placeholder="Nome ou @instagram"></div>
+        <div class="form-group"><label>Telefone (WPP)</label><input type="text" id="lead-telefone" placeholder="47999999999"></div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Canal de contato</label><select id="lead-canal"><option>Instagram</option><option>WhatsApp</option><option>Formulário</option><option>Grupo gratuito</option><option>Indicação</option><option>ManyChat</option></select></div>
+        <div class="form-group"><label>Categoria</label><select id="lead-origem"><option value="">-- selecione --</option><option>Instagram</option><option>YouTube</option><option>Anúncio</option><option>Indicação</option><option>Conteúdo orgânico</option><option>Grupo gratuito</option><option>ManyChat</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Detalhe (qual conteúdo, quem indicou...)</label><input type="text" id="lead-conteudo" placeholder="Ex: Reel carrossel, vídeo YT, indicação da Paula..."></div>
+        <div class="form-group"><label>Interesse</label><select id="lead-interesse"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Jornada Criativa</option><option>Outro</option></select></div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Estágio</label><select id="lead-estagio"><option>Lead frio</option><option>Conversa iniciada</option><option>Proposta enviada</option><option>Fechado</option><option>Perdido</option></select></div>
+        <div class="form-group"><label>Última conversa</label><input type="date" id="lead-data"></div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Valor (R$)</label><input type="number" id="lead-valor" placeholder="ex: 447.90"></div>
+        <div class="form-group"><label>📅 Retornar em</label><input type="date" id="lead-followup" title="Data para chamar novamente este lead"></div>
+      </div>
+      <div class="form-group"><label>Observações</label><textarea id="lead-obs"></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-lead')">Cancelar</button>
+        <button class="btn btn-primary" id="btn-salvar-lead" onclick="saveLead()">Salvar lead</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-view-lead">
+  <div class="modal"><div class="modal-header"><h3 id="view-lead-title">Lead</h3><button class="modal-close" onclick="closeModal('modal-view-lead')">✕</button></div><div id="view-lead-content"></div></div>
+</div>
+
+<div class="modal-overlay" id="modal-add-post">
+  <div class="modal">
+    <div class="modal-header"><h3 id="post-modal-title">📸 Registrar Post</h3><button class="modal-close" onclick="closeModal('modal-add-post')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Título / tema *</label><input type="text" id="post-titulo" placeholder="ex: Se o Instagram do Phil Dunphy fosse meu"></div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Data</label><input type="date" id="post-data"></div>
+        <div class="form-group"><label>Status</label><select id="post-status" onchange="togglePostLink()"><option value="publicado">✅ Publicado</option><option value="agendado">📅 Agendado</option><option value="rascunho">📝 Rascunho</option></select></div>
+      </div>
+      <div id="post-link-group" style="display:none" class="form-group"><label>🔗 Link do post (Instagram)</label><input type="url" id="post-link" placeholder="https://www.instagram.com/p/..."></div>
+      <div id="post-programado-group" style="display:none">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
+          <input type="checkbox" id="post-programado"> <span>✅ Já está programado no agendador</span>
+        </label>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Tipo</label><select id="post-tipo"><option>Carrossel</option><option>Reel</option><option>Story</option><option>Post estático</option></select></div>
+        <div class="form-group"><label>Série / Padrão</label><select id="post-serie"><option>Série 2 — Se o Instagram fosse meu</option><option>Série 3 — O que mudaria nesse perfil</option><option>Série 1 — Roube minhas Ideias</option><option>Padrão: Conectar</option><option>Padrão: Educar</option><option>Padrão: Converter</option><option>Outro</option></select></div>
+      </div>
+      <div style="font-size:12px;font-weight:600;color:var(--brown)">Insights</div>
+      <div class="form-grid form-grid-3">
+        <div class="form-group"><label>Alcance</label><input type="number" id="post-alcance" placeholder="0"></div>
+        <div class="form-group"><label>Curtidas</label><input type="number" id="post-curtidas" placeholder="0"></div>
+        <div class="form-group"><label>Salvamentos</label><input type="number" id="post-salvamentos" placeholder="0"></div>
+        <div class="form-group"><label>Comentários</label><input type="number" id="post-comentarios" placeholder="0"></div>
+        <div class="form-group"><label>Compartilhamentos</label><input type="number" id="post-compartilhamentos" placeholder="0"></div>
+        <div class="form-group"><label>Cliques</label><input type="number" id="post-cliques" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label>Observações</label><textarea id="post-obs" placeholder="O que funcionou, aprendizado..."></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-post')">Cancelar</button>
+        <button class="btn btn-primary" onclick="savePost()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-appt">
+  <div class="modal" style="max-width:580px;max-height:88vh;overflow-y:auto">
+    <div class="modal-header"><h3 id="appt-modal-title">📆 Novo Agendamento</h3><button class="modal-close" onclick="closeModal('modal-add-appt')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Título *</label><input type="text" id="appt-titulo" placeholder="ex: GPS do Perfil — @fulana"></div>
+      <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px">
+        <div class="form-group"><label>Data *</label><input type="date" id="appt-data"></div>
+        <div class="form-group"><label>Início *</label><input type="time" id="appt-hora"></div>
+        <div class="form-group"><label>Fim</label><input type="time" id="appt-hora-fim"></div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Categoria</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <select id="appt-categoria" style="flex:1" onchange="atualizarCorCategoria()"></select>
+            <div id="appt-cat-cor-preview" style="width:28px;height:34px;border-radius:6px;border:1px solid #e8d8d0;flex-shrink:0;transition:background .2s"></div>
+          </div>
+        </div>
+        <div class="form-group"><label>Lembrete</label>
+          <select id="appt-lembrete">
+            <option value="">Sem lembrete</option>
+            <option value="30min">30 min antes</option>
+            <option value="1h">1 hora antes</option>
+            <option value="2h">2 horas antes</option>
+            <option value="1d">1 dia antes</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Observações / Link da call</label><textarea id="appt-obs" placeholder="Link da call, contexto..." rows="2"></textarea></div>
+      <div style="border-top:1px solid #f0e0da;padding-top:12px;margin-top:4px">
+        <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">👥 Participantes</div>
+        <div id="appt-participantes-lista" style="margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="part-nome" placeholder="Nome" style="flex:1.2;border:1px solid #e8d8d0;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">
+          <input type="text" id="part-contato" placeholder="@instagram ou 📞" style="flex:1;border:1px solid #e8d8d0;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">
+          <button class="btn btn-ghost btn-sm" onclick="addParticipante()" style="white-space:nowrap">+ Adicionar</button>
+        </div>
+      </div>
+      <div style="border-top:1px solid #f0e0da;padding-top:12px;margin-top:4px">
+        <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📋 Notas</div>
+        <div class="form-group"><label style="color:#2563eb">📝 Antes do evento — pauta, contexto, o que preparar</label><textarea id="appt-notas-antes" rows="3" placeholder="O que precisa ser coberto? Contexto da pessoa, objetivos da reunião..."></textarea></div>
+        <div class="form-group"><label style="color:#2a7a4f">✅ Depois do evento — recap, decisões, próximos passos</label><textarea id="appt-notas-depois" rows="3" placeholder="O que foi decidido? Próximos passos? Resultados?"></textarea></div>
+        <div id="appt-crm-sync-container" style="display:none;margin-top:8px">
+          <label style="font-size:12px;color:var(--gray);margin-bottom:4px;display:block">💾 Salvar notas no CRM</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="appt-crm-lead" style="flex:1;border:1px solid #e8d8d0;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"></select>
+            <button class="btn btn-ghost btn-sm" onclick="syncNotasParaCRM()" style="color:#2a7a4f;border-color:#bbf7d0">💾 Salvar no CRM</button>
+          </div>
+        </div>
+      </div>
+      <div style="border-top:1px solid #f0e0da;padding-top:12px;margin-top:4px" id="appt-recorrencia-section">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;font-weight:600;color:var(--brown)">
+          <input type="checkbox" id="appt-recorrente" onchange="toggleRecorrencia()"> 🔄 Evento recorrente
+        </label>
+        <div id="appt-recorrencia-opts" style="display:none;margin-top:10px">
+          <div class="form-grid form-grid-2">
+            <div class="form-group"><label>Frequência</label>
+              <select id="appt-freq">
+                <option value="7">Toda semana</option>
+                <option value="14">A cada 2 semanas</option>
+                <option value="30">Todo mês</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Repetir por</label>
+              <select id="appt-repeticoes">
+                <option value="4">4 vezes</option>
+                <option value="8" selected>8 vezes</option>
+                <option value="12">12 vezes</option>
+                <option value="24">24 vezes</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="hidden" id="appt-edit-id">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-appt')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveAppt()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-cliente">
+  <div class="modal">
+    <div class="modal-header"><h3>🏢 Novo Cliente</h3><button class="modal-close" onclick="closeModal('modal-add-cliente')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Nome *</label><input type="text" id="cli-nome" placeholder="Nome do cliente ou empresa"></div>
+        <div class="form-group"><label>Valor</label><input type="text" id="cli-valor" placeholder="ex: R$600/mês"></div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Tipo</label><select id="cli-tipo"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Gerenciamento completo</option><option>Pacote stories</option><option>Publicidade</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Cor</label><select id="cli-cor"><option value="var(--green)">Verde</option><option value="var(--blue)">Azul</option><option value="var(--pink)">Rosa</option><option value="var(--yellow)">Amarelo</option><option value="var(--orange)">Laranja</option><option value="var(--purple)">Roxo</option></select></div>
+      </div>
+      <div class="form-group"><label>Observações</label><textarea id="cli-obs" placeholder="Detalhes do contrato, observações..."></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-cliente')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveCliente()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-entrega">
+  <div class="modal">
+    <div class="modal-header"><h3>📦 Nova Entrega</h3><button class="modal-close" onclick="closeModal('modal-add-entrega')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Descrição *</label><input type="text" id="entrega-desc" placeholder="ex: Reel de lançamento do produto"></div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Tipo de conteúdo</label><select id="entrega-tipo"><option value="">Outro</option><option value="Reel">🎬 Reel</option><option value="Carrossel">🎠 Carrossel</option><option value="Story">📖 Story</option><option value="Post estático">🖼 Post estático</option><option value="Relatório">📊 Relatório</option></select></div>
+        <div class="form-group"><label>Prazo</label><input type="text" id="entrega-prazo" placeholder="ex: Toda semana, Dia 1º"></div>
+      </div>
+      <input type="hidden" id="entrega-cliente-id">
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-entrega')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveEntrega()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-editar-meta">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header"><h3>🎯 Editar meta mensal</h3><button class="modal-close" onclick="closeModal('modal-editar-meta')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Nova meta (R$)</label><input type="number" id="meta-novo-val" placeholder="ex: 6000" step="100" style="font-size:18px;font-weight:700"></div>
+      <div class="form-group">
+        <label style="font-size:12px;font-weight:600;color:var(--brown)">Aplicar para:</label>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="radio" name="meta-scope" value="mes" checked> Só este mês</label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="radio" name="meta-scope" value="futuro"> Este mês e todos os próximos</label>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-editar-meta')">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarMeta()">Salvar meta</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-categorias-agenda">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h3>🎨 Categorias da Agenda</h3><button class="modal-close" onclick="closeModal('modal-categorias-agenda')">✕</button></div>
+    <div id="categorias-lista" style="margin-bottom:16px;max-height:280px;overflow-y:auto"></div>
+    <div style="border-top:1px solid #f0e0da;padding-top:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Nova categoria</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="color" id="nova-cat-cor" value="#e8936a" style="width:38px;height:36px;border:1.5px solid #e8d8d0;border-radius:8px;cursor:pointer;padding:2px;background:#fff">
+        <input type="text" id="nova-cat-nome" placeholder="Nome da categoria" style="flex:1;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit">
+        <button class="btn btn-primary btn-sm" onclick="adicionarCategoria()">Adicionar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-delete-recorrente">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header"><h3>🔄 Apagar evento recorrente</h3><button class="modal-close" onclick="closeModal('modal-delete-recorrente')">✕</button></div>
+    <p style="font-size:13px;color:var(--gray);margin-bottom:16px">Este evento faz parte de uma série recorrente. O que você quer fazer?</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-ghost" onclick="confirmarDeleteAppt('este')">Apagar só este evento</button>
+      <button class="btn btn-ghost" onclick="confirmarDeleteAppt('futuros')" style="color:#b03030;border-color:#f8d0d0">Apagar este e os próximos da série</button>
+      <button class="btn btn-ghost" onclick="confirmarDeleteAppt('todos')" style="color:#b03030;border-color:#f8d0d0">Apagar todos da série</button>
+      <button class="btn btn-primary" onclick="closeModal('modal-delete-recorrente')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-serie">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h3>📚 Nova Série</h3><button class="modal-close" onclick="closeModal('modal-add-serie')">✕</button></div>
+    <div class="form-group"><label>Título *</label><input type="text" id="serie-titulo" placeholder="ex: Casamento 💍"></div>
+    <div class="form-group"><label>Descrição</label><input type="text" id="serie-desc" placeholder="ex: Contagem regressiva do casamento"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-serie')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarSerie()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-padrao">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h3>🎯 Novo Padrão</h3><button class="modal-close" onclick="closeModal('modal-add-padrao')">✕</button></div>
+    <div class="form-group"><label>Padrão *</label><input type="text" id="padrao-nome" placeholder="ex: Reel de dica"></div>
+    <div class="form-group"><label>Objetivo</label><input type="text" id="padrao-objetivo" placeholder="ex: Educar + salvar"></div>
+    <div class="form-group"><label>CTA</label><input type="text" id="padrao-cta" placeholder="ex: Salva esse vídeo ✨"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-padrao')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarPadrao()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-edit-foco">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h3 id="foco-modal-title">📅 Nova Semana</h3><button class="modal-close" onclick="closeModal('modal-edit-foco')">✕</button></div>
+    <div class="form-group"><label>Semana</label><input type="text" id="foco-semana" placeholder="ex: Semana 1"></div>
+    <div class="form-group"><label>Período</label><input type="text" id="foco-periodo" placeholder="ex: 04–10 Nov"></div>
+    <div class="form-group"><label>Foco</label><input type="text" id="foco-foco" placeholder="ex: GPS + engajamento"></div>
+    <div class="form-group"><label>CTA</label><input type="text" id="foco-cta" placeholder="ex: Comenta GPS"></div>
+    <input type="hidden" id="foco-edit-idx" value="-1">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-edit-foco')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarFoco()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-texto-generico">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header"><h3 id="texto-gen-titulo">Editar</h3><button class="modal-close" onclick="closeModal('modal-texto-generico')">✕</button></div>
+    <p id="texto-gen-instrucao" style="font-size:12px;color:var(--gray);margin-bottom:10px"></p>
+    <textarea id="texto-gen-valor" rows="6" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:10px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-texto-generico')">Cancelar</button>
+      <button class="btn btn-primary" id="texto-gen-btn" onclick="">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-item-simples">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><h3 id="item-simples-titulo">Adicionar</h3><button class="modal-close" onclick="closeModal('modal-add-item-simples')">✕</button></div>
+    <div class="form-group"><label id="item-simples-label">Texto *</label><input type="text" id="item-simples-val" placeholder=""></div>
+    <div class="form-group" id="item-simples-extra-group" style="display:none"><label id="item-simples-extra-label">Detalhe</label><input type="text" id="item-simples-extra-val" placeholder=""></div>
+    <input type="hidden" id="item-simples-tipo" value="">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-item-simples')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarItemSimples()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-editar-tracker">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header"><h3 id="tracker-modal-title">🎯 Editar meta</h3><button class="modal-close" onclick="closeModal('modal-editar-tracker')">✕</button></div>
+    <div id="tracker-modal-celebracao" style="display:none;text-align:center;padding:16px;background:#f0fdf4;border-radius:10px;margin-bottom:16px;border:1px solid #bbf7d0">
+      <div style="font-size:36px;margin-bottom:6px">🎉</div>
+      <div style="font-weight:700;color:#2a7a4f;font-size:15px">Meta atingida!</div>
+      <div style="font-size:12px;color:var(--gray);margin-top:4px" id="tracker-celebracao-txt"></div>
+    </div>
+    <div class="form-group">
+      <label id="tracker-modal-label">Nova meta</label>
+      <input type="number" id="tracker-meta-val" placeholder="ex: 2000" step="1" style="font-size:18px;font-weight:700">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-editar-tracker')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarTrackerMeta()">Salvar meta</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-fin">
+  <div class="modal">
+    <div class="modal-header"><h3 id="fin-modal-title">💰 Nova Receita</h3><button class="modal-close" onclick="closeModal('modal-add-fin')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-grid form-grid-2" style="align-items:end">
+        <div class="form-group"><label>Fonte *</label><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"></div>
+        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><option>Social media</option><option>Design</option><option>Publi</option><option>Alunas</option><option>Mentoria</option><option>Outro</option></select></div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Valor (R$) *</label><input type="number" id="fin-valor-input" placeholder="0.00" step="0.01"></div>
+        <div class="form-group"><label id="fin-data-label">Data</label><input type="date" id="fin-data-input"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
+        <input type="checkbox" id="fin-recorrente"> <span>🔄 Recorrente (replica automaticamente mês a mês)</span>
+      </label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-top:4px">
+        <input type="checkbox" id="fin-propagar"> <span>📅 Replicar já nos próximos 12 meses</span>
+      </label>
+      <input type="hidden" id="fin-tipo-input">
+      <input type="hidden" id="fin-edit-id">
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-fin')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveFinItem()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-video">
+  <div class="modal">
+    <div class="modal-header"><h3>▶️ Novo Vídeo YouTube</h3><button class="modal-close" onclick="closeModal('modal-add-video')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Título *</label><input type="text" id="yt-titulo" placeholder="ex: Como criar conteúdo sendo mãe"></div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Status</label><select id="yt-status"><option value="ideia">💡 Ideia</option><option value="roteiro">✏️ Roteiro</option><option value="gravado">🎥 Gravado</option><option value="editado">🎬 Editado</option><option value="publicado">✅ Publicado</option></select></div>
+        <div class="form-group"><label>Data publicação</label><input type="date" id="yt-data"></div>
+      </div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Tipo</label><select id="yt-tipo"><option>Tutorial</option><option>Vlog</option><option>Educativo</option><option>Bastidor</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Views</label><input type="number" id="yt-views" placeholder="0"></div>
+      </div>
+      <div class="form-group"><label>Link (se publicado)</label><input type="url" id="yt-link" placeholder="https://youtube.com/watch?v=..."></div>
+      <div class="form-group"><label>Observações</label><textarea id="yt-obs" placeholder="Ideia, roteiro, notas..."></textarea></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-video')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveVideo()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-add-galeria">
+  <div class="modal">
+    <div class="modal-header"><h3>📸 Adicionar Print</h3><button class="modal-close" onclick="closeModal('modal-add-galeria')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>URL da imagem (opcional)</label><input type="url" id="galeria-url" placeholder="https://..."></div>
+      <div class="form-group"><label>Legenda / descrição *</label><input type="text" id="galeria-caption" placeholder="ex: Feedback da @fulana sobre o GPS"></div>
+      <div class="form-group"><label>Categoria</label><select id="galeria-cat"><option value="feedback">💬 Feedback de cliente</option><option value="resultado">🏆 Resultado de aluna</option><option value="seguidora">👥 Print de seguidora</option><option value="outro">Outro</option></select></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-add-galeria')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveGaleria()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-edit-entrega">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header"><h3>✏️ Editar Entrega</h3><button class="modal-close" onclick="closeModal('modal-edit-entrega')">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Título *</label><input type="text" id="ed-text" placeholder="Título da entrega"></div>
+      <div class="form-grid form-grid-2">
+        <div class="form-group"><label>Data / Prazo</label><input type="text" id="ed-prazo" placeholder="2026-12-07 ou Semana 1"></div>
+        <div class="form-group"><label>Tipo</label><input type="text" id="ed-tipo" placeholder="Receita, Mercado, Reel..."></div>
+      </div>
+      <input type="hidden" id="ed-cli-id">
+      <input type="hidden" id="ed-eId">
+      <input type="hidden" id="ed-mes">
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+        <button class="btn btn-ghost" onclick="closeModal('modal-edit-entrega')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveEntregaEdit()">Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+  </div>
+</div>
+
+<!-- Modal importar PDF de cliente -->
+<div class="modal-overlay" id="modal-import-pdf">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header"><h3>📄 Importar Calendário</h3><button class="modal-close" onclick="closeModal('modal-import-pdf')">✕</button></div>
+    <div class="form-grid">
+      <p style="font-size:12px;color:var(--gray);margin:0">Importando para <strong id="import-pdf-mes"></strong>.</p>
+      <div style="background:#fdf3f0;border:1px solid #f0d8d0;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--brown)">
+        <strong>Como usar:</strong> Abra o PDF no seu leitor (Adobe, Edge, Chrome...), pressione <strong>Ctrl+A</strong> para selecionar tudo e <strong>Ctrl+C</strong> para copiar. Depois cole abaixo.
+      </div>
+      <div class="form-group" style="margin:0">
+        <label style="font-size:12px">Texto copiado do PDF</label>
+        <textarea id="import-pdf-text" rows="7" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:10px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Cole aqui o texto do PDF..."></textarea>
+      </div>
+      <div>
+        <button class="btn btn-primary" onclick="processImportPDF()">🧠 Interpretar com IA</button>
+      </div>
+      <div id="import-pdf-status" style="font-size:12px;color:var(--brown);min-height:18px"></div>
+      <div id="import-pdf-preview" style="max-height:280px;overflow-y:auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CARTILHA MANOELA -->
+<div class="modal-overlay" id="modal-cartilha" style="align-items:flex-start;padding:20px 12px">
+  <div class="modal" style="max-width:720px;width:100%;max-height:90vh;display:flex;flex-direction:column;padding:0;overflow:hidden">
+    <div class="modal-header" style="padding:16px 20px;flex-shrink:0;border-bottom:1px solid #f0e8e4">
+      <div>
+        <h3 style="margin:0;font-size:16px">📚 Cartilha da Manoela Flores</h3>
+        <p style="margin:4px 0 0;font-size:11px;color:var(--gray)">Guia completo de stories para vender todos os dias</p>
+      </div>
+      <button class="modal-close" onclick="closeModal('modal-cartilha')">✕</button>
+    </div>
+    <div style="display:flex;gap:0;border-bottom:1px solid #f0e8e4;flex-shrink:0">
+      <button id="cartilha-tab-guia" onclick="switchCartilhaTab('guia')" style="padding:10px 20px;border:none;background:#fdf3f0;color:var(--brown);font-weight:700;font-size:12px;cursor:pointer;border-bottom:2px solid var(--pink)">📖 Guia Básico</button>
+      <button id="cartilha-tab-seq" onclick="switchCartilhaTab('seq')" style="padding:10px 20px;border:none;background:transparent;color:var(--gray);font-weight:600;font-size:12px;cursor:pointer;border-bottom:2px solid transparent">📋 30 Sequências</button>
+    </div>
+    <div id="cartilha-content" style="overflow-y:auto;padding:20px;flex:1;line-height:1.6"></div>
+  </div>
+</div>
+
 <!-- MODAL: Serviço / Infoproduto -->
 <div id="modal-servico" class="modal-overlay">
   <div class="modal" style="max-width:580px;width:95%;max-height:88vh;overflow-y:auto">
@@ -2740,7 +3304,7 @@ function renderGanchos(){
   el.innerHTML=g.map(x=>{
     const srv=_getSrvLabel(x.servico||'geral');
     const srvBadge=x.servico&&x.servico!=='geral'?'<span style="background:#f1f5f9;color:#334155;border-radius:10px;padding:1px 7px;font-size:10px;margin-left:4px">'+srv.emoji+' '+srv.nome+'</span>':'';
-    return '<div class="gancho-item" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:6px;width:100%"><span class="gancho-pilar badge '+(cls[x.pilar]||'pilar-todos')+'">'+x.pilar+'</span>'+srvBadge+'<button class="copy-btn" onclick="copyText(this,`'+x.text.replace(/`/g,'\\`').replace(/'/g,"\\'")+'`)" style="margin-left:auto">📋</button><button class="copy-btn" onclick="deleteGancho('+x.id+')" style="color:var(--red)">✕</button></div><span class="gancho-text" style="font-size:12.5px;line-height:1.5;color:var(--brown)">'+x.text+'</span></div>';
+    return '<div class="gancho-item" style="flex-wrap:wrap;gap:6px"><div style="display:flex;align-items:center;gap:6px;width:100%"><span class="gancho-pilar badge '+(cls[x.pilar]||'pilar-todos')+'">'+x.pilar+'</span>'+srvBadge+'<button class="copy-btn" data-t="'+String(x.text).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')+'" onclick="copyText(this,this.dataset.t)" style="margin-left:auto">📋</button><button class="copy-btn" onclick="deleteGancho('+x.id+')" style="color:var(--red)">✕</button></div><span class="gancho-text" style="font-size:12.5px;line-height:1.5;color:var(--brown)">'+x.text+'</span></div>';
   }).join('');
 }
 
@@ -4996,7 +5560,12 @@ function salvarEstrategia() {
     produto: document.getElementById('est-produto').value,
     obsGeral: document.getElementById('est-obs-geral').value,
     semanas,
-    resultado: data[mes]?.resultado || {}
+    resultado: {
+      faturamento: (document.getElementById('est-fat')||{}).value || '',
+      metaAtingida: (document.getElementById('est-meta-atingida')||{}).value || '',
+      funcionou: (document.getElementById('est-funcionou')||{}).value || '',
+      melhorar: (document.getElementById('est-melhorar')||{}).value || ''
+    }
   };
   setEstrategia(data);
   showToast('Estratégia salva!', 'success');
