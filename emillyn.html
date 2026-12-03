@@ -2981,6 +2981,7 @@ function renderClientes(){
           +'<div style="font-size:10px;color:var(--gray)">'+done+' publicados · '+inProgress+' em andamento</div>'
           +'<div style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end">'
             +'<button class="btn btn-ghost btn-sm" style="color:var(--blue);font-size:10px;padding:2px 6px" onclick="abrirImportNotion({tipo:\'cliente\',cId:\''+c.id+'\'})" title="Importar o planejamento do Notion (PDF ou CSV)">📄 Importar do Notion</button>'
+            +'<button class="btn btn-ghost btn-sm" style="color:#1da851;font-size:10px;padding:2px 6px" onclick="abrirCalendarioCliente(\''+c.id+'\')" title="Monta a mensagem do mês com datas e links do Drive">📲 Calendário pro cliente</button>'
             +'<button class="btn btn-ghost btn-sm" style="font-size:10px;padding:2px 6px;color:var(--gray)" onclick="openDeleteCliente(\''+c.id+'\')">✕</button>'
           +'</div>'
         +'</div>'
@@ -3017,6 +3018,7 @@ function renderClientes(){
                 +(window.eaEsc?eaEsc(e.text):e.text)
               +'</span>'
               +(fmtPrazo?'<span style="font-size:10px;color:var(--gray);white-space:nowrap;margin-left:4px">'+fmtPrazo+'</span>':'')
+              +(window.botaoDriveEA?botaoDriveEA(e.drive):'')
               +'<span class="status-badge status-'+st+'">'+PIPELINE_LABELS[st]+'</span>'
               +'<button onclick="event.stopPropagation();editEntrega(\''+c.id+'\',\''+e.id+'\',\''+mes+'\')" style="border:none;background:none;color:#b0a0a0;cursor:pointer;font-size:11px;padding:0 3px;line-height:1" title="Editar">✏️</button>'
               +'<button onclick="event.stopPropagation();delEntrega(\''+c.id+'\',\''+e.id+'\',\''+mes+'\')" style="border:none;background:none;color:#ccc;cursor:pointer;font-size:12px;padding:0 2px;line-height:1" title="Remover">×</button>'
@@ -3024,6 +3026,7 @@ function renderClientes(){
             +'<div class="entrega-detail" id="det-'+c.id+'-'+e.id+'">'
               +pipelineHtml(c.id,e.id,st,mes)
               +'<label style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;font-weight:600;color:var(--brown)">📅 Data de postagem <input type="date" value="'+(/^\d{4}-\d{2}-\d{2}$/.test(e.prazo||'')?e.prazo:'')+'" onclick="event.stopPropagation()" onchange="setEntregaData(\''+c.id+'\',\''+e.id+'\',\''+mes+'\',this.value)" style="border:1px solid #e8ddd8;border-radius:6px;padding:3px 6px;font-size:11px;font-family:inherit"></label>'
+              +'<label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;font-weight:600;color:var(--brown)">📁 Link do Drive <input type="url" value="'+(window.eaEsc?eaEsc(e.drive||''):'')+'" placeholder="Cola aqui o link do vídeo/arte no Drive" onclick="event.stopPropagation()" onchange="setEntregaDrive(\''+c.id+'\',\''+e.id+'\',\''+mes+'\',this.value)" style="flex:1;min-width:0;border:1px solid #e8ddd8;border-radius:6px;padding:3px 6px;font-size:11px;font-family:inherit"></label>'
               +(window.detalheEntregaNotion?detalheEntregaNotion(e):'')
               +'<textarea rows="2" style="width:100%;border:1px solid #e8ddd8;border-radius:6px;padding:6px 8px;font-size:11px;font-family:inherit;resize:vertical;margin-top:6px" placeholder="Notas de produção..." oninput="saveEntregaNotas(\''+c.id+'\',\''+e.id+'\',\''+mes+'\',this.value)">'+( e.notas||'')+'</textarea>'
             +'</div>'
@@ -5843,6 +5846,7 @@ function _renderPlanCard(item){
     <span style="background:${st.bg};color:${st.color};border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0">${st.label}</span>
     <span style="background:#fdf3ea;color:var(--brown);border-radius:20px;padding:2px 8px;font-size:11px;font-weight:600;flex-shrink:0">${fmtIcon} ${fmtLabel}</span>
     ${item.data?`<span style="font-size:11px;color:var(--gray);flex-shrink:0">${formatDate(item.data).slice(0,5)}</span>`:''}
+    ${item.drive&&window.botaoDriveEA?botaoDriveEA(item.drive):''}
     <span style="flex:1;font-size:13px;font-weight:600;color:var(--brown);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.titulo||'<em style="font-weight:400;color:var(--gray)">(sem título)</em>'}</span>
     ${srv.nome?`<span style="font-size:11px;color:var(--gray);flex-shrink:0">${srv.emoji} ${srv.nome}</span>`:''}
     <span style="font-size:14px;color:var(--gray);transform:rotate(${isExpanded?180:0}deg);transition:.2s;flex-shrink:0">▾</span>
@@ -5857,6 +5861,11 @@ function _renderPlanCard(item){
     <div style="margin-top:12px">
       <label style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px">Data de postagem</label>
       <input type="date" value="${item.data||''}" onchange="updatePlanField(${item.id},'data',this.value);renderPlanejamento()" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;color:var(--brown)">
+    </div>
+
+    <div style="margin-top:12px">
+      <label style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px">📁 Link do Drive (vídeo / arte pronta)</label>
+      <div style="display:flex;gap:6px;align-items:center"><input type="url" value="${eaEsc(item.drive||'')}" placeholder="Cola aqui o link do arquivo ou da pasta no Drive" onchange="updatePlanField(${item.id},'drive',this.value.trim());renderPlanejamento()" style="flex:1;border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;color:var(--brown);box-sizing:border-box">${botaoDriveEA(item.drive)}</div>
     </div>
 
     <div style="margin-top:12px">
@@ -6876,6 +6885,70 @@ function detalheEntregaNotion(e){
   if (e.materiais) h += bloco('Materiais para captação', linkificarEA(e.materiais));
   extras.forEach(([k,v]) => { h += bloco(eaEsc(k), linkificarEA(v)); });
   return h + '</div>';
+}
+
+// ============================================================
+// DRIVE + CALENDÁRIO PRO CLIENTE
+// ============================================================
+function linkSeguroEA(u){ u = String(u || '').trim(); return /^https:\/\//i.test(u) ? u : ''; }
+function botaoDriveEA(u){
+  const l = linkSeguroEA(u); if (!l) return '';
+  return '<a href="' + eaEsc(l) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="Abrir no Drive" style="flex-shrink:0;font-size:10px;font-weight:700;color:#1a73e8;background:#e8f0fe;border-radius:10px;padding:2px 8px;text-decoration:none;white-space:nowrap;margin-left:4px">▶ Drive</a>';
+}
+function setEntregaDrive(cId, eId, mes, url){
+  url = String(url || '').trim();
+  if (url && !linkSeguroEA(url)) { showToast('Cola o link completo, começando com https://', 'error'); return; }
+  const md = getCliMes(cId, mes); const e = (md.entregas || []).find(x => String(x.id) === String(eId));
+  if (!e) return; e.drive = url; setCliMes(cId, mes, md);
+  renderClientes();
+  const el = document.getElementById('det-' + cId + '-' + eId); if (el) el.classList.add('open');
+  const row = document.getElementById('row-' + cId + '-' + eId); if (row) row.classList.add('expanded');
+  showToast(url ? '📁 Link do Drive salvo' : 'Link removido', 'success');
+}
+const FMT_DIA_EA = iso => { const [y,m,d] = iso.split('-'); return d + '/' + m; };
+function textoCalendarioEA(c, mes){
+  const md = getCliMes(c.id, mes);
+  const nomes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const nomeMes = nomes[Number(mes.slice(5,7)) - 1];
+  const ents = (md.entregas || []).filter(e => !ehPlaceholderEA(e)).slice()
+    .sort((a,b) => (/^\d{4}-\d{2}-\d{2}$/.test(a.prazo) ? a.prazo : '9999').localeCompare(/^\d{4}-\d{2}-\d{2}$/.test(b.prazo) ? b.prazo : '9999'));
+  if (!ents.length) return '';
+  const linhas = ents.map(e => {
+    const dia = /^\d{4}-\d{2}-\d{2}$/.test(e.prazo || '') ? FMT_DIA_EA(e.prazo) : (e.prazo && e.prazo !== '--' ? e.prazo : 'sem data');
+    const tipo = e.tipo ? e.tipo + ' · ' : '';
+    const link = linkSeguroEA(e.drive);
+    return '*' + dia + '* · ' + tipo + e.text + (link ? '\n' + link : '');
+  });
+  return 'Oi! Segue o calendário de ' + nomeMes + ' do ' + c.nome + ' 🗓️\n\n' + linhas.join('\n\n') + '\n\nQualquer ajuste, me avisa por aqui.';
+}
+function abrirCalendarioCliente(cId){
+  const c = getClientes().find(x => String(x.id) === String(cId)); if (!c) return;
+  const mes = _cliMesAtivo;
+  const txt = textoCalendarioEA(c, mes);
+  if (!txt) { showToast('Esse mês ainda não tem entregas', 'error'); return; }
+  let m = document.getElementById('modal-cal-cliente');
+  if (!m) { m = document.createElement('div'); m.id = 'modal-cal-cliente'; m.className = 'modal-overlay'; document.body.appendChild(m); }
+  m.innerHTML = '<div class="modal" style="max-width:560px;width:95%">'
+    + '<div class="modal-header"><h3>📲 Calendário pro cliente · ' + eaEsc(c.nome) + '</h3><button class="modal-close" onclick="closeModal(\'modal-cal-cliente\')">✕</button></div>'
+    + '<div class="form-grid">'
+    + '<div class="form-group"><label>Mensagem (pode ajustar antes de mandar)</label><textarea id="cal-cli-texto" style="min-height:260px;font-size:12px;line-height:1.5"></textarea></div>'
+    + '<div class="form-group"><label>WhatsApp do cliente (fica salvo)</label><input type="tel" id="cal-cli-wpp" placeholder="(47) 99999-9999" value="' + eaEsc(c.whatsapp || '') + '"></div>'
+    + '<div style="font-size:11px;color:var(--gray)">Posts com link do Drive vão com o link logo abaixo. Os que estão sem data aparecem como "sem data".</div>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'
+    + '<button class="btn btn-ghost" onclick="copiarTextoEA(document.getElementById(\'cal-cli-texto\').value)">📋 Copiar</button>'
+    + '<button class="btn btn-wpp" onclick="enviarCalendarioEA(\'' + c.id + '\')">Abrir no WhatsApp</button>'
+    + '</div></div></div>';
+  document.getElementById('cal-cli-texto').value = txt;
+  openModal('modal-cal-cliente');
+}
+function enviarCalendarioEA(cId){
+  const txt = document.getElementById('cal-cli-texto').value;
+  const tel = document.getElementById('cal-cli-wpp').value.trim();
+  let num = tel.replace(/\D/g, '');
+  if (num && num.length <= 11) num = '55' + num;
+  const cl = getClientes(); const c = cl.find(x => String(x.id) === String(cId));
+  if (c && (c.whatsapp || '') !== tel) { c.whatsapp = tel; setClientes(cl); }
+  window.open('https://wa.me/' + (num || '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
 }
 
 // ============================================================
