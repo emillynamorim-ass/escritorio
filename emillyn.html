@@ -497,7 +497,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div id="alerta-3dias"></div>
   <div id="ov-lanc"></div>
   <div class="cards cards-4">
-    <div class="card card-accent"><div class="card-label">Receita do mês</div><div class="card-value" id="ov-receita">—</div><div class="card-sub" id="ov-mes">Este mês · piso do próximo: <strong id="ov-piso">—</strong> <span id="ov-piso-sub"></span></div></div>
+    <div class="card card-accent"><div class="card-label">Receita projetada</div><div class="card-value" id="ov-receita">—</div><div class="card-sub" id="ov-mes">Este mês · piso do próximo: <strong id="ov-piso">—</strong> <span id="ov-piso-sub"></span></div></div>
     <div class="card card-green"><div class="card-label">Meta mensal</div><div class="card-value" id="ov-meta">R$6.000</div><div class="card-sub" id="ov-pct">—% atingida</div></div>
     <div class="card card-blue"><div class="card-label">Leads ativos</div><div class="card-value" id="ov-leads">—</div><div class="card-sub">No CRM</div></div>
     <div class="card card-yellow"><div class="card-label">Fechamentos</div><div class="card-value" id="ov-fechamentos">—</div><div class="card-sub">Este mês</div></div>
@@ -542,12 +542,17 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 <div id="page-crm" class="page">
   <div class="page-header">
     <div class="page-header-left"><h2>👥 CRM — Pipeline de Leads</h2><p>Leads, estágio e disparos de WhatsApp</p></div>
-    <button class="btn btn-primary btn-sm" onclick="openAddLead()">+ Novo lead</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="abrirProposta()">📄 Nova proposta</button>
+      <button class="btn btn-primary btn-sm" onclick="openAddLead()">+ Novo lead</button>
+    </div>
   </div>
   <div class="tab-bar">
     <button class="tab-btn active" onclick="switchTab('crm','lista',this)">Lista</button>
     <button class="tab-btn" onclick="switchTab('crm','kanban',this)">Kanban</button>
+    <button class="tab-btn" onclick="switchTab('crm','propostas',this);renderPropostas()">📄 Propostas</button>
   </div>
+  <div id="crm-propostas" class="tab-content"><div id="propostas-lista"></div></div>
   <div id="crm-lista" class="tab-content active">
     <div id="crm-loading" class="loading"><span class="spinner"></span>Carregando leads…</div>
     <table id="crm-table" style="display:none"><thead><tr><th>Nome</th><th>Canal</th><th>Categoria</th><th>Interesse</th><th>Estágio</th><th>Valor</th><th>WPP</th><th></th></tr></thead><tbody id="crm-body"></tbody></table>
@@ -800,7 +805,10 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
         <button onclick="setPlanFilter('programado',this)" style="padding:4px 12px;border-radius:20px;border:1.5px solid #e8ddd8;font-size:11px;font-weight:700;cursor:pointer;background:white;color:var(--gray)">📅 Programado</button>
         <button onclick="setPlanFilter('postado',this)" style="padding:4px 12px;border-radius:20px;border:1.5px solid #e8ddd8;font-size:11px;font-weight:700;cursor:pointer;background:white;color:var(--gray)">✨ Postado</button>
       </div>
-      <button class="btn btn-primary btn-sm" onclick="novaPlanIdeia()">+ Nova Ideia</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="abrirImportNotion({tipo:'plan'})">📄 Importar do Notion</button>
+        <button class="btn btn-primary btn-sm" onclick="novaPlanIdeia()">+ Nova Ideia</button>
+      </div>
     </div>
     <div id="plan-cards"></div>
   </div>
@@ -1356,570 +1364,6 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   </div>
 </div>
 
-<!-- RESTAURADO (versão de 27/11): páginas Processos e Estratégia + janelas de cadastro -->
-<!-- PROCESSOS -->
-<div id="page-processos" class="page">
-  <div class="page-header"><div class="page-header-left"><h2>📋 Processos</h2><p>Roteiros de DM prontos para copiar</p></div></div>
-  <div class="section"><div class="section-title"><span>🤖 ManyChat — GPS ("Comenta GPS")</span></div>
-    <div class="msg-box"><div class="msg-label">Mensagem 1</div>Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜<br><em style="color:var(--gray)">[Botão: Adorei!]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜')">📋 Copiar</button></div>
-    <div class="msg-box"><div class="msg-label">Mensagem 2</div>Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄<br><em style="color:var(--gray)">[Botão: Eu queroo → link WPP]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄')">📋 Copiar</button></div>
-  </div>
-  <div class="section"><div class="section-title"><span>✅ Checklist antes de publicar</span></div>
-    <div class="prose"><ul><li>Tem âncora pessoal (história ou situação real)?</li><li>O gancho cria tensão nos primeiros 3 segundos?</li><li>O CTA é específico — comenta GPS / BEST / link na bio?</li><li>Tem pelo menos 1 dado ou referência de autoridade?</li><li>Está alinhado com o foco da semana?</li><li>Maternidade aparece como contexto — nunca tema central?</li></ul></div>
-  </div>
-</div>
-
-<!-- ESTRATÉGIA MENSAL -->
-<div id="page-estrategia" class="page">
-  <div class="page-header">
-    <div class="page-header-left"><h2>📊 Estratégia Mensal</h2><p>Planejamento semanal, lançamentos e resultados</p></div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <select id="est-mes-sel" onchange="renderEstrategia()" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--brown)"></select>
-      <span id="est-novo-mes-form" style="display:none;align-items:center;gap:4px">
-        <input type="month" id="est-novo-mes-input" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:5px 8px;font-size:13px;color:var(--brown)">
-        <button class="btn btn-primary btn-sm" onclick="confirmarAddEstMes()">✓</button>
-        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('est-novo-mes-form').style.display='none'">✕</button>
-      </span>
-      <button class="btn btn-ghost btn-sm" id="btn-add-est-mes" onclick="document.getElementById('est-novo-mes-form').style.display='flex';document.getElementById('btn-add-est-mes').style.display='none'">+ Novo mês</button>
-      <button class="btn btn-primary btn-sm" onclick="salvarEstrategia()">💾 Salvar</button>
-    </div>
-  </div>
-
-  <div id="est-vazio" style="text-align:center;padding:48px 24px;color:var(--gray)">
-    <div style="font-size:40px;margin-bottom:12px">📊</div>
-    <div style="font-size:14px;font-weight:600;margin-bottom:6px">Nenhum mês criado ainda</div>
-    <div style="font-size:12px;margin-bottom:16px">Clique em "+ Novo mês" para começar a planejar</div>
-  </div>
-
-  <div id="est-conteudo" style="display:none">
-    <!-- Foco do mês -->
-    <div class="section">
-      <div class="section-title"><span>🎯 Foco Geral do Mês</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="form-group"><label>Meta principal</label><input type="text" id="est-meta" placeholder="ex: Fechar 4 GPS + 2 renovações BEST"></div>
-        <div class="form-group"><label>Produto/Serviço em destaque</label><input type="text" id="est-produto" placeholder="ex: GPS do Perfil"></div>
-      </div>
-      <div class="form-group"><label>Observações gerais do mês</label><textarea id="est-obs-geral" style="width:100%;min-height:55px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Viagens, eventos, período de férias, campanhas especiais..."></textarea></div>
-    </div>
-
-    <!-- Semanas -->
-    <div class="section">
-      <div class="section-title"><span>📅 Planejamento Semanal</span></div>
-      <div id="est-semanas-cont" style="display:flex;flex-direction:column;gap:14px"></div>
-    </div>
-
-    <!-- Resultado do mês -->
-    <div class="section">
-      <div class="section-title">
-        <span>✅ Resultado do Mês</span>
-        <button class="btn btn-ghost btn-sm" onclick="toggleEstResultado()">Expandir</button>
-      </div>
-      <div id="est-resultado-sec" style="display:none">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-          <div class="form-group"><label>💰 Faturamento do mês (R$)</label><input type="number" id="est-fat" placeholder="ex: 4500"></div>
-          <div class="form-group"><label>🎯 Meta atingida?</label><select id="est-meta-atingida"><option value="">-- selecione --</option><option value="sim">✅ Sim</option><option value="parcial">🟡 Parcialmente</option><option value="nao">❌ Não</option></select></div>
-        </div>
-        <div class="form-group"><label>✨ O que funcionou bem</label><textarea id="est-funcionou" style="width:100%;min-height:60px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Posts que bombaram, estratégias que converteram..."></textarea></div>
-        <div class="form-group"><label>🔧 O que precisa melhorar</label><textarea id="est-melhorar" style="width:100%;min-height:60px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="O que não funcionou, o que mudar no próximo mês..."></textarea></div>
-        <div class="form-group"><label>📊 Conexão com relatório Instagram</label>
-          <div id="est-rel-link" style="background:#faf5f2;border:1.5px solid #e8ddd8;border-radius:8px;padding:10px;font-size:12px;color:var(--brown)">
-            <span id="est-rel-preview">Salve o mês para ver o link com o relatório.</span>
-            <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="irParaRelatorio()">📈 Ver relatório do Instagram</button>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button class="btn btn-primary" onclick="salvarEstrategia()">💾 Salvar resultado</button>
-        </div>
-        <div id="est-analise-loading" style="display:none;margin-top:8px" class="loading"><span class="spinner"></span>Gerando análise…</div>
-        <div id="est-analise-resultado" style="margin-top:10px"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- MODAIS -->
-
-<!-- MODAL IMPORTAR POSTS DO INSTAGRAM -->
-<div class="modal-overlay" id="modal-ig-sync">
-  <div class="modal" style="max-width:520px">
-    <div class="modal-header"><h3>🔄 Importar Posts do Instagram</h3><button class="modal-close" onclick="closeModal('modal-ig-sync')">✕</button></div>
-    <div style="font-size:12px;color:var(--gray);margin-bottom:12px;line-height:1.5">
-      <strong style="color:var(--brown)">Como funciona:</strong> Vá ao seu perfil no Instagram, copie as legendas ou títulos dos posts recentes e cole aqui. A IA vai identificar e importar automaticamente.
-    </div>
-    <div class="form-group">
-      <label>Cole o texto dos seus posts aqui</label>
-      <textarea id="ig-sync-texto" style="width:100%;min-height:140px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex:
-📌 Como criar conteúdo sem tempo — 3 estratégias que uso
-Reel · 15/11/2026
-
-📌 Meu casamento + 30 mil em permuta
-Carrossel · 12/11/2026
-
-(pode colar direto do app, da notificação, ou escrever à mão)"></textarea>
-    </div>
-    <div style="font-size:11px;color:var(--gray);margin-bottom:12px">💡 Dica: no Instagram, abra cada post → os 3 pontinhos → Copiar link. Ou copie a legenda diretamente do feed.</div>
-    <div id="ig-sync-loading" style="display:none;margin-bottom:8px" class="loading"><span class="spinner"></span>Interpretando posts com IA…</div>
-    <div id="ig-sync-preview" style="margin-bottom:10px"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end">
-      <button class="btn btn-ghost" onclick="closeModal('modal-ig-sync')">Cancelar</button>
-      <button class="btn btn-primary" onclick="importarPostsTexto()">✨ Importar com IA</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-lead">
-  <div class="modal">
-    <div class="modal-header"><h3>➕ Novo Lead</h3><button class="modal-close" onclick="closeModal('modal-add-lead')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Nome *</label><input type="text" id="lead-nome" placeholder="Nome ou @instagram"></div>
-        <div class="form-group"><label>Telefone (WPP)</label><input type="text" id="lead-telefone" placeholder="47999999999"></div>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Canal de contato</label><select id="lead-canal"><option>Instagram</option><option>WhatsApp</option><option>Formulário</option><option>Grupo gratuito</option><option>Indicação</option><option>ManyChat</option></select></div>
-        <div class="form-group"><label>Categoria</label><select id="lead-origem"><option value="">-- selecione --</option><option>Instagram</option><option>YouTube</option><option>Anúncio</option><option>Indicação</option><option>Conteúdo orgânico</option><option>Grupo gratuito</option><option>ManyChat</option><option>Outro</option></select></div>
-        <div class="form-group"><label>Detalhe (qual conteúdo, quem indicou...)</label><input type="text" id="lead-conteudo" placeholder="Ex: Reel carrossel, vídeo YT, indicação da Paula..."></div>
-        <div class="form-group"><label>Interesse</label><select id="lead-interesse"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Jornada Criativa</option><option>Outro</option></select></div>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Estágio</label><select id="lead-estagio"><option>Lead frio</option><option>Conversa iniciada</option><option>Proposta enviada</option><option>Fechado</option><option>Perdido</option></select></div>
-        <div class="form-group"><label>Última conversa</label><input type="date" id="lead-data"></div>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Valor (R$)</label><input type="number" id="lead-valor" placeholder="ex: 447.90"></div>
-        <div class="form-group"><label>📅 Retornar em</label><input type="date" id="lead-followup" title="Data para chamar novamente este lead"></div>
-      </div>
-      <div class="form-group"><label>Observações</label><textarea id="lead-obs"></textarea></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-lead')">Cancelar</button>
-        <button class="btn btn-primary" id="btn-salvar-lead" onclick="saveLead()">Salvar lead</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-view-lead">
-  <div class="modal"><div class="modal-header"><h3 id="view-lead-title">Lead</h3><button class="modal-close" onclick="closeModal('modal-view-lead')">✕</button></div><div id="view-lead-content"></div></div>
-</div>
-
-<div class="modal-overlay" id="modal-add-post">
-  <div class="modal">
-    <div class="modal-header"><h3 id="post-modal-title">📸 Registrar Post</h3><button class="modal-close" onclick="closeModal('modal-add-post')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-group"><label>Título / tema *</label><input type="text" id="post-titulo" placeholder="ex: Se o Instagram do Phil Dunphy fosse meu"></div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Data</label><input type="date" id="post-data"></div>
-        <div class="form-group"><label>Status</label><select id="post-status" onchange="togglePostLink()"><option value="publicado">✅ Publicado</option><option value="agendado">📅 Agendado</option><option value="rascunho">📝 Rascunho</option></select></div>
-      </div>
-      <div id="post-link-group" style="display:none" class="form-group"><label>🔗 Link do post (Instagram)</label><input type="url" id="post-link" placeholder="https://www.instagram.com/p/..."></div>
-      <div id="post-programado-group" style="display:none">
-        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
-          <input type="checkbox" id="post-programado"> <span>✅ Já está programado no agendador</span>
-        </label>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Tipo</label><select id="post-tipo"><option>Carrossel</option><option>Reel</option><option>Story</option><option>Post estático</option></select></div>
-        <div class="form-group"><label>Série / Padrão</label><select id="post-serie"><option>Série 2 — Se o Instagram fosse meu</option><option>Série 3 — O que mudaria nesse perfil</option><option>Série 1 — Roube minhas Ideias</option><option>Padrão: Conectar</option><option>Padrão: Educar</option><option>Padrão: Converter</option><option>Outro</option></select></div>
-      </div>
-      <div style="font-size:12px;font-weight:600;color:var(--brown)">Insights</div>
-      <div class="form-grid form-grid-3">
-        <div class="form-group"><label>Alcance</label><input type="number" id="post-alcance" placeholder="0"></div>
-        <div class="form-group"><label>Curtidas</label><input type="number" id="post-curtidas" placeholder="0"></div>
-        <div class="form-group"><label>Salvamentos</label><input type="number" id="post-salvamentos" placeholder="0"></div>
-        <div class="form-group"><label>Comentários</label><input type="number" id="post-comentarios" placeholder="0"></div>
-        <div class="form-group"><label>Compartilhamentos</label><input type="number" id="post-compartilhamentos" placeholder="0"></div>
-        <div class="form-group"><label>Cliques</label><input type="number" id="post-cliques" placeholder="0"></div>
-      </div>
-      <div class="form-group"><label>Observações</label><textarea id="post-obs" placeholder="O que funcionou, aprendizado..."></textarea></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-post')">Cancelar</button>
-        <button class="btn btn-primary" onclick="savePost()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-appt">
-  <div class="modal" style="max-width:580px;max-height:88vh;overflow-y:auto">
-    <div class="modal-header"><h3 id="appt-modal-title">📆 Novo Agendamento</h3><button class="modal-close" onclick="closeModal('modal-add-appt')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-group"><label>Título *</label><input type="text" id="appt-titulo" placeholder="ex: GPS do Perfil — @fulana"></div>
-      <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px">
-        <div class="form-group"><label>Data *</label><input type="date" id="appt-data"></div>
-        <div class="form-group"><label>Início *</label><input type="time" id="appt-hora"></div>
-        <div class="form-group"><label>Fim</label><input type="time" id="appt-hora-fim"></div>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Categoria</label>
-          <div style="display:flex;gap:6px;align-items:center">
-            <select id="appt-categoria" style="flex:1" onchange="atualizarCorCategoria()"></select>
-            <div id="appt-cat-cor-preview" style="width:28px;height:34px;border-radius:6px;border:1px solid #e8d8d0;flex-shrink:0;transition:background .2s"></div>
-          </div>
-        </div>
-        <div class="form-group"><label>Lembrete</label>
-          <select id="appt-lembrete">
-            <option value="">Sem lembrete</option>
-            <option value="30min">30 min antes</option>
-            <option value="1h">1 hora antes</option>
-            <option value="2h">2 horas antes</option>
-            <option value="1d">1 dia antes</option>
-          </select>
-        </div>
-      </div>
-      <div class="form-group"><label>Observações / Link da call</label><textarea id="appt-obs" placeholder="Link da call, contexto..." rows="2"></textarea></div>
-      <div style="border-top:1px solid #f0e0da;padding-top:12px;margin-top:4px">
-        <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">👥 Participantes</div>
-        <div id="appt-participantes-lista" style="margin-bottom:8px"></div>
-        <div style="display:flex;gap:6px">
-          <input type="text" id="part-nome" placeholder="Nome" style="flex:1.2;border:1px solid #e8d8d0;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">
-          <input type="text" id="part-contato" placeholder="@instagram ou 📞" style="flex:1;border:1px solid #e8d8d0;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">
-          <button class="btn btn-ghost btn-sm" onclick="addParticipante()" style="white-space:nowrap">+ Adicionar</button>
-        </div>
-      </div>
-      <div style="border-top:1px solid #f0e0da;padding-top:12px;margin-top:4px">
-        <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📋 Notas</div>
-        <div class="form-group"><label style="color:#2563eb">📝 Antes do evento — pauta, contexto, o que preparar</label><textarea id="appt-notas-antes" rows="3" placeholder="O que precisa ser coberto? Contexto da pessoa, objetivos da reunião..."></textarea></div>
-        <div class="form-group"><label style="color:#2a7a4f">✅ Depois do evento — recap, decisões, próximos passos</label><textarea id="appt-notas-depois" rows="3" placeholder="O que foi decidido? Próximos passos? Resultados?"></textarea></div>
-        <div id="appt-crm-sync-container" style="display:none;margin-top:8px">
-          <label style="font-size:12px;color:var(--gray);margin-bottom:4px;display:block">💾 Salvar notas no CRM</label>
-          <div style="display:flex;gap:8px;align-items:center">
-            <select id="appt-crm-lead" style="flex:1;border:1px solid #e8d8d0;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"></select>
-            <button class="btn btn-ghost btn-sm" onclick="syncNotasParaCRM()" style="color:#2a7a4f;border-color:#bbf7d0">💾 Salvar no CRM</button>
-          </div>
-        </div>
-      </div>
-      <div style="border-top:1px solid #f0e0da;padding-top:12px;margin-top:4px" id="appt-recorrencia-section">
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;font-weight:600;color:var(--brown)">
-          <input type="checkbox" id="appt-recorrente" onchange="toggleRecorrencia()"> 🔄 Evento recorrente
-        </label>
-        <div id="appt-recorrencia-opts" style="display:none;margin-top:10px">
-          <div class="form-grid form-grid-2">
-            <div class="form-group"><label>Frequência</label>
-              <select id="appt-freq">
-                <option value="7">Toda semana</option>
-                <option value="14">A cada 2 semanas</option>
-                <option value="30">Todo mês</option>
-              </select>
-            </div>
-            <div class="form-group"><label>Repetir por</label>
-              <select id="appt-repeticoes">
-                <option value="4">4 vezes</option>
-                <option value="8" selected>8 vezes</option>
-                <option value="12">12 vezes</option>
-                <option value="24">24 vezes</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-      <input type="hidden" id="appt-edit-id">
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-appt')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveAppt()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-cliente">
-  <div class="modal">
-    <div class="modal-header"><h3>🏢 Novo Cliente</h3><button class="modal-close" onclick="closeModal('modal-add-cliente')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Nome *</label><input type="text" id="cli-nome" placeholder="Nome do cliente ou empresa"></div>
-        <div class="form-group"><label>Valor</label><input type="text" id="cli-valor" placeholder="ex: R$600/mês"></div>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Tipo</label><select id="cli-tipo"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Gerenciamento completo</option><option>Pacote stories</option><option>Publicidade</option><option>Outro</option></select></div>
-        <div class="form-group"><label>Cor</label><select id="cli-cor"><option value="var(--green)">Verde</option><option value="var(--blue)">Azul</option><option value="var(--pink)">Rosa</option><option value="var(--yellow)">Amarelo</option><option value="var(--orange)">Laranja</option><option value="var(--purple)">Roxo</option></select></div>
-      </div>
-      <div class="form-group"><label>Observações</label><textarea id="cli-obs" placeholder="Detalhes do contrato, observações..."></textarea></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-cliente')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveCliente()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-entrega">
-  <div class="modal">
-    <div class="modal-header"><h3>📦 Nova Entrega</h3><button class="modal-close" onclick="closeModal('modal-add-entrega')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-group"><label>Descrição *</label><input type="text" id="entrega-desc" placeholder="ex: Reel de lançamento do produto"></div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Tipo de conteúdo</label><select id="entrega-tipo"><option value="">Outro</option><option value="Reel">🎬 Reel</option><option value="Carrossel">🎠 Carrossel</option><option value="Story">📖 Story</option><option value="Post estático">🖼 Post estático</option><option value="Relatório">📊 Relatório</option></select></div>
-        <div class="form-group"><label>Prazo</label><input type="text" id="entrega-prazo" placeholder="ex: Toda semana, Dia 1º"></div>
-      </div>
-      <input type="hidden" id="entrega-cliente-id">
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-entrega')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveEntrega()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-editar-meta">
-  <div class="modal" style="max-width:380px">
-    <div class="modal-header"><h3>🎯 Editar meta mensal</h3><button class="modal-close" onclick="closeModal('modal-editar-meta')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-group"><label>Nova meta (R$)</label><input type="number" id="meta-novo-val" placeholder="ex: 6000" step="100" style="font-size:18px;font-weight:700"></div>
-      <div class="form-group">
-        <label style="font-size:12px;font-weight:600;color:var(--brown)">Aplicar para:</label>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="radio" name="meta-scope" value="mes" checked> Só este mês</label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="radio" name="meta-scope" value="futuro"> Este mês e todos os próximos</label>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-editar-meta')">Cancelar</button>
-        <button class="btn btn-primary" onclick="salvarMeta()">Salvar meta</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-categorias-agenda">
-  <div class="modal" style="max-width:420px">
-    <div class="modal-header"><h3>🎨 Categorias da Agenda</h3><button class="modal-close" onclick="closeModal('modal-categorias-agenda')">✕</button></div>
-    <div id="categorias-lista" style="margin-bottom:16px;max-height:280px;overflow-y:auto"></div>
-    <div style="border-top:1px solid #f0e0da;padding-top:14px">
-      <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Nova categoria</div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <input type="color" id="nova-cat-cor" value="#e8936a" style="width:38px;height:36px;border:1.5px solid #e8d8d0;border-radius:8px;cursor:pointer;padding:2px;background:#fff">
-        <input type="text" id="nova-cat-nome" placeholder="Nome da categoria" style="flex:1;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit">
-        <button class="btn btn-primary btn-sm" onclick="adicionarCategoria()">Adicionar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-delete-recorrente">
-  <div class="modal" style="max-width:360px">
-    <div class="modal-header"><h3>🔄 Apagar evento recorrente</h3><button class="modal-close" onclick="closeModal('modal-delete-recorrente')">✕</button></div>
-    <p style="font-size:13px;color:var(--gray);margin-bottom:16px">Este evento faz parte de uma série recorrente. O que você quer fazer?</p>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <button class="btn btn-ghost" onclick="confirmarDeleteAppt('este')">Apagar só este evento</button>
-      <button class="btn btn-ghost" onclick="confirmarDeleteAppt('futuros')" style="color:#b03030;border-color:#f8d0d0">Apagar este e os próximos da série</button>
-      <button class="btn btn-ghost" onclick="confirmarDeleteAppt('todos')" style="color:#b03030;border-color:#f8d0d0">Apagar todos da série</button>
-      <button class="btn btn-primary" onclick="closeModal('modal-delete-recorrente')">Cancelar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-serie">
-  <div class="modal" style="max-width:400px">
-    <div class="modal-header"><h3>📚 Nova Série</h3><button class="modal-close" onclick="closeModal('modal-add-serie')">✕</button></div>
-    <div class="form-group"><label>Título *</label><input type="text" id="serie-titulo" placeholder="ex: Casamento 💍"></div>
-    <div class="form-group"><label>Descrição</label><input type="text" id="serie-desc" placeholder="ex: Contagem regressiva do casamento"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-      <button class="btn btn-ghost" onclick="closeModal('modal-add-serie')">Cancelar</button>
-      <button class="btn btn-primary" onclick="salvarSerie()">Salvar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-padrao">
-  <div class="modal" style="max-width:400px">
-    <div class="modal-header"><h3>🎯 Novo Padrão</h3><button class="modal-close" onclick="closeModal('modal-add-padrao')">✕</button></div>
-    <div class="form-group"><label>Padrão *</label><input type="text" id="padrao-nome" placeholder="ex: Reel de dica"></div>
-    <div class="form-group"><label>Objetivo</label><input type="text" id="padrao-objetivo" placeholder="ex: Educar + salvar"></div>
-    <div class="form-group"><label>CTA</label><input type="text" id="padrao-cta" placeholder="ex: Salva esse vídeo ✨"></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-      <button class="btn btn-ghost" onclick="closeModal('modal-add-padrao')">Cancelar</button>
-      <button class="btn btn-primary" onclick="salvarPadrao()">Salvar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-edit-foco">
-  <div class="modal" style="max-width:400px">
-    <div class="modal-header"><h3 id="foco-modal-title">📅 Nova Semana</h3><button class="modal-close" onclick="closeModal('modal-edit-foco')">✕</button></div>
-    <div class="form-group"><label>Semana</label><input type="text" id="foco-semana" placeholder="ex: Semana 1"></div>
-    <div class="form-group"><label>Período</label><input type="text" id="foco-periodo" placeholder="ex: 04–10 Nov"></div>
-    <div class="form-group"><label>Foco</label><input type="text" id="foco-foco" placeholder="ex: GPS + engajamento"></div>
-    <div class="form-group"><label>CTA</label><input type="text" id="foco-cta" placeholder="ex: Comenta GPS"></div>
-    <input type="hidden" id="foco-edit-idx" value="-1">
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-      <button class="btn btn-ghost" onclick="closeModal('modal-edit-foco')">Cancelar</button>
-      <button class="btn btn-primary" onclick="salvarFoco()">Salvar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-texto-generico">
-  <div class="modal" style="max-width:460px">
-    <div class="modal-header"><h3 id="texto-gen-titulo">Editar</h3><button class="modal-close" onclick="closeModal('modal-texto-generico')">✕</button></div>
-    <p id="texto-gen-instrucao" style="font-size:12px;color:var(--gray);margin-bottom:10px"></p>
-    <textarea id="texto-gen-valor" rows="6" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:10px;font-size:13px;font-family:inherit;resize:vertical"></textarea>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-      <button class="btn btn-ghost" onclick="closeModal('modal-texto-generico')">Cancelar</button>
-      <button class="btn btn-primary" id="texto-gen-btn" onclick="">Salvar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-item-simples">
-  <div class="modal" style="max-width:400px">
-    <div class="modal-header"><h3 id="item-simples-titulo">Adicionar</h3><button class="modal-close" onclick="closeModal('modal-add-item-simples')">✕</button></div>
-    <div class="form-group"><label id="item-simples-label">Texto *</label><input type="text" id="item-simples-val" placeholder=""></div>
-    <div class="form-group" id="item-simples-extra-group" style="display:none"><label id="item-simples-extra-label">Detalhe</label><input type="text" id="item-simples-extra-val" placeholder=""></div>
-    <input type="hidden" id="item-simples-tipo" value="">
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-      <button class="btn btn-ghost" onclick="closeModal('modal-add-item-simples')">Cancelar</button>
-      <button class="btn btn-primary" onclick="salvarItemSimples()">Salvar</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-editar-tracker">
-  <div class="modal" style="max-width:380px">
-    <div class="modal-header"><h3 id="tracker-modal-title">🎯 Editar meta</h3><button class="modal-close" onclick="closeModal('modal-editar-tracker')">✕</button></div>
-    <div id="tracker-modal-celebracao" style="display:none;text-align:center;padding:16px;background:#f0fdf4;border-radius:10px;margin-bottom:16px;border:1px solid #bbf7d0">
-      <div style="font-size:36px;margin-bottom:6px">🎉</div>
-      <div style="font-weight:700;color:#2a7a4f;font-size:15px">Meta atingida!</div>
-      <div style="font-size:12px;color:var(--gray);margin-top:4px" id="tracker-celebracao-txt"></div>
-    </div>
-    <div class="form-group">
-      <label id="tracker-modal-label">Nova meta</label>
-      <input type="number" id="tracker-meta-val" placeholder="ex: 2000" step="1" style="font-size:18px;font-weight:700">
-    </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-      <button class="btn btn-ghost" onclick="closeModal('modal-editar-tracker')">Cancelar</button>
-      <button class="btn btn-primary" onclick="salvarTrackerMeta()">Salvar meta</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-fin">
-  <div class="modal">
-    <div class="modal-header"><h3 id="fin-modal-title">💰 Nova Receita</h3><button class="modal-close" onclick="closeModal('modal-add-fin')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-grid form-grid-2" style="align-items:end">
-        <div class="form-group"><label>Fonte *</label><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"></div>
-        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><option>Social media</option><option>Design</option><option>Publi</option><option>Alunas</option><option>Mentoria</option><option>Outro</option></select></div>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Valor (R$) *</label><input type="number" id="fin-valor-input" placeholder="0.00" step="0.01"></div>
-        <div class="form-group"><label id="fin-data-label">Data</label><input type="date" id="fin-data-input"></div>
-      </div>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer">
-        <input type="checkbox" id="fin-recorrente"> <span>🔄 Recorrente (replica automaticamente mês a mês)</span>
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-top:4px">
-        <input type="checkbox" id="fin-propagar"> <span>📅 Replicar já nos próximos 12 meses</span>
-      </label>
-      <input type="hidden" id="fin-tipo-input">
-      <input type="hidden" id="fin-edit-id">
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-fin')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveFinItem()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-video">
-  <div class="modal">
-    <div class="modal-header"><h3>▶️ Novo Vídeo YouTube</h3><button class="modal-close" onclick="closeModal('modal-add-video')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-group"><label>Título *</label><input type="text" id="yt-titulo" placeholder="ex: Como criar conteúdo sendo mãe"></div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Status</label><select id="yt-status"><option value="ideia">💡 Ideia</option><option value="roteiro">✏️ Roteiro</option><option value="gravado">🎥 Gravado</option><option value="editado">🎬 Editado</option><option value="publicado">✅ Publicado</option></select></div>
-        <div class="form-group"><label>Data publicação</label><input type="date" id="yt-data"></div>
-      </div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Tipo</label><select id="yt-tipo"><option>Tutorial</option><option>Vlog</option><option>Educativo</option><option>Bastidor</option><option>Outro</option></select></div>
-        <div class="form-group"><label>Views</label><input type="number" id="yt-views" placeholder="0"></div>
-      </div>
-      <div class="form-group"><label>Link (se publicado)</label><input type="url" id="yt-link" placeholder="https://youtube.com/watch?v=..."></div>
-      <div class="form-group"><label>Observações</label><textarea id="yt-obs" placeholder="Ideia, roteiro, notas..."></textarea></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-video')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveVideo()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-add-galeria">
-  <div class="modal">
-    <div class="modal-header"><h3>📸 Adicionar Print</h3><button class="modal-close" onclick="closeModal('modal-add-galeria')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-group"><label>URL da imagem (opcional)</label><input type="url" id="galeria-url" placeholder="https://..."></div>
-      <div class="form-group"><label>Legenda / descrição *</label><input type="text" id="galeria-caption" placeholder="ex: Feedback da @fulana sobre o GPS"></div>
-      <div class="form-group"><label>Categoria</label><select id="galeria-cat"><option value="feedback">💬 Feedback de cliente</option><option value="resultado">🏆 Resultado de aluna</option><option value="seguidora">👥 Print de seguidora</option><option value="outro">Outro</option></select></div>
-      <div style="display:flex;gap:8px;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="closeModal('modal-add-galeria')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveGaleria()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="modal-edit-entrega">
-  <div class="modal" style="max-width:440px">
-    <div class="modal-header"><h3>✏️ Editar Entrega</h3><button class="modal-close" onclick="closeModal('modal-edit-entrega')">✕</button></div>
-    <div class="form-grid">
-      <div class="form-group"><label>Título *</label><input type="text" id="ed-text" placeholder="Título da entrega"></div>
-      <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Data / Prazo</label><input type="text" id="ed-prazo" placeholder="2026-12-07 ou Semana 1"></div>
-        <div class="form-group"><label>Tipo</label><input type="text" id="ed-tipo" placeholder="Receita, Mercado, Reel..."></div>
-      </div>
-      <input type="hidden" id="ed-cli-id">
-      <input type="hidden" id="ed-eId">
-      <input type="hidden" id="ed-mes">
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
-        <button class="btn btn-ghost" onclick="closeModal('modal-edit-entrega')">Cancelar</button>
-        <button class="btn btn-primary" onclick="saveEntregaEdit()">Salvar</button>
-      </div>
-    </div>
-  </div>
-</div>
-  </div>
-</div>
-
-<!-- Modal importar PDF de cliente -->
-<div class="modal-overlay" id="modal-import-pdf">
-  <div class="modal" style="max-width:540px">
-    <div class="modal-header"><h3>📄 Importar Calendário</h3><button class="modal-close" onclick="closeModal('modal-import-pdf')">✕</button></div>
-    <div class="form-grid">
-      <p style="font-size:12px;color:var(--gray);margin:0">Importando para <strong id="import-pdf-mes"></strong>.</p>
-      <div style="background:#fdf3f0;border:1px solid #f0d8d0;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--brown)">
-        <strong>Como usar:</strong> Abra o PDF no seu leitor (Adobe, Edge, Chrome...), pressione <strong>Ctrl+A</strong> para selecionar tudo e <strong>Ctrl+C</strong> para copiar. Depois cole abaixo.
-      </div>
-      <div class="form-group" style="margin:0">
-        <label style="font-size:12px">Texto copiado do PDF</label>
-        <textarea id="import-pdf-text" rows="7" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:10px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Cole aqui o texto do PDF..."></textarea>
-      </div>
-      <div>
-        <button class="btn btn-primary" onclick="processImportPDF()">🧠 Interpretar com IA</button>
-      </div>
-      <div id="import-pdf-status" style="font-size:12px;color:var(--brown);min-height:18px"></div>
-      <div id="import-pdf-preview" style="max-height:280px;overflow-y:auto"></div>
-    </div>
-  </div>
-</div>
-
-<!-- CARTILHA MANOELA -->
-<div class="modal-overlay" id="modal-cartilha" style="align-items:flex-start;padding:20px 12px">
-  <div class="modal" style="max-width:720px;width:100%;max-height:90vh;display:flex;flex-direction:column;padding:0;overflow:hidden">
-    <div class="modal-header" style="padding:16px 20px;flex-shrink:0;border-bottom:1px solid #f0e8e4">
-      <div>
-        <h3 style="margin:0;font-size:16px">📚 Cartilha da Manoela Flores</h3>
-        <p style="margin:4px 0 0;font-size:11px;color:var(--gray)">Guia completo de stories para vender todos os dias</p>
-      </div>
-      <button class="modal-close" onclick="closeModal('modal-cartilha')">✕</button>
-    </div>
-    <div style="display:flex;gap:0;border-bottom:1px solid #f0e8e4;flex-shrink:0">
-      <button id="cartilha-tab-guia" onclick="switchCartilhaTab('guia')" style="padding:10px 20px;border:none;background:#fdf3f0;color:var(--brown);font-weight:700;font-size:12px;cursor:pointer;border-bottom:2px solid var(--pink)">📖 Guia Básico</button>
-      <button id="cartilha-tab-seq" onclick="switchCartilhaTab('seq')" style="padding:10px 20px;border:none;background:transparent;color:var(--gray);font-weight:600;font-size:12px;cursor:pointer;border-bottom:2px solid transparent">📋 30 Sequências</button>
-    </div>
-    <div id="cartilha-content" style="overflow-y:auto;padding:20px;flex:1;line-height:1.6"></div>
-  </div>
-</div>
-
 <!-- MODAL: Serviço / Infoproduto -->
 <div id="modal-servico" class="modal-overlay">
   <div class="modal" style="max-width:580px;width:95%;max-height:88vh;overflow-y:auto">
@@ -2269,6 +1713,7 @@ function viewLead(i) {
     ${lead['Observações']?`<div><div class="card-label">Observações</div><p style="margin-top:5px;font-size:13px">${lead['Observações']}</p></div>`:''}
     ${(lead.historico&&lead.historico.length)?`<div><div class="card-label" style="margin-bottom:8px">📋 Histórico de reuniões</div>${lead.historico.slice().reverse().map(h=>`<div style="border:1px solid #f0e0da;border-radius:8px;padding:10px;margin-bottom:8px"><div style="font-size:11px;font-weight:700;color:var(--pink-dark);margin-bottom:4px">${formatDate(h.data)} · ${h.titulo||h.tipo}</div>${h.notas_antes?`<div style="font-size:12px;color:#2563eb;margin-bottom:4px"><strong>Antes:</strong> ${h.notas_antes}</div>`:''} ${h.notas_depois?`<div style="font-size:12px;color:#2a7a4f"><strong>Depois:</strong> ${h.notas_depois}</div>`:''} ${(h.participantes&&h.participantes.length)?`<div style="font-size:11px;color:var(--gray);margin-top:4px">👥 ${h.participantes.map(p=>p.nome).join(', ')}</div>`:''}</div>`).join('')}</div>`:''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-primary btn-sm" onclick="closeModal('modal-view-lead');abrirProposta(null,${i})">📄 Montar proposta</button>
       <button class="btn btn-ghost btn-sm" onclick="editLead(${i});closeModal('modal-view-lead')">✏️ Editar</button>
       <button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="deleteLead(${i});closeModal('modal-view-lead')">🗑 Remover</button>
     </div>
@@ -2916,6 +2361,7 @@ function renderCliMesBar(){
     const d = new Date(now.getFullYear(), now.getMonth()+i, 1);
     meses.push(d.getFullYear()+'-'+(d.getMonth()+1).toString().padStart(2,'0'));
   }
+  if(_cliMesAtivo && !meses.includes(_cliMesAtivo)){ meses.push(_cliMesAtivo); meses.sort(); }
   bar.innerHTML = meses.map(m=>{
     const [y,mo] = m.split('-');
     const label = MESES_LABEL[parseInt(mo)-1]+'/'+y.slice(2);
@@ -2974,7 +2420,7 @@ function renderClientes(){
           +'<div style="font-size:15px;font-weight:700;color:'+c.cor+';margin-bottom:2px">'+c.valor+'</div>'
           +'<div style="font-size:10px;color:var(--gray)">'+done+' publicados · '+inProgress+' em andamento</div>'
           +'<div style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end">'
-            +'<button class="btn btn-ghost btn-sm" style="color:var(--blue);font-size:10px;padding:2px 6px" onclick="openImportPDF(\''+c.id+'\')">📄 PDF</button>'
+            +'<button class="btn btn-ghost btn-sm" style="color:var(--blue);font-size:10px;padding:2px 6px" onclick="abrirImportNotion({tipo:\'cliente\',cId:\''+c.id+'\'})" title="Importar o planejamento do Notion (PDF ou CSV)">📄 Importar do Notion</button>'
             +'<button class="btn btn-ghost btn-sm" style="font-size:10px;padding:2px 6px;color:var(--gray)" onclick="openDeleteCliente(\''+c.id+'\')">✕</button>'
           +'</div>'
         +'</div>'
@@ -3002,13 +2448,13 @@ function renderClientes(){
           const st=e.status||'pendente';
           const dot=statusDotColor[st]||'#ccc';
           const fmtPrazo = e.prazo && e.prazo.match(/^\d{4}-\d{2}-\d{2}$/) ?
-            (()=>{const d=new Date(e.prazo+'T12:00');return d.getDate()+'/'+(d.getMonth()+1);})()|e.prazo : e.prazo;
+            (()=>{const d=new Date(e.prazo+'T12:00');return d.getDate()+'/'+(d.getMonth()+1);})()||e.prazo : e.prazo;
           return '<div>'
             +'<div class="entrega-row" onclick="toggleEntregaDetail(\'det-'+c.id+'-'+e.id+'\')" id="row-'+c.id+'-'+e.id+'">'
               +'<div class="entrega-status-dot" style="background:'+dot+'"></div>'
               +'<span style="flex:1;font-size:12px;color:var(--brown);'+(st==='publicado'?'text-decoration:line-through;color:var(--gray)':'')+'">'
                 +(e.tipo?'<span style="font-size:9px;background:'+headerBg+';color:'+c.cor+';border:1px solid '+c.cor.replace('var(','').replace(')','')+'44;border-radius:4px;padding:1px 5px;margin-right:5px;font-weight:600">'+e.tipo+'</span>':'')
-                +e.text
+                +(window.eaEsc?eaEsc(e.text):e.text)
               +'</span>'
               +(fmtPrazo?'<span style="font-size:10px;color:var(--gray);white-space:nowrap;margin-left:4px">'+fmtPrazo+'</span>':'')
               +'<span class="status-badge status-'+st+'">'+PIPELINE_LABELS[st]+'</span>'
@@ -3017,6 +2463,7 @@ function renderClientes(){
             +'</div>'
             +'<div class="entrega-detail" id="det-'+c.id+'-'+e.id+'">'
               +pipelineHtml(c.id,e.id,st,mes)
+              +(window.detalheEntregaNotion?detalheEntregaNotion(e):'')
               +'<textarea rows="2" style="width:100%;border:1px solid #e8ddd8;border-radius:6px;padding:6px 8px;font-size:11px;font-family:inherit;resize:vertical;margin-top:6px" placeholder="Notas de produção..." oninput="saveEntregaNotas(\''+c.id+'\',\''+e.id+'\',\''+mes+'\',this.value)">'+( e.notas||'')+'</textarea>'
             +'</div>'
           +'</div>';
@@ -5794,7 +5241,7 @@ function renderPlanejamento(){
   let items=getPlanejamento();
   if(_planFiltro!=='todos') items=items.filter(i=>i.status===_planFiltro);
   const order=['ideia','rascunho','pronto','criando','programado','postado'];
-  items.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status));
+  items.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)||String(a.data||'9999').localeCompare(String(b.data||'9999')));
   if(!items.length){
     container.innerHTML=`<div style="text-align:center;padding:48px;color:var(--gray)"><div style="font-size:36px;margin-bottom:12px">✍️</div><p style="font-size:14px">Nenhuma ideia ainda${_planFiltro!=='todos'?' com esse status':''}. Clica em <strong>+ Nova Ideia</strong> pra começar!</p></div>`;
     return;
@@ -5822,6 +5269,7 @@ function _renderPlanCard(item){
   <div style="padding:12px 16px;cursor:pointer;display:flex;align-items:center;gap:8px" onclick="togglePlanCard(${item.id})">
     <span style="background:${st.bg};color:${st.color};border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap;flex-shrink:0">${st.label}</span>
     <span style="background:#fdf3ea;color:var(--brown);border-radius:20px;padding:2px 8px;font-size:11px;font-weight:600;flex-shrink:0">${fmtIcon} ${fmtLabel}</span>
+    ${item.data?`<span style="font-size:11px;color:var(--gray);flex-shrink:0">${formatDate(item.data).slice(0,5)}</span>`:''}
     <span style="flex:1;font-size:13px;font-weight:600;color:var(--brown);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.titulo||'<em style="font-weight:400;color:var(--gray)">(sem título)</em>'}</span>
     ${srv.nome?`<span style="font-size:11px;color:var(--gray);flex-shrink:0">${srv.emoji} ${srv.nome}</span>`:''}
     <span style="font-size:14px;color:var(--gray);transform:rotate(${isExpanded?180:0}deg);transition:.2s;flex-shrink:0">▾</span>
@@ -5831,6 +5279,11 @@ function _renderPlanCard(item){
     <div style="margin-top:12px">
       <label style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px">Ideia / Título</label>
       <input type="text" value="${(item.titulo||'').replace(/"/g,'&quot;')}" placeholder="Nome da ideia..." oninput="updatePlanField(${item.id},'titulo',this.value)" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);box-sizing:border-box">
+    </div>
+
+    <div style="margin-top:12px">
+      <label style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px">Data de postagem</label>
+      <input type="date" value="${item.data||''}" onchange="updatePlanField(${item.id},'data',this.value);renderPlanejamento()" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;color:var(--brown)">
     </div>
 
     <div style="margin-top:12px">
@@ -5893,6 +5346,15 @@ function _renderPlanCard(item){
       <textarea id="plan-rot-${item.id}" rows="9" placeholder="O roteiro aparece aqui quando você gerar com IA — ou escreva você mesma..." oninput="updatePlanField(${item.id},'roteiro',this.value)" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:10px;font-size:12px;color:var(--brown);box-sizing:border-box;resize:vertical;line-height:1.65;font-family:inherit">${(item.roteiro||'').replace(/</g,'&lt;')}</textarea>
     </div>
 
+    <div style="margin-top:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+        <label style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px">Legenda</label>
+        ${item.legenda?`<button class="copy-btn" onclick="copiarTextoEA(getPlanejamento().find(x=>x.id===${item.id}).legenda||'')">📋 Copiar</button>`:''}
+      </div>
+      <textarea rows="4" placeholder="Legenda do post..." oninput="updatePlanField(${item.id},'legenda',this.value)" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:10px;font-size:12px;color:var(--brown);box-sizing:border-box;resize:vertical;line-height:1.6;font-family:inherit">${(item.legenda||'').replace(/</g,'&lt;')}</textarea>
+    </div>
+    ${item.materiais?`<div style="margin-top:12px"><label style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px">Materiais</label><div style="font-size:12px;color:var(--brown);white-space:pre-wrap;background:#f9f3ef;border-radius:8px;padding:8px 10px">${linkificarEA(item.materiais)}</div></div>`:''}
+
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
       <button onclick="deletePlan(${item.id})" class="btn btn-ghost btn-sm" style="color:#ef4444">🗑 Remover</button>
       <button onclick="togglePlanCard(${item.id})" class="btn btn-ghost btn-sm">Fechar ▲</button>
@@ -5931,8 +5393,8 @@ function novaPlanIdeia(){
   showToast('Nova ideia criada!','success');
 }
 
-function deletePlan(id){
-  if(!confirm('Remover essa ideia de planejamento?'))return;
+async function deletePlan(id){
+  if(!(await pedirOk('Remover essa ideia de planejamento?','Remover')))return;
   setPlanejamento(getPlanejamento().filter(i=>i.id!==id));
   if(_planExpandido===id)_planExpandido=null;
   renderPlanejamento();
@@ -6202,7 +5664,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
   window.lancSet = (k, v) => { const L = getLanc(); L[k] = v; setLanc(L); renderLancamento(); };
   window.lancProd = (id, k, v) => { const L = getLanc(); const p = L.produtos.find(x => x.id === id); if (!p) return; p[k] = (k === 'nome') ? v : num(v); setLanc(L); renderLancamento(); };
   window.lancItem = (lista, id, k, v) => { const L = getLanc(); const it = L[lista].find(x => x.id === id); if (!it) return; it[k] = v; setLanc(L); renderLancamento(); };
-  window.lancDel = (lista, id) => { if (!confirm('Apagar esta linha?')) return; const L = getLanc(); L[lista] = L[lista].filter(x => x.id !== id); setLanc(L); renderLancamento(); };
+  window.lancDel = async (lista, id) => { if (!(await pedirOk('Apagar esta linha?','Apagar'))) return; const L = getLanc(); L[lista] = L[lista].filter(x => x.id !== id); setLanc(L); renderLancamento(); };
   window.lancAddDia = () => { const L = getLanc(); L.dias.push({ id: 'd' + Date.now(), data: today(), produto: L.produtos[0].id, vendas: '', gasto: '' }); setLanc(L); renderLancamento(); };
   window.lancAddCriativo = () => { const L = getLanc(); L.criativos.push({ id: 'c' + Date.now(), nome: '', produto: L.produtos[0].id, gasto: '', vendas: '' }); setLanc(L); renderLancamento(); };
 
@@ -6297,6 +5759,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
   };
 
   window.renderBackupAlerta = renderBackupAlerta;
+
   // ---------- INIT v4 ----------
   try { carregarLancamentosForm(); } catch(e) { console.warn('[v4] form', e); }
   try { renderLancamento(); } catch(e) { console.warn('[v4] lanc', e); }
@@ -6304,7 +5767,802 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
   try { renderBackupAlerta(); } catch(e) { console.warn('[v4] backup', e); }
   try { renderIGCard(); } catch(e) { console.warn('[v4] ig', e); }
   console.log('[Escritório] v4 carregada ✅');
+
+  // ---------- SEED — novos leads grupo gratuito (dez/2026) ----------
+  try {
+    const SEED_KEY = 'ea_crm_seed_dez2026_v1';
+    if (!EAStore.getItem(SEED_KEY)) {
+      const novosLeads = [
+        { 'Nome': 'Lead Grupo (19) 99296-5239', 'Canal': 'Grupo Gratuito', 'Origem': 'Grupo gratuito', 'Conteudo': '', 'Interesse': 'BEST Criadora', 'Estágio': 'Lead frio', 'Telefone': '+55 19 99296-5239', 'Observações': 'Entrou no grupo gratuito em dez/2026', 'data': '2026-12-02', 'Followup': '' },
+        { 'Nome': 'Lead Grupo (54) 9195-9652',  'Canal': 'Grupo Gratuito', 'Origem': 'Grupo gratuito', 'Conteudo': '', 'Interesse': 'BEST Criadora', 'Estágio': 'Lead frio', 'Telefone': '+55 54 9195-9652',  'Observações': 'Entrou no grupo gratuito em dez/2026', 'data': '2026-12-02', 'Followup': '' },
+        { 'Nome': 'Lead Grupo (11) 98812-0724', 'Canal': 'Grupo Gratuito', 'Origem': 'Grupo gratuito', 'Conteudo': '', 'Interesse': 'BEST Criadora', 'Estágio': 'Lead frio', 'Telefone': '+55 11 98812-0724', 'Observações': 'Entrou no grupo gratuito em dez/2026', 'data': '2026-12-02', 'Followup': '' },
+        { 'Nome': 'Lead Grupo (11) 97839-0032', 'Canal': 'Grupo Gratuito', 'Origem': 'Grupo gratuito', 'Conteudo': '', 'Interesse': 'BEST Criadora', 'Estágio': 'Lead frio', 'Telefone': '+55 11 97839-0032', 'Observações': 'Entrou no grupo gratuito em dez/2026', 'data': '2026-12-02', 'Followup': '' },
+        { 'Nome': 'Lead Grupo (12) 99228-0932', 'Canal': 'Grupo Gratuito', 'Origem': 'Grupo gratuito', 'Conteudo': '', 'Interesse': 'BEST Criadora', 'Estágio': 'Lead frio', 'Telefone': '+55 12 99228-0932', 'Observações': 'Entrou no grupo gratuito em dez/2026', 'data': '2026-12-02', 'Followup': '' },
+      ];
+      let crm = [];
+      try { crm = JSON.parse(EAStore.getItem('ea_crm_v2') || '[]'); } catch {}
+      const tels = new Set(crm.map(l => l['Telefone']));
+      novosLeads.forEach(l => { if (!tels.has(l['Telefone'])) crm.unshift(l); });
+      EAStore.setItem('ea_crm_v2', JSON.stringify(crm));
+      EAStore.setItem(SEED_KEY, '1');
+      console.log('[Escritório] 5 leads do grupo gratuito adicionados ao CRM ✅');
+    }
+  } catch(e) { console.warn('[v4] seed leads', e); }
 })();
+
+// ============================================================
+// v5 — IMPORTAR DO NOTION (PDF/CSV) · PROPOSTAS EM PDF · CONFIRMAÇÕES
+// ============================================================
+function eaEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function linkificarEA(s){ return eaEsc(s).replace(/https:\/\/[^\s<]+/g, u => '<a href="'+u+'" target="_blank" rel="noopener" style="color:var(--blue);word-break:break-all" onclick="event.stopPropagation()">'+u+'</a>'); }
+function normEA(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+function copiarTextoEA(t){
+  const fallback = () => { const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); showToast('Copiado!','success'); }catch(e){ showToast('Não consegui copiar','error'); } ta.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>showToast('Copiado!','success')).catch(fallback); else fallback();
+}
+// Confirmação própria (o confirm() do navegador não funciona dentro do Claude)
+function pedirOk(msg, okLabel){
+  return new Promise(res => {
+    let ov = document.getElementById('modal-ea-ok');
+    if (!ov){
+      ov = document.createElement('div'); ov.id='modal-ea-ok'; ov.className='modal-overlay'; ov.style.zIndex='4000';
+      ov.innerHTML = '<div class="modal" style="max-width:380px"><p id="ea-ok-msg" style="font-size:14px;color:var(--brown);line-height:1.5;margin-bottom:18px"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" id="ea-ok-nao">Cancelar</button><button class="btn btn-primary" id="ea-ok-sim">OK</button></div></div>';
+      document.body.appendChild(ov);
+    }
+    ov.querySelector('#ea-ok-msg').textContent = msg;
+    ov.querySelector('#ea-ok-sim').textContent = okLabel || 'OK';
+    const fim = v => { ov.classList.remove('open'); res(v); };
+    ov.querySelector('#ea-ok-sim').onclick = () => fim(true);
+    ov.querySelector('#ea-ok-nao').onclick = () => fim(false);
+    ov.classList.add('open');
+  });
+}
+function carregarScriptEA(src, pronto){
+  if (pronto()) return Promise.resolve();
+  return new Promise((ok, erro) => { const s=document.createElement('script'); s.src=src; s.onload=()=>ok(); s.onerror=()=>erro(new Error('Não consegui carregar um recurso da internet. Confere a conexão e tenta de novo.')); document.head.appendChild(s); });
+}
+// Salvar arquivo: na nuvem usa o recurso de download do Claude; fora dela, download normal
+async function salvarArquivoEA(nome, blob){
+  const dl = window.__eaDownloads ? await window.__eaDownloads : null;
+  if (dl){
+    try { await dl.save({filename: nome, data: blob}); return true; }
+    catch(e){
+      if (e && e.code === 'declined') return false;
+      if (e && e.code === 'host_unavailable') showToast('Nesse aparelho não dá pra salvar arquivo — baixa pelo computador.','error');
+      else showToast('Não consegui salvar o arquivo.','error');
+      return false;
+    }
+  }
+  const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 3000); return true;
+}
+function jsonDaIA(r, abre, fecha){
+  r = String(r||'').replace(/```(?:json)?/g,'');
+  const a = r.indexOf(abre), b = r.lastIndexOf(fecha);
+  if (a < 0 || b < a) throw new Error('A IA não devolveu no formato certo. Tenta de novo.');
+  return JSON.parse(r.slice(a, b+1));
+}
+
+// ---------- Leitura de datas ----------
+const MES_EA = {jan:1,janeiro:1,fev:2,fevereiro:2,mar:3,marco:3,abr:4,abril:4,mai:5,maio:5,jun:6,junho:6,jul:7,julho:7,ago:8,agosto:8,set:9,setembro:9,out:10,outubro:10,nov:11,novembro:11,dez:12,dezembro:12,january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,feb:2,apr:4,aug:8,sep:9,sept:9,oct:10,dec:12};
+function lerDataEA(s){
+  const t = String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+  if (!t) return '';
+  const f = (y,mo,d) => (y>1900 && mo>=1 && mo<=12 && d>=1 && d<=31) ? y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0') : '';
+  let m;
+  if ((m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/))) return f(+m[1], +m[2], +m[3]);
+  if ((m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return f(m[3].length===2 ? 2000 + +m[3] : +m[3], +m[2], +m[1]);
+  if ((m = t.match(/(\d{1,2}) ?(?:de )?([a-z]+)\.? ?(?:de )?(\d{4})/))) { const mo = MES_EA[m[2]] || MES_EA[m[2].slice(0,3)]; if (mo) return f(+m[3], mo, +m[1]); }
+  if ((m = t.match(/([a-z]+)\.? (\d{1,2}),? (\d{4})/))) { const mo = MES_EA[m[1]] || MES_EA[m[1].slice(0,3)]; if (mo) return f(+m[3], mo, +m[2]); }
+  return '';
+}
+
+// ---------- Colunas do Notion ----------
+function papelColunaEA(nome){
+  const n = normEA(nome);
+  if (!n) return 'extra';
+  if (/^mes/.test(n)) return 'ignorar';
+  if (/^(data|date|dia|quando|publicacao|postagem|datade)/.test(n)) return 'data';
+  if (/^(titulo|title|nome|name|ideia|tema|assunto|post|conteudo)$/.test(n)) return 'titulo';
+  if (/sinopse|roteiro|descricao|briefing|script/.test(n)) return 'sinopse';
+  if (/legenda|caption|copy/.test(n)) return 'legenda';
+  if (/materia|captacao|referencia|link|insumo/.test(n)) return 'materiais';
+  if (/processo|status|etapa|andamento|situacao/.test(n)) return 'processo';
+  if (/formato|format|tipo/.test(n)) return 'formato';
+  if (/pilar/.test(n)) return 'pilar';
+  if (/gancho|hook/.test(n)) return 'gancho';
+  if (/^cta|chamada/.test(n)) return 'cta';
+  return 'extra';
+}
+function papeisDoCabecalhoEA(nomes){
+  const usados = new Set();
+  return nomes.map(n => { const p = papelColunaEA(n); if (p==='extra' || p==='ignorar') return p; if (usados.has(p)) return 'extra'; usados.add(p); return p; });
+}
+// Linha que continua na página seguinte: junta palavra cortada ("Requeijã" + "o")
+function juntarNaQuebraEA(a, b){
+  const ult = a.split(/\s/).pop(), pri = b.split(/\s/)[0];
+  if (/:\/\//.test(ult)) return false;                                      // links: consertarLinksEA cuida
+  if (/[a-zà-ÿ]-$/i.test(ult)) return /^[a-zà-ÿ]/i.test(pri);
+  return /[bcdfghjkpqtvwçãõ]$/i.test(ult) && /^[a-zà-ÿ]/.test(pri);
+}
+// Link que o PDF partiu em pedaços: "https://www.tiktok.com/@ fulano/video/123 456" -> um link só
+function consertarLinksEA(txt){
+  return txt.split('\n').map(linha => {
+    const ws = linha.split(' '); const out = [];
+    ws.forEach(w => {
+      const u = out[out.length-1];
+      if (u && /^https?:\/\//.test(u) && w && (/[\/@._\-=?&]$/.test(u) || /^[\/._\-?&=]/.test(w) || (/\//.test(w) && !/^https?:/.test(w)) || (/\d$/.test(u) && /^\d+$/.test(w)))) out[out.length-1] = u + w;
+      else out.push(w);
+    });
+    return out.join(' ');
+  }).join('\n');
+}
+// rows: [[{t, fim}]] (fim = a célula terminou no meio de uma palavra longa)
+function itensDaTabelaEA(rows){
+  let hdr = -1, papeis = null;
+  for (let i = 0; i < rows.length && i < 12; i++){
+    const p = papeisDoCabecalhoEA(rows[i].map(c => c.t));
+    const uteis = p.filter(x => x!=='extra' && x!=='ignorar');
+    if (uteis.length >= 2 && (p.includes('data') || p.includes('titulo'))) { hdr = i; papeis = p; break; }
+  }
+  if (hdr < 0) return null;
+  const nomes = rows[hdr].map(c => c.t.replace(/\s+/g,' ').trim());
+  const assinatura = rows[hdr].map(c => normEA(c.t)).join('|');
+  const itens = []; let atual = null;
+  rows.slice(hdr+1).forEach(r => {
+    if (r.map(c => normEA(c.t)).join('|') === assinatura) return;          // cabeçalho repetido em cada página
+    if (r.every(c => !c.t.trim())) return;
+    const novo = r.some((c,k) => c.t.trim() && (papeis[k]==='data' || papeis[k]==='titulo'));
+    if (!novo && atual){                                                     // continuação da linha na página seguinte
+      r.forEach((c,k) => { if (!c.t) return; const a = atual[k] || {t:'',fim:false}; atual[k] = {t: a.t ? a.t + (juntarNaQuebraEA(a.t, c.t) ? '' : ' ') + c.t : c.t, fim: c.fim}; });
+      return;
+    }
+    atual = r.map(c => ({...c})); itens.push(atual);
+  });
+  return itens.map(cells => {
+    const it = {extras: []};
+    cells.forEach((c, k) => {
+      const p = papeis[k], v = consertarLinksEA(String(c.t||'')).replace(/ ?• ?/g,'\n• ').replace(/^\n/,'').replace(/[ \t]+\n/g,'\n').trim();
+      if (!v || p==='ignorar') return;
+      if (p === 'extra') { if (nomes[k]) it.extras.push([nomes[k], v]); return; }
+      it[p] = v;
+    });
+    it.dataTexto = it.data || '';
+    it.data = lerDataEA(it.data);
+    it.titulo = String(it.titulo||'').replace(/\s+/g,' ').trim();
+    return it;
+  }).filter(it => it.titulo || it.data);
+}
+
+// ---------- PDF (pdf.js) ----------
+const PDFJS_EA = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function carregarPdfJsEA(){
+  await carregarScriptEA(PDFJS_EA + 'pdf.min.js', () => window.pdfjsLib);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_EA + 'pdf.worker.min.js';
+}
+async function lerPaginasPDFEA(buf){
+  await carregarPdfJsEA();
+  const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+  const O = pdfjsLib.OPS;
+  const mul = (m,n) => [m[0]*n[0]+m[1]*n[2], m[0]*n[1]+m[1]*n[3], m[2]*n[0]+m[3]*n[2], m[2]*n[1]+m[3]*n[3], m[4]*n[0]+m[5]*n[2]+n[4], m[4]*n[1]+m[5]*n[3]+n[5]];
+  const ap = (m,x,y) => [m[0]*x+m[2]*y+m[4], m[1]*x+m[3]*y+m[5]];
+  const pages = [];
+  for (let p = 1; p <= pdf.numPages; p++){
+    const page = await pdf.getPage(p); const vp = page.getViewport({scale:1});
+    const H = [], V = [];
+    try {
+      const ops = await page.getOperatorList();
+      let ctm = [1,0,0,1,0,0]; const st = [];
+      ops.fnArray.forEach((f,i) => {
+        const a = ops.argsArray[i];
+        if (f === O.save) st.push(ctm);
+        else if (f === O.restore) ctm = st.pop() || ctm;
+        else if (f === O.transform) ctm = mul(a, ctm);
+        else if (f === O.constructPath){
+          const sub = a[0], args = a[1]; let k = 0;
+          sub.forEach(s => {
+            if (s === O.rectangle){
+              const [x,y,w,h] = args.slice(k, k+4); k += 4;
+              const m = mul(ctm, vp.transform); const p1 = ap(m,x,y), p2 = ap(m,x+w,y+h);
+              const x0 = Math.min(p1[0],p2[0]), x1 = Math.max(p1[0],p2[0]), y0 = Math.min(p1[1],p2[1]), y1 = Math.max(p1[1],p2[1]);
+              if (y1-y0 < 1.5 && x1-x0 > 10) H.push({x0, x1, y:(y0+y1)/2});
+              else if (x1-x0 < 1.5 && y1-y0 > 5) V.push({x:(x0+x1)/2, y0, y1});
+            } else if (s === O.moveTo || s === O.lineTo) k += 2;
+            else if (s === O.curveTo) k += 6;
+            else if (s === O.curveTo2 || s === O.curveTo3) k += 4;
+          });
+        }
+      });
+    } catch(e){ console.warn('[notion] linhas da tabela', e); }
+    const tc = await page.getTextContent();
+    const items = tc.items.filter(i => i.str !== '').map(i => { const [x,y] = vp.convertToViewportPoint(i.transform[4], i.transform[5]); return {s:i.str, x, y, w:i.width}; });
+    const texto = items.slice().sort((a,b) => (Math.abs(a.y-b.y) < 3 ? a.x-b.x : a.y-b.y)).reduce((acc,it,i,arr) => acc + (i && Math.abs(it.y-arr[i-1].y) >= 3 ? '\n' : (i ? ' ' : '')) + it.s, '');
+    pages.push({H, V, items, texto});
+  }
+  return pages;
+}
+// Agrupa os pedaços de texto em linhas (mesma altura)
+function linhasEA(arr){
+  const linhas = [];
+  arr.slice().sort((a,b) => a.y-b.y || a.x-b.x).forEach(it => { const l = linhas[linhas.length-1]; if (l && Math.abs(it.y-l.y) < 3) l.its.push(it); else linhas.push({y:it.y, its:[it]}); });
+  linhas.forEach(l => {
+    l.its.sort((a,b) => a.x-b.x);
+    let s = '', p = null;
+    l.its.forEach(it => { if (p){ const gap = it.x-(p.x+p.w); if (gap > 1.2 && !/\s$/.test(s) && !/^\s/.test(it.s)) s += ' '; } s += it.s; p = it; });
+    l.s = s.replace(/\s+/g,' ').trim();
+    l.x0 = l.its[0].x; l.w = (p.x+p.w) - l.x0;
+  });
+  return linhas.filter(l => l.s);
+}
+const palavraEA = s => String(s||'').toLowerCase().replace(/^[#@"“(\[]+/, '').replace(/[.,;:!?…"”)\]]+$/, '');
+// Coluna estreita: o Notion quebra palavra comprida no meio ("Dezembr|o"). Decide se junta sem espaço.
+const CURTAS_EA = new Set('a o e é as os ao aos à às de da do das dos em no na nos nas um uma se que pra pro por com sem ou mas já só eu tu ele ela me te lhe nem até sob sua seu meu teu tua vez sal pão fio ovo mel gás mãe pai dia mês ano lá aí bem mal sim não ver vai vem tem faz dá são foi ser cada mais bom boa'.split(' '));
+// Coluna estreita: o Notion quebra palavra comprida no meio ("Ingredie|ntes"). Decide se junta sem espaço.
+function juntarPalavraEA(prev, prox, ctx, emLink){
+  const a = prev.s, b = prox.s;
+  if (/[a-zà-ÿ]-$/i.test(a) && /^[a-zà-ÿ]/i.test(b)) return true;           // "milho-" + "verde"
+  if (/\s/.test(a) || prev.w < ctx.contentW - 12) return false;          // só linha com 1 palavra que encheu a coluna
+  if (/^[.,;:!?…)\]]/.test(b)) return true;                                // "Uniforme" + "."
+  if (/[.,;:!?…)\]]$/.test(a)) return false;
+  if (emLink) return !/^[A-ZÀ-Ý•#]/.test(b);                               // continuação de link
+  if (!/^[a-zà-ÿ0-9_\/.\-]/.test(b)) return false;                         // começa com maiúscula, #, emoji, •
+  if (/\//.test(a)) return true;
+  if (/^#/.test(a)) return true;                                           // hashtag quebrada
+  const A = palavraEA(a), B = palavraEA(b.split(' ')[0]);
+  if (/[0-9ºª]$/.test(A)) return false;
+  if (ctx.dict.has(A + B)) return true;
+  if (ctx.dict.has(A)) return false;
+  if (/[bcdfghjkpqtvwçãõn]$/.test(A)) return true;                         // palavra em português não termina assim
+  if (B.length <= 3 && !CURTAS_EA.has(B)) return true;                     // "s", "or", "ado", "des"...
+  if (/^(nt|nh|lh|ss|rr|ç|nd|ns|mp|rm|rd|rt|lt|st)/.test(B)) return true; // começo impossível de palavra
+  return false;
+}
+function textoCelulaEA(arr, ctx){
+  if (!arr.length) return {t:'', fim:false};
+  const linhas = linhasEA(arr);
+  let out = '', prev = null;
+  linhas.forEach(l => {
+    if (prev){
+      const ultimo = out.split(/\s/).pop();
+      const emLink = /:\/\//.test(ultimo);
+      out += (l.y-prev.y > 24) ? '\n' : (juntarPalavraEA(prev, l, ctx, emLink) ? '' : ' ');
+    }
+    out += l.s; prev = l;
+  });
+  return {t: out.trim(), fim: false};
+}
+function tabelaDasPaginasEA(pages){
+  const rows = []; let cols = null;
+  // Dicionário com as palavras inteiras do próprio arquivo (ajuda a decidir quebras de palavra)
+  const dict = new Set();
+  const ctxDaPagina = (p, cs) => cs.slice(1).map((fim, k) => {
+    const ini = cs[k];
+    const pads = p.items.filter(i => i.x >= ini-2 && i.x < fim-1).map(i => i.x - ini).filter(d => d > 1);
+    const pad = Math.min(10, Math.max(3, pads.length ? Math.min(...pads) : 6));
+    return {dict, contentW: (fim - ini) - 2*pad, ini, fim};
+  });
+  let colsD = null;
+  pages.forEach(p => {
+    const xs = [...new Set(p.V.map(v => Math.round(v.x)))].sort((a,b) => a-b).filter((x,i,a) => !i || x-a[i-1] > 3);
+    if (xs.length >= 3) colsD = xs;
+    const grupos = colsD ? ctxDaPagina(p, colsD).map(c => ({c, its: p.items.filter(i => i.x >= c.ini-2 && i.x < c.fim-1)})) : [{c:{contentW:1e9}, its:p.items}];
+    grupos.forEach(g => linhasEA(g.its).forEach(l => {
+      const ws = l.s.split(' ');
+      if (ws.length === 1 && l.w >= g.c.contentW - 12) return;              // pode ser pedaço de palavra quebrada
+      ws.forEach(w => { const k = palavraEA(w); if (k.length > 1) dict.add(k); });
+    }));
+  });
+  pages.forEach(p => {
+    const xs = [...new Set(p.V.map(v => Math.round(v.x)))].sort((a,b) => a-b).filter((x,i,a) => !i || x-a[i-1] > 3);
+    if (xs.length >= 3) cols = xs;
+    if (!cols) return;
+    const ctxs = ctxDaPagina(p, cols);
+    const g = {}; p.H.forEach(h => { const k = Math.round(h.y); g[k] = (g[k]||0) + 1; });
+    const need = Math.max(2, Math.floor((cols.length-1) * 0.7));
+    const bnds = Object.keys(g).filter(k => g[k] >= need).map(Number).sort((a,b) => a-b);
+    const its = p.items.filter(i => i.x >= cols[0]-2 && i.x <= cols[cols.length-1]+2).sort((a,b) => a.y-b.y || a.x-b.x);
+    let cur = null, bi = 0;
+    const fechar = () => { if (cur && cur.some(c => c.length)) rows.push(cur.map((c,k) => textoCelulaEA(c, ctxs[k]))); cur = null; };
+    its.forEach(it => {
+      while (bi < bnds.length && it.y > bnds[bi]) { fechar(); bi++; }
+      if (!cur) cur = cols.slice(1).map(() => []);
+      const c = cols.findIndex((x,k) => k < cols.length-1 && it.x >= x-2 && it.x < cols[k+1]-1);
+      if (c >= 0) cur[c].push(it);
+    });
+    fechar();
+  });
+  return rows.length ? rows : null;
+}
+
+// ---------- CSV / texto colado ----------
+function lerCSVEA(txt){
+  txt = txt.replace(/^﻿/, '');
+  const primeira = txt.split(/\r?\n/)[0] || '';
+  const sep = (primeira.match(/\t/g)||[]).length ? '\t' : ((primeira.match(/;/g)||[]).length > (primeira.match(/,/g)||[]).length ? ';' : ',');
+  const rows = []; let row = [], cel = '', q = false;
+  for (let i = 0; i < txt.length; i++){
+    const ch = txt[i];
+    if (q){ if (ch === '"'){ if (txt[i+1] === '"'){ cel += '"'; i++; } else q = false; } else cel += ch; continue; }
+    if (ch === '"' && !cel) { q = true; continue; }
+    if (ch === sep){ row.push(cel); cel = ''; continue; }
+    if (ch === '\n' || ch === '\r'){ if (ch === '\r' && txt[i+1] === '\n') i++; row.push(cel); rows.push(row); row = []; cel = ''; continue; }
+    cel += ch;
+  }
+  if (cel || row.length){ row.push(cel); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim())).map(r => r.map(c => ({t: c.trim(), fim:false})));
+}
+async function itensViaIAEA(texto){
+  if (!window.cowork || !window.cowork.askClaude) throw new Error('Não achei a tabela no arquivo e a IA não está disponível aqui.');
+  const ano = new Date().getFullYear();
+  const prompt = `Você recebe o texto de um calendário de conteúdo exportado do Notion (as colunas podem ter saído embaralhadas).
+Monte a lista de TODOS os posts. Para cada um, devolva:
+{"data":"AAAA-MM-DD","titulo":"","sinopse":"","legenda":"","materiais":"","processo":""}
+Regras: copie os textos como estão, sem resumir e sem inventar. Campo sem informação = "". Se o ano não aparecer, use ${ano}.
+Responda APENAS com o array JSON, sem markdown.
+
+TEXTO:
+${String(texto).slice(0, 30000)}`;
+  const r = await window.cowork.askClaude(prompt);
+  const arr = jsonDaIA(r, '[', ']');
+  return arr.map(x => ({data: lerDataEA(x.data), dataTexto: x.data||'', titulo: String(x.titulo||'').trim(), sinopse: x.sinopse||'', legenda: x.legenda||'', materiais: x.materiais||'', processo: x.processo||'', extras: []})).filter(x => x.titulo || x.data);
+}
+async function lerArquivoNotionEA(file){
+  const nome = (file.name||'').toLowerCase();
+  if (nome.endsWith('.zip')) throw new Error('Esse é o .zip do Notion: abre ele e escolhe o arquivo .csv que está dentro.');
+  if (nome.endsWith('.pdf') || file.type === 'application/pdf'){
+    const pages = await lerPaginasPDFEA(await file.arrayBuffer());
+    const rows = tabelaDasPaginasEA(pages);
+    const itens = rows ? itensDaTabelaEA(rows) : null;
+    if (itens && itens.length) return {itens, via:'tabela'};
+    return {itens: await itensViaIAEA(pages.map(p => p.texto).join('\n')), via:'ia'};
+  }
+  return lerTextoNotionEA(await file.text());
+}
+async function lerTextoNotionEA(txt){
+  txt = String(txt||'').trim(); if (!txt) throw new Error('Arquivo vazio.');
+  const rows = lerCSVEA(txt);
+  const itens = (rows.length > 1 && rows[0].length > 1) ? itensDaTabelaEA(rows) : null;
+  if (itens && itens.length) return {itens, via:'tabela'};
+  return {itens: await itensViaIAEA(txt), via:'ia'};
+}
+
+// ---------- Tela de importação ----------
+let _eaImp = {destino:null, itens:[]};
+function openImportPDF(cId){ abrirImportNotion({tipo:'cliente', cId}); }
+function abrirImportNotion(destino){
+  _eaImp = {destino, itens:[]};
+  let ov = document.getElementById('modal-import-notion');
+  if (!ov){
+    ov = document.createElement('div'); ov.id = 'modal-import-notion'; ov.className = 'modal-overlay';
+    ov.innerHTML = `<div class="modal" style="max-width:600px">
+      <div class="modal-header"><h3 id="imp-n-titulo">📄 Importar do Notion</h3><button class="modal-close" onclick="closeModal('modal-import-notion')">✕</button></div>
+      <div class="form-grid">
+        <div style="background:#fdf3f0;border:1px solid #f0d8d0;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--brown);line-height:1.55">
+          <strong>No Notion:</strong> abre a página do mês → <strong>•••</strong> (canto de cima) → <strong>Exportar</strong> → <strong>PDF</strong>.<br>
+          Também funciona com <strong>Markdown &amp; CSV</strong> (abre o .zip e escolhe o .csv).<br>
+          Eu leio data, título, sinopse, legenda, materiais e processo de cada linha.
+        </div>
+        <label class="btn btn-primary" style="justify-content:center;cursor:pointer">📂 Escolher arquivo (PDF ou CSV)
+          <input type="file" id="imp-n-arquivo" accept=".pdf,.csv,.tsv,.txt,.md,application/pdf,text/csv" style="display:none" onchange="lerArquivoImportEA(this)">
+        </label>
+        <details style="font-size:12px;color:var(--gray)"><summary style="cursor:pointer">Ou colar o texto</summary>
+          <textarea id="imp-n-texto" rows="5" style="width:100%;margin-top:6px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit" placeholder="Cola aqui a tabela copiada do Notion..."></textarea>
+          <button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="lerTextoImportEA()">Ler texto</button>
+        </details>
+        <div id="imp-n-status" style="font-size:12px;color:var(--brown);min-height:18px"></div>
+        <div id="imp-n-preview"></div>
+      </div></div>`;
+    document.body.appendChild(ov);
+  }
+  let titulo = '📄 Importar meu planejamento';
+  if (destino.tipo === 'cliente'){ const c = getClientes().find(x => x.id === destino.cId); titulo = '📄 Importar planejamento · ' + (c ? c.nome : 'cliente'); }
+  ov.querySelector('#imp-n-titulo').textContent = titulo;
+  ov.querySelector('#imp-n-status').textContent = '';
+  ov.querySelector('#imp-n-preview').innerHTML = '';
+  ov.querySelector('#imp-n-texto').value = '';
+  ov.querySelector('#imp-n-arquivo').value = '';
+  openModal('modal-import-notion');
+  carregarPdfJsEA().catch(() => {});   // já deixa o leitor de PDF pronto
+}
+async function lerArquivoImportEA(input){
+  const f = input.files && input.files[0]; if (!f) return;
+  await processarImportEA(() => lerArquivoNotionEA(f), f.name);
+}
+async function lerTextoImportEA(){
+  const t = document.getElementById('imp-n-texto').value;
+  if (!t.trim()) { showToast('Cola o texto primeiro','error'); return; }
+  await processarImportEA(() => lerTextoNotionEA(t), 'texto colado');
+}
+async function processarImportEA(ler, origem){
+  const st = document.getElementById('imp-n-status'), pv = document.getElementById('imp-n-preview');
+  pv.innerHTML = ''; st.innerHTML = '<span class="spinner"></span>Lendo ' + eaEsc(origem) + '…';
+  try {
+    const r = await ler();
+    _eaImp.itens = r.itens;
+    if (!r.itens.length) throw new Error('Não encontrei nenhum post nesse arquivo.');
+    st.textContent = '✅ ' + r.itens.length + ' posts encontrados' + (r.via === 'ia' ? ' (organizados com ajuda da IA — confere antes)' : '') + ':';
+    pv.innerHTML = previewImportEA();
+  } catch(e){
+    console.warn('[notion]', e);
+    st.textContent = '❌ ' + (e && e.message ? e.message : 'Não consegui ler esse arquivo.');
+  }
+}
+function tipoDoTituloEA(it, cliNome){
+  const m = String(it.titulo||'').match(/^\s*\[([^\]]+)\]\s*(.*)$/);
+  const cap = s => s.toLowerCase().split(' ').map((w,i) => (i && ['e','de','da','do','das','dos'].includes(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+  if (m) return {tipo: cap(m[1].trim()), titulo: m[2].trim() || m[1].trim()};
+  return {tipo: it.formato ? it.formato.split(/[,\n]/)[0].trim() : (/kompr/i.test(cliNome||'') ? 'Mercado' : ''), titulo: it.titulo || '(sem título)'};
+}
+function previewImportEA(){
+  const d = _eaImp.destino, cli = d.tipo === 'cliente' ? (getClientes().find(x => x.id === d.cId) || {}) : {};
+  const porMes = {};
+  _eaImp.itens.forEach(it => { const mes = it.data ? it.data.slice(0,7) : (d.tipo === 'cliente' ? _cliMesAtivo : 'sem data'); (porMes[mes] = porMes[mes] || []).push(it); });
+  const nomeMes = m => /^\d{4}-\d{2}$/.test(m) ? MESES_LABEL[parseInt(m.slice(5))-1] + '/' + m.slice(2,4) : m;
+  let h = '<div style="max-height:300px;overflow-y:auto;border:1px solid #f0e8e4;border-radius:8px;padding:6px">';
+  Object.keys(porMes).sort().forEach(m => {
+    h += '<div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin:6px 4px">' + eaEsc(nomeMes(m)) + ' · ' + porMes[m].length + '</div>';
+    porMes[m].forEach(it => {
+      const tt = d.tipo === 'cliente' ? tipoDoTituloEA(it, cli.nome) : {tipo:'', titulo: it.titulo};
+      const tem = [it.sinopse && 'sinopse', it.legenda && 'legenda', it.materiais && 'materiais'].filter(Boolean).join(' · ');
+      h += '<div style="padding:5px 8px;margin:2px 0;border-left:3px solid var(--pink);font-size:12px;background:#fdf8f6;border-radius:0 6px 6px 0">'
+        + '<span style="color:var(--gray);font-weight:600">' + (it.data ? formatDate(it.data).slice(0,5) : '--') + '</span> '
+        + (tt.tipo ? '<span style="font-size:10px;padding:1px 6px;background:#e8f0ff;color:var(--blue);border-radius:4px;margin-right:4px">' + eaEsc(tt.tipo) + '</span>' : '')
+        + '<strong>' + eaEsc(tt.titulo) + '</strong>'
+        + (tem ? '<div style="font-size:10px;color:var(--gray);margin-top:2px">' + tem + '</div>' : '')
+        + '</div>';
+    });
+  });
+  h += '</div>';
+  if (d.tipo === 'cliente'){
+    h += '<div style="font-size:11px;color:var(--gray);margin-top:8px;line-height:1.5"><strong>Atualizar</strong> junta com o que já existe: o que tem o mesmo título e data é atualizado (o andamento é mantido), o resto entra como novo, e os itens genéricos ("Vídeo mercado 1"...) saem.</div>'
+      + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:flex-end"><button class="btn btn-ghost btn-sm" onclick="importarNoClienteEA(true)">🔄 Substituir o mês</button><button class="btn btn-primary btn-sm" onclick="importarNoClienteEA(false)">✅ Atualizar entregas</button></div>';
+  } else {
+    h += '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end"><button class="btn btn-primary btn-sm" onclick="importarNoPlanejamentoEA()">✅ Levar pro planejamento</button></div>';
+  }
+  return h;
+}
+function statusClienteEA(p){
+  const n = normEA(p); if (!n) return '';
+  if (/publicad|postad/.test(n)) return 'publicado';
+  if (/agendad|programad/.test(n)) return 'agendado';
+  if (/editad|edicao|editando/.test(n)) return 'editado';
+  if (/gravad|captad|filmad/.test(n)) return 'gravado';
+  if (/roteir|escrit|pronto/.test(n)) return 'roteiro';
+  if (/naoinic|pendente|afazer|ideia/.test(n)) return 'pendente';
+  return '';
+}
+function statusPlanEA(p){
+  const n = normEA(p); if (!n) return '';
+  if (/postad|publicad/.test(n)) return 'postado';
+  if (/agendad|programad/.test(n)) return 'programado';
+  if (/gravad|editad|criand|producao|captad|gravando|editando/.test(n)) return 'criando';
+  if (/pronto|aprovad/.test(n)) return 'pronto';
+  if (/rascunh|escrevend|roteir/.test(n)) return 'rascunho';
+  if (/ideia/.test(n)) return 'ideia';
+  return '';
+}
+function ehPlaceholderEA(e){
+  return !e.chaveNotion && (e.status||'pendente') === 'pendente' && !e.notas && /^(V[ií]deo (mercado|receita) \d+|Entrega semana \d|Publi \d do m[eê]s)/i.test(e.text||'');
+}
+function importarNoClienteEA(substituir){
+  const cId = _eaImp.destino.cId, cli = getClientes().find(c => c.id === cId) || {nome:''};
+  const porMes = {};
+  _eaImp.itens.forEach(it => { const mes = it.data ? it.data.slice(0,7) : _cliMesAtivo; (porMes[mes] = porMes[mes] || []).push(it); });
+  let novos = 0, atualizados = 0, n = 0; const t = Date.now();
+  Object.keys(porMes).forEach(mes => {
+    const md = getCliMes(cId, mes);
+    let ents = substituir ? [] : (md.entregas || []).filter(e => !ehPlaceholderEA(e));
+    porMes[mes].forEach(it => {
+      const tt = tipoDoTituloEA(it, cli.nome);
+      const chave = normEA(tt.titulo) + '|' + (it.data || '');
+      const e = ents.find(x => x.chaveNotion === chave) || ents.find(x => normEA(x.text) === normEA(tt.titulo) && (!it.data || x.prazo === it.data));
+      const campos = {text: tt.titulo, prazo: it.data || '--', tipo: tt.tipo, sinopse: it.sinopse || '', legenda: it.legenda || '', materiais: it.materiais || '', extrasNotion: it.extras || [], chaveNotion: chave};
+      const st = statusClienteEA(it.processo);
+      if (e){ Object.assign(e, campos); if (st) e.status = st; atualizados++; }
+      else { ents.push(Object.assign({id: 'nt' + t + '_' + (n++), status: st || 'pendente', notas: ''}, campos)); novos++; }
+    });
+    const ord = e => /^\d{4}-\d{2}-\d{2}$/.test(e.prazo) ? e.prazo : '9999';
+    ents.sort((a,b) => ord(a).localeCompare(ord(b)));
+    md.entregas = ents; setCliMes(cId, mes, md);
+  });
+  _cliMesAtivo = Object.keys(porMes).sort()[0] || _cliMesAtivo;
+  closeModal('modal-import-notion');
+  renderCliMesBar(); renderClientes();
+  showToast('✅ ' + cli.nome + ': ' + novos + ' novas' + (atualizados ? ', ' + atualizados + ' atualizadas' : ''), 'success');
+}
+function importarNoPlanejamentoEA(){
+  const items = getPlanejamento(); let novos = 0, atualizados = 0; const base = Date.now();
+  _eaImp.itens.forEach((it, i) => {
+    const titulo = it.titulo || '(sem título)';
+    const chave = normEA(titulo) + '|' + (it.data || '');
+    const p = items.find(x => x.chaveNotion === chave) || items.find(x => normEA(x.titulo) === normEA(titulo) && (x.data || '') === (it.data || ''));
+    const campos = {titulo, data: it.data || '', legenda: it.legenda || '', materiais: [it.materiais].concat((it.extras||[]).map(([k,v]) => k + ': ' + v)).filter(Boolean).join('\n'), chaveNotion: chave};
+    if (it.formato) campos.formato = /carross/i.test(it.formato) ? 'carrossel' : 'video';
+    if (it.pilar){ const pl = ['Educar','Conectar','Converter'].find(x => normEA(it.pilar).includes(normEA(x))); if (pl) campos.pilar = pl; }
+    if (it.cta) campos.cta = it.cta;
+    if (it.gancho){ campos.ganchoId = '__novo__'; campos.ganchoTexto = it.gancho; }
+    const st = statusPlanEA(it.processo);
+    if (p){ Object.assign(p, campos); if (it.sinopse && !p.roteiro) p.roteiro = it.sinopse; if (st) p.status = st; atualizados++; }
+    else { items.unshift(Object.assign({id: base + i, formato:'video', ganchoId:'', ganchoTexto:'', pilar:'Educar', servico:'', cta:'', status: st || 'ideia', roteiro: it.sinopse || '', criadoEm: base}, campos)); novos++; }
+  });
+  setPlanejamento(items);
+  closeModal('modal-import-notion');
+  renderPlanejamento();
+  showToast('✅ Planejamento: ' + novos + ' novas' + (atualizados ? ', ' + atualizados + ' atualizadas' : ''), 'success');
+}
+// Detalhe da entrega (cliente): sinopse, legenda e materiais vindos do Notion
+window._eaCopia = window._eaCopia || {};
+function detalheEntregaNotion(e){
+  const extras = (e.extrasNotion || []).filter(x => x && x[1]);
+  if (!e.sinopse && !e.legenda && !e.materiais && !extras.length) return '';
+  const bloco = (rot, html, extra) => '<div style="background:white;border:1px solid #f0e0d8;border-radius:8px;padding:8px 10px">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px">' + rot + '</span>' + (extra || '') + '</div>'
+    + '<div style="font-size:12px;color:var(--brown);white-space:pre-wrap;line-height:1.55">' + html + '</div></div>';
+  let h = '<div style="margin-top:8px;display:grid;gap:6px">';
+  if (e.sinopse) h += bloco('Sinopse', linkificarEA(e.sinopse));
+  if (e.legenda){ _eaCopia[e.id] = e.legenda; h += bloco('Legenda', linkificarEA(e.legenda), '<button class="copy-btn" style="font-size:11px" onclick="event.stopPropagation();copiarTextoEA(_eaCopia[\'' + e.id + '\'])">📋 Copiar</button>'); }
+  if (e.materiais) h += bloco('Materiais para captação', linkificarEA(e.materiais));
+  extras.forEach(([k,v]) => { h += bloco(eaEsc(k), linkificarEA(v)); });
+  return h + '</div>';
+}
+
+// ============================================================
+// PROPOSTAS (CRM) — monta e gera o PDF pra enviar
+// ============================================================
+const WPP_EMILLYN = '(47) 99932-3070';
+function getPropostas(){ try { return JSON.parse(EAStore.getItem('ea_propostas') || '[]'); } catch { return []; } }
+function setPropostas(a){ EAStore.setItem('ea_propostas', JSON.stringify(a)); }
+function precoNumEA(s){ const m = String(s||'').match(/(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?/); return m ? parseFloat(m[1].replace(/\./g,'') + '.' + (m[2] || '0')) : ''; }
+function brlEA(v){ const n = Number(v); return isNaN(n) || v === '' ? '' : 'R$ ' + n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function addDiasEA(n){ const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); }
+function _catalogoEA(){ return getServicos().map(s => ({id:s.id, nome:s.nome, preco:s.preco, descricao:s.descricao, resultado:s.resultado, publico:s.publico})).concat(getInfoprodutos().map(s => ({id:s.id, nome:s.nome, preco:s.preco, descricao:s.descricao, resultado:s.resultado, publico:s.publico}))); }
+const PR_CAMPOS = ['cliente','empresa','contato','servicoId','titulo','apresentacao','inclusos','etapas','resultado','prazo','valor','pagamento','validade','obs'];
+function _modalPropostaEA(){
+  let ov = document.getElementById('modal-proposta');
+  if (ov) return ov;
+  ov = document.createElement('div'); ov.id = 'modal-proposta'; ov.className = 'modal-overlay';
+  const campo = (id, rot, tipo, ph, extra) => '<div class="form-group"><label>' + rot + '</label>' + (tipo === 'area'
+      ? '<textarea id="pr-' + id + '" rows="' + (extra || 3) + '" placeholder="' + ph + '"></textarea>'
+      : '<input id="pr-' + id + '" type="' + tipo + '" placeholder="' + ph + '"' + (tipo === 'number' ? ' step="0.01" min="0"' : '') + '>') + '</div>';
+  ov.innerHTML = `<div class="modal" style="max-width:640px">
+    <div class="modal-header"><h3>📄 Proposta personalizada</h3><button class="modal-close" onclick="closeModal('modal-proposta')">✕</button></div>
+    <input type="hidden" id="pr-id"><input type="hidden" id="pr-leadNome"><input type="hidden" id="pr-leadTel">
+    <div class="form-grid">
+      <div class="form-grid-2">${campo('cliente','Nome da cliente','text','Ex: Ana Souza')}${campo('empresa','Empresa / @','text','Ex: @loja.da.ana')}</div>
+      <div class="form-grid-2">${campo('contato','WhatsApp','text','(DDD) 9xxxx-xxxx')}
+        <div class="form-group"><label>Serviço</label><select id="pr-servicoId" onchange="servicoPropostaEA(this.value)"></select></div></div>
+      ${campo('titulo','Título da proposta','text','Ex: Gerenciamento de Instagram')}
+      <div id="pr-notas-lead" style="display:none;font-size:11px;color:var(--brown);background:#f9f3ef;border-radius:8px;padding:8px 10px;line-height:1.5"></div>
+      ${campo('apresentacao','O que eu entendi do teu momento','area','O que ela te contou: objetivo, dor, onde quer chegar...',4)}
+      ${campo('inclusos','O que está incluso (um item por linha)','area','12 vídeos por mês\nRoteiro e legenda de cada post\nRelatório mensal',5)}
+      ${campo('etapas','Como vai funcionar','area','Passo a passo: reunião inicial, entregas, acompanhamento...',3)}
+      ${campo('resultado','O que tu leva no final','area','O resultado esperado',2)}
+      <div class="form-grid-2">${campo('prazo','Prazo / duração','text','Ex: 3 meses · entregas semanais')}${campo('validade','Proposta válida até','date','')}</div>
+      <div class="form-grid-2">${campo('valor','Investimento (R$)','number','0,00')}${campo('pagamento','Forma de pagamento','text','Ex: Pix à vista ou 3x no cartão')}</div>
+      ${campo('obs','Observações (opcional)','area','',2)}
+      <div id="pr-status" style="font-size:12px;color:var(--brown);min-height:16px"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between">
+        <button class="btn btn-ghost btn-sm" id="pr-btn-ia" onclick="iaPropostaEA()">✨ Escrever os textos com IA</button>
+        <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="salvarPropostaEA(true)">💾 Salvar</button><button class="btn btn-primary btn-sm" onclick="baixarPropostaEA()">⬇️ Gerar PDF</button></div>
+      </div>
+    </div></div>`;
+  document.body.appendChild(ov);
+  return ov;
+}
+function abrirProposta(id, leadIdx){
+  const ov = _modalPropostaEA();
+  const cat = _catalogoEA();
+  ov.querySelector('#pr-servicoId').innerHTML = '<option value="">— personalizado —</option>' + cat.map(s => '<option value="' + eaEsc(s.id) + '">' + eaEsc(s.nome) + '</option>').join('');
+  let p = id ? getPropostas().find(x => x.id === id) : null;
+  if (!p){
+    p = {id:'', validade: addDiasEA(7), pagamento: 'Pix à vista ou parcelado no cartão'};
+    const lead = (leadIdx !== undefined && leadIdx !== null && typeof crmData !== 'undefined') ? crmData[leadIdx] : null;
+    if (lead){
+      p.cliente = lead['Nome'] || ''; p.contato = lead['Telefone'] || ''; p.leadNome = lead['Nome'] || ''; p.leadTel = lead['Telefone'] || '';
+      const s = cat.find(x => normEA(x.nome) === normEA(lead['Interesse'])) || cat.find(x => normEA(lead['Interesse']).includes(normEA(x.nome)) || normEA(x.nome).includes(normEA(lead['Interesse'])));
+      if (s){ p.servicoId = s.id; p.titulo = s.nome; p.inclusos = s.descricao || ''; p.resultado = s.resultado || ''; p.valor = precoNumEA(s.preco); }
+      if (lead['Valor']) p.valor = lead['Valor'];
+      p._notas = [lead['Observações'], lead['Conteudo']].filter(Boolean).join(' · ');
+    }
+  }
+  PR_CAMPOS.forEach(k => { const el = ov.querySelector('#pr-' + k); if (el) el.value = p[k] == null ? '' : p[k]; });
+  ov.querySelector('#pr-id').value = p.id || '';
+  ov.querySelector('#pr-leadNome').value = p.leadNome || '';
+  ov.querySelector('#pr-leadTel').value = p.leadTel || '';
+  const notas = ov.querySelector('#pr-notas-lead');
+  if (p._notas){ notas.style.display = 'block'; notas.innerHTML = '<strong>Anotações do lead:</strong> ' + eaEsc(p._notas); } else notas.style.display = 'none';
+  ov.querySelector('#pr-status').textContent = '';
+  openModal('modal-proposta');
+  carregarScriptEA(JSPDF_EA, () => window.jspdf && window.jspdf.jsPDF).catch(() => {});
+}
+function servicoPropostaEA(id){
+  const s = _catalogoEA().find(x => x.id == id); if (!s) return;
+  const set = (k, v, sempre) => { const el = document.getElementById('pr-' + k); if (el && (sempre || !el.value.trim()) && v) el.value = v; };
+  set('titulo', s.nome, true); set('inclusos', s.descricao); set('resultado', s.resultado);
+  const v = precoNumEA(s.preco); if (v) set('valor', v, true);
+}
+function lerFormPropostaEA(){
+  const g = k => (document.getElementById('pr-' + k) || {}).value || '';
+  const p = {}; PR_CAMPOS.forEach(k => p[k] = g(k).trim());
+  p.valor = p.valor === '' ? '' : Number(p.valor);
+  p.id = g('id'); p.leadNome = g('leadNome'); p.leadTel = g('leadTel');
+  const s = _catalogoEA().find(x => x.id == p.servicoId); p.servicoNome = s ? s.nome : '';
+  return p;
+}
+function salvarPropostaEA(fechar){
+  const p = lerFormPropostaEA();
+  if (!p.cliente){ showToast('Coloca o nome da cliente','error'); return null; }
+  const lista = getPropostas();
+  if (!p.id){ p.id = 'pr' + Date.now(); p.criadaEm = today(); p.status = 'rascunho'; lista.unshift(p); }
+  else { const i = lista.findIndex(x => x.id === p.id); if (i >= 0) lista[i] = Object.assign({}, lista[i], p); else lista.unshift(Object.assign({criadaEm: today(), status:'rascunho'}, p)); }
+  setPropostas(lista);
+  document.getElementById('pr-id').value = p.id;
+  if (fechar){ closeModal('modal-proposta'); showToast('Proposta salva!','success'); }
+  renderPropostas();
+  return lista.find(x => x.id === p.id);
+}
+async function iaPropostaEA(){
+  const p = lerFormPropostaEA();
+  if (!window.cowork || !window.cowork.askClaude){ showToast('IA indisponível aqui','error'); return; }
+  if ((p.apresentacao || p.etapas) && !(await pedirOk('A IA vai reescrever os textos que já estão preenchidos. Continuar?', 'Reescrever'))) return;
+  const s = _catalogoEA().find(x => x.id == p.servicoId) || {};
+  const btn = document.getElementById('pr-btn-ia'), st = document.getElementById('pr-status');
+  btn.disabled = true; st.innerHTML = '<span class="spinner"></span>Escrevendo…';
+  const notas = (document.getElementById('pr-notas-lead').textContent || '').replace(/^Anotações do lead:\s*/, '');
+  const prompt = `Você escreve propostas comerciais com a voz da Emillyn Amorim (@emillyn.amorim), estrategista de Instagram.
+Tom: direta, próxima, como conversa entre amigas, frases curtas. Use "teu/tua" (nunca "seu/sua"). Sem emojis.
+Palavras PROIBIDAS: potencializar, alavancar, transformar, impulsionar, empoderar, protagonista, jornada, especialista, conteúdo de valor, desbloquear.
+Não invente números, resultados garantidos, preços ou prazos que não estejam nos dados.
+
+DADOS
+Cliente: ${p.cliente}${p.empresa ? ' (' + p.empresa + ')' : ''}
+Serviço: ${p.titulo || s.nome || ''}
+Descrição do serviço: ${s.descricao || ''}
+Para quem é: ${s.publico || ''}
+Resultado do serviço: ${s.resultado || ''}
+O que já está escrito como incluso: ${p.inclusos || ''}
+Prazo: ${p.prazo || ''}
+Anotações sobre a cliente: ${notas || p.apresentacao || ''}
+
+Responda APENAS com JSON, sem markdown:
+{"apresentacao":"2 a 4 frases mostrando que eu entendi o momento dela","inclusos":["item curto","item curto"],"etapas":"3 a 5 passos curtos, um por linha","resultado":"1 a 2 frases do que ela leva no final"}`;
+  try {
+    const r = jsonDaIA(await window.cowork.askClaude(prompt), '{', '}');
+    const set = (k, v) => { if (v) document.getElementById('pr-' + k).value = Array.isArray(v) ? v.join('\n') : String(v); };
+    set('apresentacao', r.apresentacao); set('inclusos', r.inclusos); set('etapas', r.etapas); set('resultado', r.resultado);
+    st.textContent = '✨ Textos prontos — revisa e ajusta do teu jeito.';
+  } catch(e){ st.textContent = '❌ ' + (e.message || 'Não consegui escrever agora.'); }
+  btn.disabled = false;
+}
+const JSPDF_EA = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+async function gerarPDFPropostaEA(p){
+  await carregarScriptEA(JSPDF_EA, () => window.jspdf && window.jspdf.jsPDF);
+  const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'});
+  const W = 210, H = 297, M = 22, CW = W - 2*M;
+  const C = {creme:[243,238,230], papel:[251,248,243], cafe:[35,26,23], rose:[180,86,106], texto:[70,58,53], suave:[138,122,114]};
+  const limpa = s => String(s == null ? '' : s).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/[^\x00-\xFF–—‘’“”•…]/g, '').replace(/[ \t]+/g, ' ').trim();
+  const fmt = d => d ? formatDate(d) : '';
+  let y = 0;
+  const fundo = () => { doc.setFillColor(...C.creme); doc.rect(0, 0, W, H, 'F'); };
+  const precisa = h => { if (y + h > H - 20){ doc.addPage(); fundo(); y = M + 4; } };
+  const corpo = (tam, cor) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(tam || 10.5); doc.setTextColor(...(cor || C.texto)); };
+  fundo();
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...C.rose); doc.text('P R O P O S T A', M, 26);
+  doc.setFont('helvetica', 'normal'); doc.setTextColor(...C.suave); doc.text('EMILLYN AMORIM', W - M, 26, {align:'right'});
+  y = 46;
+  doc.setFont('times', 'normal'); doc.setFontSize(30); doc.setTextColor(...C.cafe);
+  const tit = doc.splitTextToSize(limpa(p.titulo || p.servicoNome || 'Proposta'), CW);
+  tit.forEach(l => { doc.text(l, M, y); y += 11.5; });
+  y += 1;
+  corpo(11.5, C.cafe); doc.text(doc.splitTextToSize(limpa('Para ' + p.cliente + (p.empresa ? ' · ' + p.empresa : '')), CW), M, y); y += 6.5;
+  corpo(9, C.suave); doc.text(limpa('Feita em ' + fmt(p.criadaEm || today()) + (p.validade ? ' · válida até ' + fmt(p.validade) : '')), M, y); y += 8;
+  doc.setDrawColor(...C.rose); doc.setLineWidth(0.5); doc.line(M, y, M + 26, y); y += 13;
+  const secao = (titulo, texto, lista) => {
+    texto = String(texto || '').trim(); if (!texto) return;
+    corpo();
+    const linhas = [];
+    texto.split(/\n+/).map(limpa).filter(Boolean).forEach(par => {
+      const bullet = lista || /^[-•*]\s*/.test(par);
+      const t = par.replace(/^[-•*]\s*/, '');
+      doc.splitTextToSize(t, CW - (bullet ? 6 : 0)).forEach((l, i) => linhas.push({t:l, bullet: bullet && i === 0, ind: bullet}));
+      linhas[linhas.length - 1].fimPar = true;
+    });
+    precisa(12 + Math.min(linhas.length, 3) * 5.4);
+    doc.setFont('times', 'normal'); doc.setFontSize(16); doc.setTextColor(...C.cafe); doc.text(titulo, M, y); y += 7.5;
+    corpo();
+    linhas.forEach(l => {
+      precisa(5.6);
+      if (l.bullet){ doc.setFillColor(...C.rose); doc.circle(M + 1.3, y - 1.3, 0.85, 'F'); }
+      doc.text(l.t, M + (l.ind ? 6 : 0), y); y += 5.4 + (l.fimPar ? 1.2 : 0);
+    });
+    y += 5;
+  };
+  secao('O que eu entendi do teu momento', p.apresentacao);
+  secao('O que está incluso', p.inclusos, true);
+  secao('Como vai funcionar', p.etapas);
+  secao('O que tu leva no final', p.resultado);
+  secao('Prazo', p.prazo);
+  // Investimento
+  if (p.valor !== '' || p.pagamento){
+    corpo(10.5);
+    const pag = p.pagamento ? doc.splitTextToSize(limpa(p.pagamento), CW - 16) : [];
+    const h = 14 + (p.valor !== '' ? 13 : 0) + pag.length * 5.2 + 4;
+    precisa(h + 6);
+    doc.setFillColor(...C.papel); doc.roundedRect(M, y, CW, h, 3, 3, 'F');
+    doc.setFillColor(...C.rose); doc.rect(M, y, 1.6, h, 'F');
+    let yy = y + 9;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...C.rose); doc.text('I N V E S T I M E N T O', M + 9, yy); yy += 11;
+    if (p.valor !== ''){ doc.setFont('times', 'normal'); doc.setFontSize(26); doc.setTextColor(...C.cafe); doc.text(brlEA(p.valor), M + 9, yy); yy += 8; }
+    corpo(10.5); pag.forEach(l => { doc.text(l, M + 9, yy); yy += 5.2; });
+    y += h + 10;
+  }
+  secao('Observações', p.obs);
+  secao('Próximo passo', 'Pra confirmar, é só me responder no WhatsApp ' + WPP_EMILLYN + '. Assim que o pagamento cair, eu te mando o próximo passo e a gente começa.');
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++){
+    doc.setPage(i);
+    doc.setDrawColor(222, 210, 200); doc.setLineWidth(0.2); doc.line(M, H - 16, W - M, H - 16);
+    corpo(8, C.suave);
+    doc.text('Emillyn Amorim · @emillyn.amorim · WhatsApp ' + WPP_EMILLYN, M, H - 11);
+    if (n > 1) doc.text(i + '/' + n, W - M, H - 11, {align:'right'});
+  }
+  return doc.output('blob');
+}
+async function baixarPropostaEA(idLista){
+  let p;
+  if (idLista) p = getPropostas().find(x => x.id === idLista);
+  else p = salvarPropostaEA(false);
+  if (!p) return;
+  const st = document.getElementById('pr-status');
+  if (st && !idLista) st.innerHTML = '<span class="spinner"></span>Montando o PDF…';
+  try {
+    const blob = await gerarPDFPropostaEA(p);
+    const nome = ('Proposta ' + (p.titulo || p.servicoNome || '') + ' - ' + p.cliente).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.pdf';
+    const ok = await salvarArquivoEA(nome, blob);
+    if (st && !idLista) st.textContent = ok ? '✅ PDF salvo. Quando enviar, marca como "Enviada" na aba Propostas.' : '';
+    if (ok) showToast('PDF da proposta salvo!', 'success');
+  } catch(e){
+    console.warn('[proposta]', e);
+    if (st && !idLista) st.textContent = '❌ ' + (e.message || 'Não consegui gerar o PDF.');
+    else showToast('Não consegui gerar o PDF.', 'error');
+  }
+}
+const PR_STATUS = {rascunho:{l:'Rascunho', c:'badge-gray'}, enviada:{l:'Enviada', c:'badge-yellow'}, aceita:{l:'Aceita', c:'badge-green'}, recusada:{l:'Recusada', c:'badge-red'}};
+function renderPropostas(){
+  const el = document.getElementById('propostas-lista'); if (!el) return;
+  const lista = getPropostas();
+  if (!lista.length){ el.innerHTML = '<div class="section" style="text-align:center;color:var(--gray);padding:32px">Nenhuma proposta ainda.<br><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="abrirProposta()">📄 Montar a primeira</button></div>'; return; }
+  el.innerHTML = lista.map(p => {
+    const tel = String(p.contato || '').replace(/\D/g, '');
+    const wpp = tel ? 'https://wa.me/' + (tel.length <= 11 ? '55' : '') + tel + '?text=' + encodeURIComponent('Oi ' + (p.cliente || '').split(' ')[0] + '! Aqui é a Emillyn. Te mandei a proposta de ' + (p.titulo || p.servicoNome || 'trabalho') + ' em PDF. Qualquer dúvida me chama por aqui!') : '';
+    return '<div class="section" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px">'
+      + '<div style="flex:1;min-width:180px"><div style="font-weight:700;color:var(--brown)">' + eaEsc(p.cliente) + (p.empresa ? ' <span style="font-weight:400;color:var(--gray)">· ' + eaEsc(p.empresa) + '</span>' : '') + '</div>'
+      + '<div style="font-size:11px;color:var(--gray);margin-top:2px">' + eaEsc(p.titulo || p.servicoNome || '—') + ' · ' + (p.valor !== '' && p.valor != null ? brlEA(p.valor) : 'sem valor') + ' · ' + formatDate(p.criadaEm) + '</div></div>'
+      + '<select onchange="statusPropostaEA(\'' + p.id + '\',this.value)" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:4px 8px;font-size:12px">' + Object.entries(PR_STATUS).map(([k,v]) => '<option value="' + k + '"' + ((p.status || 'rascunho') === k ? ' selected' : '') + '>' + v.l + '</option>').join('') + '</select>'
+      + '<div style="display:flex;gap:4px;flex-wrap:wrap">'
+      + '<button class="btn btn-ghost btn-sm" onclick="abrirProposta(\'' + p.id + '\')">✏️ Editar</button>'
+      + '<button class="btn btn-primary btn-sm" onclick="baixarPropostaEA(\'' + p.id + '\')">⬇️ PDF</button>'
+      + (wpp ? '<a class="btn btn-wpp btn-sm" href="' + wpp + '" target="_blank" rel="noopener" style="text-decoration:none">💬 WhatsApp</a>' : '')
+      + '<button class="btn btn-ghost btn-sm" style="color:var(--red)" onclick="apagarPropostaEA(\'' + p.id + '\')">✕</button>'
+      + '</div></div>';
+  }).join('');
+}
+function statusPropostaEA(id, st){
+  const lista = getPropostas(); const p = lista.find(x => x.id === id); if (!p) return;
+  p.status = st; setPropostas(lista);
+  if ((st === 'enviada' || st === 'aceita') && typeof crmData !== 'undefined'){
+    const lead = crmData.find(l => (p.leadTel && l['Telefone'] === p.leadTel) || (p.leadNome && l['Nome'] === p.leadNome));
+    if (lead){
+      lead['Estágio'] = st === 'aceita' ? 'Fechado' : (['Fechado','Perdido'].includes(lead['Estágio']) ? lead['Estágio'] : 'Proposta enviada');
+      if (p.valor !== '' && p.valor != null) lead['Valor'] = Number(p.valor);
+      saveCRMData(); loadCRM();
+      showToast('Lead atualizado: ' + lead['Estágio'], 'success');
+    }
+  }
+}
+async function apagarPropostaEA(id){
+  if (!(await pedirOk('Apagar essa proposta?', 'Apagar'))) return;
+  setPropostas(getPropostas().filter(x => x.id !== id)); renderPropostas();
+}
 // ============================================================
     </script>
 <div id="toast" class="toast"></div>
@@ -6359,7 +6617,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
           console.warn('[nuvem] erro ao salvar', k, e);
           erroGravacao = true;
           const code = e && e.code;
-          if (code === 'quota_exceeded') alert('O espaço do escritório na nuvem encheu. Exporte um backup e me avise.');
+          if (code === 'quota_exceeded') { if (typeof showToast === 'function') showToast('O espaço do escritório na nuvem encheu. Exporta um backup e me avisa.', 'error'); }
           else if (code === 'unavailable' || code === 'resource_exhausted') setTimeout(() => agendar(k), 4000 + Math.random()*2000); // tenta de novo, devagar
           // outros erros (sem permissão, acesso revogado): fica marcado, sem repetir
         }
@@ -6464,6 +6722,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
 
     // Exportar: pelo recurso de download do artefato (o download direto é bloqueado lá dentro)
     const dlP = use('downloads');
+    window.__eaDownloads = dlP;   // PDFs de proposta e outros arquivos
     window.exportarDados = async function(){
       const dados = {_versao: 'nuvem-1', _exportado: new Date().toISOString()};
       EAStore.keys().filter(k => k.startsWith('ea_')).forEach(k => { const v = EAStore.getItem(k); try { dados[k] = JSON.parse(v); } catch { dados[k] = v; } });
@@ -6491,7 +6750,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
           const dados = JSON.parse(e.target.result);
           const ks = Object.keys(dados).filter(k => k.startsWith('ea_'));
           if (!ks.length) throw new Error('vazio');
-          if (!confirm('Importar ' + ks.length + ' tipos de dados deste arquivo? O que estiver no escritório com o mesmo nome será substituído.')) { input.value = ''; return; }
+          if (!(await pedirOk('Importar ' + ks.length + ' tipos de dados deste arquivo? O que estiver no escritório com o mesmo nome será substituído.', 'Importar'))) { input.value = ''; return; }
           ks.forEach(k => { const v = dados[k]; EAStore.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); });
           input.value = '';
           showToast('Importando e salvando na nuvem…', 'success');
@@ -6522,8 +6781,6 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
     });
 })();
 </script>
-
-
 <!-- ===== Visual sofisticado para o escritório completo da Emillyn (só aparência; nenhuma função muda) ===== -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap">
 <style>
