@@ -1484,11 +1484,11 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div class="modal" style="max-width:520px">
     <div class="modal-header"><h3>🔄 Importar Posts do Instagram</h3><button class="modal-close" onclick="closeModal('modal-ig-sync')">✕</button></div>
     <div style="font-size:12px;color:var(--gray);margin-bottom:12px;line-height:1.5">
-      <strong style="color:var(--brown)">Como funciona:</strong> Vá ao seu perfil no Instagram, copie as legendas ou títulos dos posts recentes e cole aqui. A IA vai identificar e importar automaticamente.
+      <strong style="color:var(--brown)">Como funciona:</strong> cole os links dos posts (um por linha) ou as legendas, separadas por uma linha em branco. Se tiver data (15/11) ou o tipo (Reel, Carrossel, Story) no texto, eu pego também. Confira a prévia e clique em Importar.
     </div>
     <div class="form-group">
       <label>Cole o texto dos seus posts aqui</label>
-      <textarea id="ig-sync-texto" style="width:100%;min-height:140px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex:
+      <textarea id="ig-sync-texto" oninput="previewPostsInsta()" style="width:100%;min-height:140px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex:
 📌 Como criar conteúdo sem tempo — 3 estratégias que uso
 Reel · 15/11/2026
 
@@ -1502,7 +1502,7 @@ Carrossel · 12/11/2026
     <div id="ig-sync-preview" style="margin-bottom:10px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('modal-ig-sync')">Cancelar</button>
-      <button class="btn btn-primary" onclick="importarPostsTexto()">✨ Importar com IA</button>
+      <button class="btn btn-primary" id="btn-importar-insta" onclick="importarPostsInsta()">📥 Importar</button>
     </div>
   </div>
 </div>
@@ -5861,6 +5861,64 @@ Seja direta, sem rodeios, fale como especialista em negócio digital.`;
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = '✨ Gerar análise IA'; }
   }
+}
+
+// ---- Importar posts do Instagram sem IA: links (um por linha) ou legendas (blocos separados por linha em branco) ----
+function lerPostsInsta(texto){
+  const hoje=today(), ano=new Date().getFullYear();
+  const reUrl=/https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv|stories)\/([\w-]+)[^\s]*/i;
+  const tipoDe=(t,url)=>{
+    if(/carross?el|carousel|img_index=/i.test(t)) return 'Carrossel';
+    if(/\breels?\b/i.test(t)||/\/(reel|reels|tv)\//i.test(url||'')) return 'Reel';
+    if(/\bstor(y|ies)\b/i.test(t)||/\/stories\//i.test(url||'')) return 'Story';
+    return 'Post';
+  };
+  const dataDe=t=>{
+    let m=t.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return m[0];
+    m=t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+    if(m){ let y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):String(ano); return y+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'); }
+    return hoje;
+  };
+  // Linhas que são só link viram um post cada; o resto se agrupa por linha em branco
+  const blocos=[]; let atual=[];
+  String(texto||'').split(/\r?\n/).forEach(l=>{
+    const s=l.trim();
+    if(!s){ if(atual.length){blocos.push(atual);atual=[];} return; }
+    if(reUrl.test(s)&&s.replace(reUrl,'').trim()===''){ if(atual.length&&!atual.some(x=>reUrl.test(x))){ atual.push(s); blocos.push(atual); atual=[]; } else { if(atual.length){blocos.push(atual);atual=[];} blocos.push([s]); } return; }
+    atual.push(s);
+  });
+  if(atual.length) blocos.push(atual);
+  return blocos.map((b,i)=>{
+    const tudo=b.join('\n'); const mu=tudo.match(reUrl);
+    const link=mu?('https://www.instagram.com/'+(mu[1].toLowerCase()==='reels'?'reel':mu[1].toLowerCase())+'/'+mu[2]+'/'):'';
+    const linhas=b.filter(x=>!reUrl.test(x)||x.replace(reUrl,'').trim()!=='').map(x=>x.replace(reUrl,'').replace(/^[📌•\-–\s]+/u,'').trim()).filter(Boolean);
+    // primeira linha que não seja só tipo/data vira o título
+    const tit=linhas.find(x=>!/^((reel|post|carross?el|story|stories)\s*[·\-|,]?\s*)?(\d{1,2}\/\d{1,2}(\/\d{2,4})?)?$/i.test(x))||'';
+    const tipo=tipoDe(tudo,link);
+    return {id:Date.now()+i, titulo:(tit||(tipo+' do Instagram'+(mu?' ('+mu[2]+')':''))).slice(0,160), data:dataDe(tudo), tipo, status:'publicado', serie:'', link, programado:false, obs:'',
+      insights:{alcance:0,curtidas:0,salvamentos:0,comentarios:0,compartilhamentos:0,cliques:0}};
+  }).filter(p=>p.link||p.titulo);
+}
+function previewPostsInsta(){
+  const el=document.getElementById('ig-sync-preview'); if(!el) return;
+  const ps=lerPostsInsta(document.getElementById('ig-sync-texto').value);
+  const links=new Set(getPosts().map(p=>p.link).filter(Boolean));
+  if(!ps.length){ el.innerHTML=''; return; }
+  el.innerHTML='<div style="font-size:11px;font-weight:700;color:var(--brown);margin-bottom:6px">Prévia — '+ps.length+' post'+(ps.length>1?'s':'')+'</div>'
+    +ps.slice(0,8).map(p=>'<div style="display:flex;gap:8px;align-items:center;font-size:12px;padding:5px 8px;border:1px solid #efe4de;border-radius:8px;margin-bottom:4px;'+(p.link&&links.has(p.link)?'opacity:.5':'')+'"><span style="background:#e5d4f0;color:#574135;border-radius:20px;padding:1px 8px;font-size:10px;font-weight:600">'+p.tipo+'</span><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escMetaEA(p.titulo)+'</span><span style="font-size:10px;color:var(--gray)">'+formatDate(p.data)+(p.link&&links.has(p.link)?' · já existe':'')+'</span></div>').join('')
+    +(ps.length>8?'<div style="font-size:11px;color:var(--gray)">… e mais '+(ps.length-8)+'</div>':'');
+}
+function importarPostsInsta(){
+  const ta=document.getElementById('ig-sync-texto');
+  const ps=lerPostsInsta(ta.value);
+  if(!ps.length){ showToast('Cole pelo menos um link ou legenda','error'); return; }
+  const existentes=getPosts(); const links=new Set(existentes.map(p=>p.link).filter(Boolean));
+  const novos=ps.filter(p=>!p.link||!links.has(p.link));
+  if(!novos.length){ showToast('Esses posts já estavam no escritório','error'); return; }
+  setPosts([...novos,...existentes]);
+  ta.value=''; previewPostsInsta(); closeModal('modal-ig-sync');
+  if(typeof renderPosts==='function') renderPosts();
+  showToast(novos.length+' post'+(novos.length>1?'s':'')+' importado'+(novos.length>1?'s':'')+'! Clique em cada um pra ajustar título e números.','success');
 }
 
 async function importarPostsTexto() {
