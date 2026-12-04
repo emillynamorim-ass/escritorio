@@ -1606,6 +1606,7 @@ Carrossel · 12/11/2026
           </select>
         </div>
       </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:0 0 12px;cursor:pointer;color:var(--brown)"><input type="checkbox" id="appt-tarefa" style="width:auto"> ☑️ É uma <strong>tarefa</strong> (coisa pra fazer e marcar como feita), não um bloco de tempo</label>
       <div class="form-group"><label>Observações / Link da call</label><textarea id="appt-obs" placeholder="Link da call, contexto..." rows="2"></textarea></div>
       <div style="border-top:1px solid #f0e0da;padding-top:12px;margin-top:4px">
         <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">👥 Participantes</div>
@@ -2784,6 +2785,11 @@ function renderCalendario(){
   html+='</div></div>';
   el.innerHTML=html;
 }
+function toggleTarefaAgenda(id){
+  const appts=getAppts(); const a=appts.find(x=>x.id===id); if(!a) return;
+  a.feito=!a.feito; setAppts(appts); renderAgenda();
+  showToast(a.feito?'Tarefa feita! ✓':'Tarefa reaberta','success');
+}
 function renderApptList(cId,appts,now){
   const el=document.getElementById(cId);if(!el)return;
   if(!appts.length){el.innerHTML='<p style="color:var(--gray);font-size:13px;padding:24px;text-align:center">Nenhum agendamento.</p>';return;}
@@ -2794,6 +2800,7 @@ function renderApptList(cId,appts,now){
     const isPast=a.data<now;
     const horaDisplay=a.hora+(a.horafim?' – '+a.horafim:'');
     const recBadge=a.recorrente?'<span style="font-size:10px;background:#e8f4fd;color:#2563eb;border-radius:4px;padding:1px 5px;margin-left:4px">🔄</span>':'';
+    const tarBadge=a.tipo_item==='tarefa'?'<span style="font-size:10px;background:#fff;color:#574135;border-radius:4px;padding:1px 6px;margin-left:6px;font-weight:700">'+(a.feito?'✓ feita':'☐ tarefa')+'</span>':'';
     const lemBadge=a.lembrete?'<span style="font-size:10px;color:var(--gray);margin-left:4px">⏰</span>':'';
     const partBadge=(a.participantes&&a.participantes.length)?'<span style="font-size:10px;color:var(--gray);margin-left:4px">👥 '+a.participantes.length+'</span>':'';
     const notesBadge=(a.notas_antes||a.notas_depois)?'<span style="font-size:10px;color:var(--gray);margin-left:4px">📝</span>':'';
@@ -2804,7 +2811,7 @@ function renderApptList(cId,appts,now){
     return '<div class="appt-card'+(isPast?' past':'')+'" style="background:'+cor+';border-left-color:'+cor+';color:white;cursor:pointer" onclick="editAppt('+a.id+')">'+
       '<div class="appt-time"><div class="hora" style="font-size:'+(a.horafim?'12px':'16px')+';color:white">'+horaDisplay+'</div><div class="data" style="color:rgba(255,255,255,.8)">'+formatDate(a.data)+'</div></div>'+
       '<div class="appt-info">'+
-        '<div class="appt-titulo" style="color:white">'+a.titulo+recBadge+lemBadge+partBadge+notesBadge+'</div>'+
+        '<div class="appt-titulo" style="color:white;'+(a.feito?'text-decoration:line-through;':'')+'">'+a.titulo+tarBadge+recBadge+lemBadge+partBadge+notesBadge+'</div>'+
         (catNome?'<div class="appt-meta"><span style="font-size:10px;padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.25);color:white">'+catNome+'</span></div>':'')+
         (a.notas_depois?'<div style="font-size:11px;color:rgba(255,255,255,.9);margin-top:3px;padding:3px 6px;background:rgba(0,0,0,.15);border-radius:4px">✅ '+a.notas_depois.slice(0,60)+(a.notas_depois.length>60?'…':'')+'</div>':'')+(a.obs&&!a.notas_depois?'<div style="font-size:11px;color:rgba(255,255,255,.8)">'+a.obs.slice(0,60)+'</div>':'')+
       '</div>'+
@@ -3757,6 +3764,7 @@ function openAddAppt(){
   document.getElementById('appt-hora').value='';
   const fim=document.getElementById('appt-hora-fim'); if(fim) fim.value='';
   const cb=document.getElementById('appt-recorrente'); if(cb) cb.checked=false;
+  const tcb=document.getElementById('appt-tarefa'); if(tcb) tcb.checked=false;
   document.getElementById('appt-recorrencia-opts').style.display='none';
   document.getElementById('appt-recorrencia-section').style.display='block';
   document.getElementById('appt-edit-id').value='';
@@ -3780,6 +3788,7 @@ function editAppt(id){
   const lem=document.getElementById('appt-lembrete'); if(lem) lem.value=a.lembrete||'';
   const na=document.getElementById('appt-notas-antes'); if(na) na.value=a.notas_antes||'';
   const nd=document.getElementById('appt-notas-depois'); if(nd) nd.value=a.notas_depois||'';
+  const tcb=document.getElementById('appt-tarefa'); if(tcb) tcb.checked=a.tipo_item==='tarefa';
   _apptParticipantes=JSON.parse(JSON.stringify(a.participantes||[]));
   renderParticipantesModal();
   populateCRMLeadSelect(a.crm_lead_id);
@@ -3853,6 +3862,7 @@ function saveAppt(){
     notas_antes:document.getElementById('appt-notas-antes')?.value||'',
     notas_depois:document.getElementById('appt-notas-depois')?.value||'',
     crm_lead_id:parseInt(document.getElementById('appt-crm-lead')?.value)||null,
+    tipo_item:document.getElementById('appt-tarefa')?.checked?'tarefa':'bloco',
   };
   const appts=getAppts();
   // Edit mode — just update the existing event
@@ -3916,7 +3926,8 @@ function renderAgendaHoje(){
 
   // Categorias de agenda
   const cats=JSON.parse(EAStore.getItem('ea_cats')||'[]');
-  function getColor(catId){const c=cats.find(x=>x.id===catId);return c?c.cor:'#c0a192';}
+  function getColor(catId,a){const c=cats.find(x=>String(x.id)===String(catId));return (c&&c.cor)||(a&&a.categoria_cor)||'#c0a192';}
+  function getCatNome(catId,a){const c=cats.find(x=>String(x.id)===String(catId));return (c&&c.nome)||(a&&a.categoria_nome)||'';}
 
   // Header
   let html=`<div style="margin-bottom:16px">
@@ -3965,17 +3976,33 @@ function renderAgendaHoje(){
     const nowHHMM=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
 
     appts.forEach(a=>{
-      const cor=getColor(a.categoria_id);
-      const isPast=a.hora&&a.hora<nowHHMM;
+      const cor=getColor(a.categoria_id,a);
+      const catNome=getCatNome(a.categoria_id,a);
+      const isPast=a.hora&&(a.horafim||a.hora)<nowHHMM;
       const isNow=a.hora&&a.hora<=nowHHMM&&(a.horafim?a.horafim>nowHHMM:true);
-      const hora=a.hora?a.hora.slice(0,5):'';
+      const hora=a.hora?a.hora.slice(0,5):'dia todo';
       const horaFim=a.horafim?a.horafim.slice(0,5):'';
-      html+='<div onclick="editAppt('+a.id+')" style="display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:10px 12px;border-radius:12px;border:1.5px solid #ede6e1">'
-        +'<div style="text-align:center;min-width:46px"><div style="font-size:14px;font-weight:700;color:'+cor+'">'+hora+'</div>'+(horaFim?'<div style="font-size:10px;color:var(--gray)">'+horaFim+'</div>':'')+'</div>'
-        +'<div style="width:4px;border-radius:4px;background:'+cor+';min-height:36px;flex-shrink:0"></div>'
-        +'<div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--brown)">'+a.titulo+'</div>'+(a.obs?'<div style="font-size:11px;color:var(--gray);margin-top:2px">'+a.obs+'</div>':'')+'</div>'
-        +(isNow?'<span style="font-size:10px;background:'+cor+';color:white;padding:2px 8px;border-radius:20px;font-weight:700">agora</span>':'')
-        +'</div>';
+      const fundo='color-mix(in srgb, '+cor+' 26%, white)';
+      const borda='color-mix(in srgb, '+cor+' 70%, white)';
+      const forte='color-mix(in srgb, '+cor+' 55%, #3a2a22)';
+      if(a.tipo_item==='tarefa'){
+        // Tarefa: cartão branco com caixinha pra marcar como feita (o bloco é que vem pintado)
+        const feito=!!a.feito;
+        html+='<div onclick="editAppt('+a.id+')" style="display:flex;gap:12px;align-items:center;cursor:pointer;padding:8px 12px;margin-left:58px;border-radius:12px;background:#fff;border:1.5px dashed '+borda+';'+(feito?'opacity:.55;':'')+'">'
+          +'<button onclick="event.stopPropagation();toggleTarefaAgenda('+a.id+')" title="'+(feito?'Desmarcar':'Marcar como feita')+'" style="width:20px;height:20px;border-radius:6px;border:2px solid '+forte+';background:'+(feito?forte:'#fff')+';color:#fff;font-size:12px;line-height:1;cursor:pointer;flex-shrink:0;padding:0">'+(feito?'✓':'')+'</button>'
+          +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;color:var(--brown);'+(feito?'text-decoration:line-through;':'')+'">'+a.titulo+'</div>'+(a.obs?'<div style="font-size:11px;color:var(--gray);margin-top:2px">'+a.obs+'</div>':'')+'</div>'
+          +'<span style="font-size:10px;color:'+forte+';white-space:nowrap">'+(a.hora?a.hora.slice(0,5)+' · ':'')+'tarefa</span>'
+          +'</div>';
+        return;
+      }
+      html+='<div onclick="editAppt('+a.id+')" style="display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:10px 12px;border-radius:12px;background:'+fundo+';border:1.5px solid '+borda+';'+(isPast&&!isNow?'opacity:.8;':'')+(isNow?'box-shadow:0 0 0 2px '+cor+';':'')+'">'
+        +'<div style="text-align:center;min-width:46px"><div style="font-size:'+(a.hora?'14px':'11px')+';font-weight:700;color:'+forte+'">'+hora+'</div>'+(horaFim?'<div style="font-size:10px;color:'+forte+';opacity:.8">'+horaFim+'</div>':'')+'</div>'
+        +'<div style="width:5px;border-radius:4px;background:'+cor+';min-height:36px;flex-shrink:0"></div>'
+        +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--brown)">'+a.titulo+'</div>'+(a.obs?'<div style="font-size:11px;color:#6b5a52;margin-top:2px">'+a.obs+'</div>':'')+'</div>'
+        +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">'
+        +(catNome?'<span style="font-size:10px;background:'+cor+';color:'+forte+';padding:2px 8px;border-radius:20px;font-weight:700;white-space:nowrap">'+catNome+'</span>':'')
+        +(isNow?'<span style="font-size:10px;background:'+forte+';color:white;padding:2px 8px;border-radius:20px;font-weight:700">agora</span>':'')
+        +'</div></div>';
     });
     html+='</div>';
   } else if(!tasks.length&&!posts.length){
