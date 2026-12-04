@@ -2810,7 +2810,7 @@ function renderCalendario(){
   html+='</div>';
   weekDates.forEach(function(d){
     const isToday=d===nowStr;
-    html+='<div style="position:relative;border-left:1px solid #f0e8e4;height:'+totalH+'px;'+(isToday?'background:#fffaf7':'')+'">';
+    html+='<div class="ag-col" data-dia="'+d+'" style="position:relative;border-left:1px solid #f0e8e4;height:'+totalH+'px;'+(isToday?'background:#fffaf7':'')+'">';
     for(let h=H_START;h<=H_END;h++){
       html+='<div style="position:absolute;top:'+((h-H_START)*H_HEIGHT)+'px;left:0;right:0;border-top:1px solid #f5f0ec;pointer-events:none"></div>';
     }
@@ -2824,9 +2824,10 @@ function renderCalendario(){
       const a=it.a,cor=agCor(a),forte=agForte(cor);
       const top=px(it.s),alt=Math.max(px(it.e)-top-2,18);
       const largura=100/it.n, esq=it.lane*largura;
-      html+='<div onclick="editAppt('+a.id+')" title="'+escMetaEA(a.titulo)+' · '+a.hora+(a.horafim?'–'+a.horafim:'')+'" style="position:absolute;top:'+top+'px;left:calc('+esq+'% + 2px);width:calc('+largura+'% - 4px);height:'+alt+'px;background:'+agTint(cor,55)+';border-left:3px solid '+cor+';color:'+forte+';border-radius:6px;padding:3px 5px;font-size:10px;overflow:hidden;cursor:pointer;z-index:1">'
+      html+='<div class="ag-item" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+' · '+a.hora+(a.horafim?'–'+a.horafim:'')+' — arraste pra mudar o horário" style="position:absolute;top:'+top+'px;left:calc('+esq+'% + 2px);width:calc('+largura+'% - 4px);height:'+alt+'px;background:'+agTint(cor,55)+';border-left:3px solid '+cor+';color:'+forte+';border-radius:6px;padding:3px 5px;font-size:10px;overflow:hidden;cursor:grab;z-index:1">'
         +'<div style="font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escMetaEA(a.titulo)+'</div>'
-        +(alt>28?'<div style="opacity:.85;font-size:9px">'+a.hora+(a.horafim?' – '+a.horafim:'')+'</div>':'')
+        +(alt>28?'<div class="ag-hora" style="opacity:.85;font-size:9px">'+a.hora+(a.horafim?' – '+a.horafim:'')+'</div>':'')
+        +'<div class="ag-resize" title="Puxe pra mudar a duração" style="position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize"></div>'
         +'</div>';
     });
     // Tarefas: sempre por cima dos blocos, empilhadas sem se cobrirem
@@ -2834,7 +2835,7 @@ function renderCalendario(){
     doDia.filter(agEhTarefa).sort((x,y)=>x.hora<y.hora?-1:1).forEach(a=>{
       const cor=agCor(a),feito=!!a.feito;
       const top=Math.max(px(agMin(a.hora)),ultimoFim+1);ultimoFim=top+TAREFA_H;
-      html+='<div onclick="editAppt('+a.id+')" title="'+escMetaEA(a.titulo)+' · '+a.hora+(feito?' · feita':'')+'" style="position:absolute;top:'+top+'px;left:8px;right:3px;height:'+TAREFA_H+'px;display:flex;align-items:center;gap:4px;background:'+(feito?AG_FEITO:'#fff')+';border:1.5px solid '+(feito?AG_FEITO:cor)+';border-radius:6px;padding:0 4px;font-size:9.5px;cursor:pointer;z-index:5;box-shadow:0 1px 4px rgba(58,42,34,.18);color:'+(feito?'#fff':'var(--brown)')+'">'
+      html+='<div class="ag-item" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+' · '+a.hora+(feito?' · feita':'')+' — arraste pra mudar o horário" style="position:absolute;top:'+top+'px;left:8px;right:3px;height:'+TAREFA_H+'px;display:flex;align-items:center;gap:4px;background:'+(feito?AG_FEITO:'#fff')+';border:1.5px solid '+(feito?AG_FEITO:cor)+';border-radius:6px;padding:0 4px;font-size:9.5px;cursor:grab;z-index:5;box-shadow:0 1px 4px rgba(58,42,34,.18);color:'+(feito?'#fff':'var(--brown)')+'">'
         +agCaixinha(a,12)
         +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;'+(feito?'text-decoration:line-through;opacity:.9':'')+'">'+escMetaEA(a.titulo)+'</span>'
         +'</div>';
@@ -2850,9 +2851,112 @@ function renderCalendario(){
   const catsUsadas={};doSemana.forEach(a=>{const n=agCatNome(a);if(n&&!catsUsadas[n])catsUsadas[n]=agCor(a);});
   html+='<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:11px;color:var(--gray)">'
     +Object.keys(catsUsadas).map(n=>'<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:3px;background:'+agTint(catsUsadas[n],55)+';border-left:3px solid '+catsUsadas[n]+'"></span>'+escMetaEA(n)+'</span>').join('')
-    +'<span style="margin-left:auto;display:inline-flex;gap:10px"><span>▭ bloco</span><span>☐ tarefa</span><span style="color:'+AG_FEITO+';font-weight:600">✓ feita</span></span>'
+    +'<span style="margin-left:auto;display:inline-flex;gap:10px"><span>✋ arraste pra mudar o horário · puxe a borda de baixo pra mudar a duração</span><span>▭ bloco</span><span>☐ tarefa</span><span style="color:'+AG_FEITO+';font-weight:600">✓ feita</span></span>'
     +'</div>';
   el.innerHTML=html;
+  el.dataset.hstart=H_START; el.dataset.hend=H_END; el.dataset.hh=H_HEIGHT;
+  if(!el._agArrastar){
+    el._agArrastar=true;
+    el.addEventListener('pointerdown', agPointerDown);
+    // Clique simples (ou toque no celular) abre a edição; depois de arrastar, o clique é ignorado
+    el.addEventListener('click', e=>{
+      if(el._agSemClique) return;
+      if(e.target.closest('button')) return;
+      const it=e.target.closest('.ag-item'); if(it) editAppt(+it.dataset.id);
+    });
+  }
+}
+
+// ===================== ARRASTAR NA SEMANA =====================
+function agFmt(m){m=Math.max(0,Math.min(24*60-1,Math.round(m)));return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function agPointerDown(ev){
+  if(ev.button!==0||ev.pointerType==='touch') return;   // no celular: toque abre a edição
+  if(ev.target.closest('button')) return;                // caixinha da tarefa
+  const item=ev.target.closest('.ag-item'); if(!item) return;
+  const wrap=document.getElementById('agenda-cal-week');
+  const HS=+wrap.dataset.hstart, HE=+wrap.dataset.hend, HH=+wrap.dataset.hh;
+  const id=+item.dataset.id; const a=getAppts().find(x=>x.id===id); if(!a) return;
+  ev.preventDefault();
+  const redim=!!ev.target.closest('.ag-resize');
+  const s0=agMin(a.hora), e0=agMin(a.horafim);
+  const dur=(e0!=null&&e0>s0)?e0-s0:null;
+  const x0=ev.clientX, y0=ev.clientY;
+  let movendo=false, nS=s0, nE=e0, nDia=a.data, col=item.parentElement;
+  const dica=document.createElement('div');
+  dica.style.cssText='position:fixed;z-index:9999;background:#3a2a22;color:#fff;font-size:11px;font-weight:600;padding:4px 8px;border-radius:6px;pointer-events:none;white-space:nowrap';
+  const diaTxt=d=>{const o=new Date(d+'T12:00:00');return ['dom','seg','ter','qua','qui','sex','sáb'][o.getDay()]+' '+o.getDate();};
+  function mover(e){
+    const dx=e.clientX-x0, dy=e.clientY-y0;
+    if(!movendo&&Math.abs(dx)+Math.abs(dy)<5) return;
+    if(!movendo){
+      movendo=true; document.body.appendChild(dica); document.body.style.userSelect='none';
+      item.style.zIndex=30; item.style.opacity='.9'; item.style.boxShadow='0 6px 18px rgba(58,42,34,.3)'; item.style.cursor=redim?'ns-resize':'grabbing';
+      if(!redim&&!(item.style.left||'').startsWith('8px')){ item.style.left='2px'; item.style.width='calc(100% - 4px)'; }
+    }
+    const passo=Math.round(dy/HH*4)*15;
+    if(redim){
+      const base=(e0!=null&&e0>s0)?e0:s0+60;
+      nE=Math.max(s0+15,Math.min(24*60,base+passo));
+      item.style.height=Math.max((nE-s0)/60*HH-2,14)+'px';
+      dica.textContent=a.hora+' – '+agFmt(nE);
+    } else {
+      nS=Math.max(HS*60,Math.min(HE*60-15,s0+passo));
+      if(dur!=null) nE=nS+dur;
+      item.style.top=((nS/60-HS)*HH)+'px';
+      const c=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n.classList&&n.classList.contains('ag-col'));
+      if(c&&c!==col){ c.appendChild(item); col=c; }
+      nDia=col.dataset.dia;
+      dica.textContent=diaTxt(nDia)+' · '+agFmt(nS)+(nE!=null?' – '+agFmt(nE):'');
+    }
+    const h=item.querySelector('.ag-hora'); if(h) h.textContent=agFmt(nS)+(nE!=null?' – '+agFmt(nE):'');
+    dica.style.left=(e.clientX+14)+'px'; dica.style.top=(e.clientY+12)+'px';
+  }
+  function soltar(){
+    window.removeEventListener('pointermove',mover); window.removeEventListener('pointerup',soltar);
+    dica.remove(); document.body.style.userSelect='';
+    if(!movendo) return; // vira clique normal → abre a edição
+    wrap._agSemClique=true; setTimeout(()=>{ wrap._agSemClique=false; },0);
+    if(nDia===a.data&&nS===s0&&nE===e0){ renderCalendario(); return; }
+    agAplicarMudanca(id,{data:nDia,hora:agFmt(nS),horafim:nE!=null?agFmt(nE):(a.horafim||'')});
+  }
+  window.addEventListener('pointermove',mover); window.addEventListener('pointerup',soltar);
+}
+function agPerguntarSerie(n){
+  return new Promise(res=>{
+    const fundo=document.createElement('div');
+    fundo.style.cssText='position:fixed;inset:0;background:rgba(58,42,34,.35);z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px';
+    const bt='display:block;width:100%;padding:10px 14px;margin-top:8px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;';
+    fundo.innerHTML='<div style="background:#fff;border-radius:14px;padding:20px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.2)">'
+      +'<div style="font-size:15px;font-weight:700;color:var(--brown);margin-bottom:4px">🔄 Esse evento se repete</div>'
+      +'<div style="font-size:12px;color:var(--gray);margin-bottom:6px">Mudar o horário de quais? ('+n+' na série)</div>'
+      +'<button data-r="este" style="'+bt+'background:var(--pink);color:#fff;border:none">Somente este</button>'
+      +'<button data-r="proximos" style="'+bt+'background:#fff;color:var(--brown);border:1.5px solid #e8d8d0">Este e os próximos</button>'
+      +'<button data-r="todos" style="'+bt+'background:#fff;color:var(--brown);border:1.5px solid #e8d8d0">Todos</button>'
+      +'<button data-r="" style="'+bt+'background:none;color:var(--gray);border:none;margin-top:4px">Cancelar</button></div>';
+    const fim=r=>{fundo.remove();document.removeEventListener('keydown',esc);res(r||null);};
+    const esc=e=>{if(e.key==='Escape')fim(null);};
+    fundo.addEventListener('click',e=>{const b=e.target.closest('button');if(b)fim(b.dataset.r);else if(e.target===fundo)fim(null);});
+    document.addEventListener('keydown',esc);
+    document.body.appendChild(fundo);
+  });
+}
+async function agAplicarMudanca(id,novo){
+  const appts=getAppts(); const a=appts.find(x=>x.id===id); if(!a) return;
+  const serie=a.recorrencia_id?appts.filter(x=>x.recorrencia_id===a.recorrencia_id):[];
+  let modo='este';
+  if(serie.length>1){ modo=await agPerguntarSerie(serie.length); if(!modo){ renderCalendario(); return; } }
+  const dDias=Math.round((new Date(novo.data+'T12:00:00')-new Date(a.data+'T12:00:00'))/864e5);
+  const dS=agMin(novo.hora)-agMin(a.hora);
+  const dE=(novo.horafim&&a.horafim)?agMin(novo.horafim)-agMin(a.horafim):dS;
+  const alvo=modo==='todos'?serie:modo==='proximos'?serie.filter(x=>x.data>=a.data):[a];
+  alvo.forEach(x=>{
+    if(x===a){ x.data=novo.data; x.hora=novo.hora; x.horafim=novo.horafim; return; }
+    if(dDias){ const d=new Date(x.data+'T12:00:00'); d.setDate(d.getDate()+dDias); x.data=ymdLocal(d); }
+    if(x.hora) x.hora=agFmt(agMin(x.hora)+dS);
+    if(x.horafim) x.horafim=agFmt(agMin(x.horafim)+dE);
+  });
+  setAppts(appts); renderAgenda(); renderCalendario();
+  showToast(alvo.length>1?alvo.length+' eventos atualizados':'Horário atualizado','success');
 }
 
 // ===================== PRÓXIMOS / TODOS =====================
