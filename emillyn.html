@@ -7353,6 +7353,8 @@ async function apagarPropostaEA(id){
   const timers = new Map();       // gravações agendadas
   const sujas = new Set();        // chaves com mudança ainda não confirmada na nuvem
   const versaoT = new Map();      // chave -> carimbo (t) da versão que este aparelho já tem
+  const travadas = new Set();     // chaves que vieram quebradas da nuvem: não salvar por cima
+  const versaoP = new Map();     // chave -> {pref, n}: onde estão os pedaços da versão atual (pra apagar quando trocar)
   let db = null, modo = 'local', fila = Promise.resolve(), erroGravacao = false;
   const hasClaude = typeof window.claude !== 'undefined' && window.claude && typeof window.claude.use === 'function';
   const use = name => hasClaude ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
@@ -7374,10 +7376,15 @@ async function apagarPropostaEA(id){
     const id = idDoc(k), ref = db.collection(KV).doc(id);
     if (v == null){ await ref.delete(); return; }
     const t = Date.now(); versaoT.set(k, t);
-    if (v.length <= MAX){ await ref.set({k, v, t}); return; }
-    const n = Math.ceil(v.length / MAX);
-    for (let i = 0; i < n; i++) await db.collection(PARTS).doc(id + '~' + i).set({k, i, v: v.slice(i*MAX, (i+1)*MAX)});
+    const antiga = versaoP.get(k);
+    // Pedaços de cada versão ficam com nome próprio (id~t~i): duas abas salvando juntas nunca misturam pedaços
+    const limpaAntiga = () => { if (antiga && antiga.n){ for (let i = 0; i < antiga.n; i++) db.collection(PARTS).doc(antiga.pref + i).delete().catch(() => {}); } };
+    if (v.length <= MAX){ await ref.set({k, v, t}); versaoP.delete(k); limpaAntiga(); return; }
+    const n = Math.ceil(v.length / MAX), pref = id + '~' + t + '~';
+    for (let i = 0; i < n; i++) await db.collection(PARTS).doc(pref + i).set({k, i, t, v: v.slice(i*MAX, (i+1)*MAX)});
     await ref.set({k, n, t});
+    versaoP.set(k, {pref, n});
+    if (!antiga || antiga.pref !== pref) limpaAntiga();
   }
   function agendar(k){
     sujas.add(k); atualizaStatus();
@@ -7406,8 +7413,13 @@ async function apagarPropostaEA(id){
   // Mesma interface que o app já usa (getItem/setItem/removeItem/key/length)
   window.EAStore = {
     getItem: k => cache.has(k) ? cache.get(k) : null,
-    setItem(k, v){ v = String(v); if (cache.get(k) === v) return; cache.set(k, v); agendar(k); },
-    removeItem(k){ if (!cache.has(k)) return; cache.delete(k); agendar(k); },
+    setItem(k, v){
+      if (travadas.has(k)){ if (typeof showToast === 'function') showToast('Essa parte do escritório veio com problema da nuvem. Não salvei pra não perder nada — chama o Claude.', 'error'); return; }
+      v = String(v); if (cache.get(k) === v) return; cache.set(k, v); agendar(k);
+    },
+    removeItem(k){ if (travadas.has(k) || !cache.has(k)) return; cache.delete(k); agendar(k); },
+    travadas: () => Array.from(travadas),
+    destravar(k){ travadas.delete(k); },
     key: i => Array.from(cache.keys())[i] ?? null,
     get length(){ return cache.size; },
     keys: () => Array.from(cache.keys()),
@@ -7465,11 +7477,21 @@ async function apagarPropostaEA(id){
         }
       }
       const partes = {};
-      s2.docs.forEach(d => { const x = d.data(); (partes[x.k] = partes[x.k] || [])[x.i] = x.v; });
+      // partes[k][versão][i] — versão = t do pedaço, ou 'antigo' para pedaços gravados antes desta correção
+      s2.docs.forEach(d => { const x = d.data(); if (!x || !x.k) return; const g = x.t ? String(x.t) : 'antigo'; const pk = (partes[x.k] = partes[x.k] || {}); (pk[g] = pk[g] || [])[x.i] = x.v; });
       s1.docs.forEach(d => {
         const x = d.data(); if (!x || !x.k) return;
         if (x.t) versaoT.set(x.k, x.t);
-        if (x.n){ const p = partes[x.k] || []; if (p.length === x.n && p.every(s => typeof s === 'string')) cache.set(x.k, p.join('')); else console.warn('[nuvem] partes faltando em', x.k); }
+        if (x.n){
+          const pk = partes[x.k] || {}, id = idDoc(x.k);
+          const completo = p => p && p.length === x.n && p.every(s => typeof s === 'string');
+          let p = pk[String(x.t)], pref = id + '~' + x.t + '~';
+          if (!completo(p)){ p = pk['antigo']; pref = id + '~'; }
+          let texto = completo(p) ? p.join('') : null;
+          if (texto != null && /^[\[{]/.test(texto)){ try { JSON.parse(texto); } catch(e){ texto = null; } }
+          if (texto != null){ cache.set(x.k, texto); versaoP.set(x.k, {pref, n: x.n}); }
+          else { console.warn('[nuvem] dado quebrado em', x.k); travadas.add(x.k); } // não deixa gravar por cima: dá pra recuperar
+        }
         else if (typeof x.v === 'string') cache.set(x.k, x.v);
       });
       // Ao vivo: mudanças feitas em outro aparelho
