@@ -7267,6 +7267,7 @@ async function apagarPropostaEA(id){
   const cache = new Map();        // chave -> texto
   const timers = new Map();       // gravações agendadas
   const sujas = new Set();        // chaves com mudança ainda não confirmada na nuvem
+  const versaoT = new Map();      // chave -> carimbo (t) da versão que este aparelho já tem
   let db = null, modo = 'local', fila = Promise.resolve(), erroGravacao = false;
   const hasClaude = typeof window.claude !== 'undefined' && window.claude && typeof window.claude.use === 'function';
   const use = name => hasClaude ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
@@ -7287,10 +7288,11 @@ async function apagarPropostaEA(id){
     if (modo === 'local'){ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return; }
     const id = idDoc(k), ref = db.collection(KV).doc(id);
     if (v == null){ await ref.delete(); return; }
-    if (v.length <= MAX){ await ref.set({k, v, t: Date.now()}); return; }
+    const t = Date.now(); versaoT.set(k, t);
+    if (v.length <= MAX){ await ref.set({k, v, t}); return; }
     const n = Math.ceil(v.length / MAX);
     for (let i = 0; i < n; i++) await db.collection(PARTS).doc(id + '~' + i).set({k, i, v: v.slice(i*MAX, (i+1)*MAX)});
-    await ref.set({k, n, t: Date.now()});
+    await ref.set({k, n, t});
   }
   function agendar(k){
     sujas.add(k); atualizaStatus();
@@ -7381,6 +7383,7 @@ async function apagarPropostaEA(id){
       s2.docs.forEach(d => { const x = d.data(); (partes[x.k] = partes[x.k] || [])[x.i] = x.v; });
       s1.docs.forEach(d => {
         const x = d.data(); if (!x || !x.k) return;
+        if (x.t) versaoT.set(x.k, x.t);
         if (x.n){ const p = partes[x.k] || []; if (p.length === x.n && p.every(s => typeof s === 'string')) cache.set(x.k, p.join('')); else console.warn('[nuvem] partes faltando em', x.k); }
         else if (typeof x.v === 'string') cache.set(x.k, x.v);
       });
@@ -7392,7 +7395,10 @@ async function apagarPropostaEA(id){
             if (ch.doc.metadata.hasPendingWrites) return;
             const x = ch.doc.data(); if (!x || !x.k || sujas.has(x.k) || timers.has(x.k)) return;
             if (ch.type === 'removed'){ if (cache.has(x.k)){ cache.delete(x.k); mudou = true; } return; }
-            if (x.n){ mudou = true; return; } // grande demais pra aplicar ao vivo: pede pra atualizar a tela
+            if (x.n){ // grande demais pra aplicar ao vivo: só avisa se for uma versão que este aparelho ainda não tem
+              if (x.t && versaoT.get(x.k) === x.t) return;
+              mudou = true; return;
+            }
             if (typeof x.v === 'string' && cache.get(x.k) !== x.v){ cache.set(x.k, x.v); mudou = true; }
           });
           if (mudou){ const b = document.getElementById('ea-remoto'); if (b) b.style.display = 'flex'; }
