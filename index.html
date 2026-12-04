@@ -1416,10 +1416,61 @@ PAGES.instagram=()=>{
   const m=UI.igMes; const P=get('posts').filter(p=>(p.data||'').startsWith(m)).sort((a,b)=>a.data.localeCompare(b.data));
   const EP=getLista('etapasPost'), PL=getLista('pilares'), FM=getLista('formatos');
   const post=P.filter(p=>p.chk&&p.chk.postado).length;
-  return head('📱 Instagram','Planejamento de conteúdo com check de cada etapa',mesNav('igMes')+`<button class="btn btn-primary btn-sm" onclick="editar('posts')">+ Post</button>`)+
+  return head('📱 Instagram','Planejamento de conteúdo com check de cada etapa',mesNav('igMes')+`<button class="btn btn-ghost btn-sm" onclick="importarInsta()" title="Colar links ou legendas de posts já publicados">📥 Importar</button><button class="btn btn-primary btn-sm" onclick="editar('posts')">+ Post</button>`)+
   `<div class="grid g4">${kpi('Planejados',P.length,nomeMes(m),'blue')}${kpi('Postados',post,P.length?pct(post/P.length*100)+' do plano':'','green')}${kpi('Pilares',PL.map(x=>P.filter(p=>p.pilar===x.id).length).join(' · '),PL.map(x=>esc(x.nome)).join(' · '),'yellow')}${kpi(esc(FM[0]?FM[0].nome:'Formato'),P.filter(p=>FM[0]&&p.formato===FM[0].id).length,FM.slice(1,3).map(f=>P.filter(p=>p.formato===f.id).length+' '+esc(f.nome.toLowerCase())).join(' · '),'')}</div>
-  <div class="section mt">${P.length?P.map(p=>{ const c=p.chk||{}; const d=diasAte(p.data); return `<div class="li" style="align-items:flex-start;padding:10px 0;flex-wrap:wrap"><div style="min-width:54px;text-align:center"><b style="font-size:15px">${fData(p.data).slice(0,2)}</b><div class="small muted">${fDataLonga(p.data).split(',')[0]}</div></div><div class="grow"><a href="#" onclick="editar('posts','${p.id}');return false"><b>${esc(p.titulo)}</b></a><div class="row small" style="margin-top:3px"><span class="badge b-pink">${esc(lbl('formatos',p.formato))}</span><span class="badge ${corL('pilares',p.pilar)}">${esc(lbl('pilares',p.pilar))}</span>${!c.postado&&d<0?'<span class="badge b-red">atrasado</span>':''}</div>${p.gancho?`<div class="small muted" style="margin-top:4px">🎣 ${esc(p.gancho)}</div>`:''}</div><div class="row">${EP.map(e=>`<button class="pill-chk ${c[e.id]?'on':''}" onclick="chkPost('${p.id}','${e.id}')">${c[e.id]?'✓ ':''}${esc(e.nome)}</button>`).join('')}</div></div>`; }).join(''):`<div class="empty">Nenhum post planejado em ${nomeMes(m)}. Comece pelos ganchos salvos e marque cada etapa até postar.</div>`}</div>`;
+  <div class="section mt">${P.length?P.map(p=>{ const c=p.chk||{}; const d=diasAte(p.data); return `<div class="li" style="align-items:flex-start;padding:10px 0;flex-wrap:wrap"><div style="min-width:54px;text-align:center"><b style="font-size:15px">${fData(p.data).slice(0,2)}</b><div class="small muted">${fDataLonga(p.data).split(',')[0]}</div></div><div class="grow"><a href="#" onclick="editar('posts','${p.id}');return false"><b>${esc(p.titulo)}</b></a>${/^https:\/\/www\.instagram\.com\//.test(p.link||'')?` <a href="${esc(p.link)}" target="_blank" rel="noopener" class="small">↗ ver</a>`:''}<div class="row small" style="margin-top:3px"><span class="badge b-pink">${esc(lbl('formatos',p.formato))}</span><span class="badge ${corL('pilares',p.pilar)}">${esc(lbl('pilares',p.pilar))}</span>${!c.postado&&d<0?'<span class="badge b-red">atrasado</span>':''}</div>${p.gancho?`<div class="small muted" style="margin-top:4px">🎣 ${esc(p.gancho)}</div>`:''}</div><div class="row">${EP.map(e=>`<button class="pill-chk ${c[e.id]?'on':''}" onclick="chkPost('${p.id}','${e.id}')">${c[e.id]?'✓ ':''}${esc(e.nome)}</button>`).join('')}</div></div>`; }).join(''):`<div class="empty">Nenhum post planejado em ${nomeMes(m)}. Comece pelos ganchos salvos e marque cada etapa até postar.</div>`}</div>`;
 };
+/* ---- Importar posts já publicados: links (um por linha) ou legendas (separadas por linha em branco) ---- */
+function lerPostsInsta(texto){
+  const reUrl=/https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(p|reel|reels|tv)\/([\w-]+)[^\s]*/i;
+  const ano=new Date().getFullYear();
+  const blocos=[]; let atual=[];
+  String(texto||'').split(/\r?\n/).forEach(l=>{
+    const s=l.trim();
+    if(!s){ if(atual.length){blocos.push(atual);atual=[];} return; }
+    const soLink=reUrl.test(s)&&s.replace(reUrl,'').trim()==='';
+    if(soLink){ if(atual.length&&!atual.some(x=>reUrl.test(x))){ atual.push(s); blocos.push(atual); atual=[]; } else { if(atual.length){blocos.push(atual);atual=[];} blocos.push([s]); } return; }
+    atual.push(s);
+  });
+  if(atual.length) blocos.push(atual);
+  return blocos.map(b=>{
+    const tudo=b.join('\n'), mu=tudo.match(reUrl);
+    const link=mu?'https://www.instagram.com/'+(/^(reel|reels|tv)$/i.test(mu[1])?'reel':'p')+'/'+mu[2]+'/':'';
+    const tipo=/carross?el|carousel|img_index=/i.test(tudo)?'carrossel':(/\breels?\b/i.test(tudo)||(mu&&/^(reel|reels|tv)$/i.test(mu[1])))?'reels':/\bfoto\b/i.test(tudo)?'foto':(mu?'foto':'');
+    let data=hoje(); let m=tudo.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if(m) data=m[0]; else if((m=tudo.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/))) data=(m[3]?(m[3].length===2?'20'+m[3]:m[3]):ano)+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+    const linhas=b.map(x=>x.replace(reUrl,'').replace(/^[📌•\-–\s]+/u,'').trim()).filter(Boolean);
+    const soMeta=/^((reels?|post|foto|carross?el|story|stories)\s*[·\-|,]?\s*)?(\d{1,2}\/\d{1,2}(\/\d{2,4})?)?$/i;
+    const texto=linhas.filter(x=>!soMeta.test(x));
+    const nomeTipo={reels:'Reels',carrossel:'Carrossel',foto:'Post'}[tipo]||'Post';
+    return {titulo:(texto[0]||nomeTipo+' do Instagram'+(mu?' ('+mu[2]+')':'')).slice(0,160), legenda:texto.slice(1).join('\n'), data, tipo, link};
+  }).filter(p=>p.link||p.titulo);
+}
+function importarInsta(){
+  abrirModal('📥 Importar posts do Instagram',`<p class="small muted" style="margin:0 0 10px;line-height:1.5">Cole os <b>links</b> dos posts que você já publicou (um por linha) ou as <b>legendas</b>, separadas por uma linha em branco. Se tiver a data (15/11) ou o formato (Reels, Carrossel) no texto, eu já pego. Eles entram como <b>postados</b>.</p>
+    <textarea class="inp" id="imp-insta" style="min-height:140px" placeholder="https://www.instagram.com/reel/...&#10;https://www.instagram.com/p/...&#10;&#10;ou&#10;&#10;Como organizar o estoque — 3 dicas&#10;Reels · 15/11"></textarea>
+    <p class="small muted" style="margin:6px 0 10px">💡 No Instagram: abra o post → ⋯ → Copiar link.</p>
+    <div id="imp-insta-prev"></div>`,[
+    {t:'Cancelar',fn:fecharModal},
+    {t:'📥 Importar',cls:'btn-primary',fn:()=>{
+      const ps=lerPostsInsta($('#imp-insta').value);
+      if(!ps.length){ toast('Cole pelo menos um link ou legenda'); return; }
+      const L=get('posts'); const links=new Set(L.map(p=>p.link).filter(Boolean));
+      const novos=ps.filter(p=>!p.link||!links.has(p.link));
+      if(!novos.length){ toast('Esses posts já estavam aqui'); return; }
+      const chk={}; getLista('etapasPost').forEach(e=>chk[e.id]=true);
+      const fmt=t=>primL('formatos',x=>t==='reels'?/reel/i.test(x.nome):t==='carrossel'?/carross/i.test(x.nome):t==='foto'?/foto|post/i.test(x.nome):false);
+      novos.forEach(p=>L.push({id:uid(),titulo:p.titulo,data:p.data,formato:fmt(p.tipo),pilar:primL('pilares'),gancho:'',roteiro:p.legenda,cta:'',link:p.link,chk:{...chk}}));
+      put('posts',L);
+      const ult=novos.map(p=>p.data).sort().pop(); if(ult) UI.igMes=ult.slice(0,7);
+      fecharModal(); toast(novos.length+(novos.length>1?' posts importados!':' post importado!')); render();
+    }}
+  ],{wide:true});
+  $('#imp-insta').addEventListener('input',()=>{
+    const ps=lerPostsInsta($('#imp-insta').value); const links=new Set(get('posts').map(p=>p.link).filter(Boolean));
+    $('#imp-insta-prev').innerHTML=ps.length?`<div class="small" style="font-weight:700;margin-bottom:6px">Prévia — ${ps.length} post${ps.length>1?'s':''}</div>`+ps.slice(0,8).map(p=>{const ja=p.link&&links.has(p.link);return `<div class="li" style="gap:8px;padding:6px 0;${ja?'opacity:.5':''}"><span class="badge b-pink">${esc({reels:'Reels',carrossel:'Carrossel',foto:'Foto'}[p.tipo]||'Post')}</span><span class="grow" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.titulo)}</span><span class="small muted">${fData(p.data)}${ja?' · já existe':''}</span></div>`;}).join('')+(ps.length>8?`<div class="small muted">… e mais ${ps.length-8}</div>`:''):'';
+  });
+}
 function chkPost(id,k){ const L=get('posts'); const p=L.find(x=>x.id===id); p.chk=p.chk||{}; p.chk[k]=!p.chk[k]; put('posts',L); render(); }
 
 /* ================== ESTRATÉGIA ================== */
