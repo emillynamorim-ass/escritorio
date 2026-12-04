@@ -2495,7 +2495,7 @@ function renderFinanceiro() {
   }
 
   const mlEl = document.getElementById('fin-metas-longas');
-  if (mlEl) mlEl.innerHTML = (d.metas_longas||[]).map(m => '<div style="margin-bottom:10px"><p style="font-size:12px">Meta '+m.descricao+': <strong>'+fmtBRL(m.valor)+'</strong></p><div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(100,Math.round(saldo/m.valor*100))+'%"></div></div></div>').join('');
+  if (mlEl) { const ml=(d.metas_longas||[]); mlEl.innerHTML = ml.length ? ml.map(m => '<div style="margin-bottom:10px"><p style="font-size:12px">'+escMetaEA(m.descricao)+(m.valor?': <strong>'+fmtBRL(m.valor)+'</strong>':'')+'</p>'+(m.valor?'<div class="progress-bar"><div class="progress-fill" style="width:'+Math.max(0,Math.min(100,Math.round(saldo/m.valor*100)))+'%"></div></div>':'')+'</div>').join('') : '<p style="font-size:12px;color:var(--gray)">Nenhuma meta ainda. Clique em ✏️ Editar e escreva uma por linha (ex: Viagem 10 mil).</p>'; }
   const rEl = document.getElementById('fin-recompensas-list');
   if (rEl) rEl.innerHTML = (d.recompensas||[]).map(r => '<div style="padding:5px 0;border-bottom:1px solid #f5f0ec;font-size:12px;display:flex;justify-content:space-between"><span>'+r.marco+'</span><span>'+r.recompensa+'</span></div>').join('');
 }
@@ -2647,14 +2647,14 @@ function salvarMeta() {
 function openEditMetasLongas(){
   const d=getFinData();
   document.getElementById('texto-gen-titulo').textContent='🎯 Metas de longo prazo';
-  document.getElementById('texto-gen-instrucao').textContent='Uma meta por linha no formato: Descrição=Valor (ex: Viagem Europa=5000)';
+  document.getElementById('texto-gen-instrucao').textContent='Uma meta por linha, do jeito que quiser (ex: Viagem Europa 15 mil · Carro: R$ 50.000 · Reserva de emergência=20000). Sem valor também vale.';
   document.getElementById('texto-gen-valor').value=(d.metas_longas||[]).map(m=>m.descricao+'='+m.valor).join('\n');
   const btn=document.getElementById('texto-gen-btn');
   btn.onclick=function(){
     const txt=document.getElementById('texto-gen-valor').value;
     const d2=getFinData();
-    d2.metas_longas=txt.split('\n').filter(l=>l.includes('=')).map(l=>{const[desc,...rest]=l.split('=');return{descricao:desc.trim(),valor:parseFloat(rest.join('='))||0};});
-    setFinData(d2);closeModal('modal-texto-generico');renderFinanceiro();showToast('Metas salvas!','success');
+    d2.metas_longas=txt.split('\n').map(l=>l.trim()).filter(Boolean).map(parseMetaLongaEA).filter(Boolean);
+    setFinData(d2);closeModal('modal-texto-generico');renderFinanceiro();showToast(d2.metas_longas.length+' meta(s) salva(s)!','success');
   };
   openModal('modal-texto-generico');
 }
@@ -4407,7 +4407,7 @@ function renderFinanceiro() {
   }
 
   const mlEl = document.getElementById('fin-metas-longas');
-  if (mlEl) mlEl.innerHTML = (d.metas_longas||[]).map(m => '<div style="margin-bottom:10px"><p style="font-size:12px">Meta '+m.descricao+': <strong>'+fmtBRL(m.valor)+'</strong></p><div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(100,Math.round(saldo/m.valor*100))+'%"></div></div></div>').join('');
+  if (mlEl) { const ml=(d.metas_longas||[]); mlEl.innerHTML = ml.length ? ml.map(m => '<div style="margin-bottom:10px"><p style="font-size:12px">'+escMetaEA(m.descricao)+(m.valor?': <strong>'+fmtBRL(m.valor)+'</strong>':'')+'</p>'+(m.valor?'<div class="progress-bar"><div class="progress-fill" style="width:'+Math.max(0,Math.min(100,Math.round(saldo/m.valor*100)))+'%"></div></div>':'')+'</div>').join('') : '<p style="font-size:12px;color:var(--gray)">Nenhuma meta ainda. Clique em ✏️ Editar e escreva uma por linha (ex: Viagem 10 mil).</p>'; }
   const rEl = document.getElementById('fin-recompensas-list');
   if (rEl) rEl.innerHTML = (d.recompensas||[]).map(r => '<div style="padding:5px 0;border-bottom:1px solid #f5f0ec;font-size:12px;display:flex;justify-content:space-between"><span>'+r.marco+'</span><span>'+r.recompensa+'</span></div>').join('');
 }
@@ -4559,14 +4559,14 @@ function salvarMeta() {
 function openEditMetasLongas(){
   const d=getFinData();
   document.getElementById('texto-gen-titulo').textContent='🎯 Metas de longo prazo';
-  document.getElementById('texto-gen-instrucao').textContent='Uma meta por linha no formato: Descrição=Valor (ex: Viagem Europa=5000)';
+  document.getElementById('texto-gen-instrucao').textContent='Uma meta por linha, do jeito que quiser (ex: Viagem Europa 15 mil · Carro: R$ 50.000 · Reserva de emergência=20000). Sem valor também vale.';
   document.getElementById('texto-gen-valor').value=(d.metas_longas||[]).map(m=>m.descricao+'='+m.valor).join('\n');
   const btn=document.getElementById('texto-gen-btn');
   btn.onclick=function(){
     const txt=document.getElementById('texto-gen-valor').value;
     const d2=getFinData();
-    d2.metas_longas=txt.split('\n').filter(l=>l.includes('=')).map(l=>{const[desc,...rest]=l.split('=');return{descricao:desc.trim(),valor:parseFloat(rest.join('='))||0};});
-    setFinData(d2);closeModal('modal-texto-generico');renderFinanceiro();showToast('Metas salvas!','success');
+    d2.metas_longas=txt.split('\n').map(l=>l.trim()).filter(Boolean).map(parseMetaLongaEA).filter(Boolean);
+    setFinData(d2);closeModal('modal-texto-generico');renderFinanceiro();showToast(d2.metas_longas.length+' meta(s) salva(s)!','success');
   };
   openModal('modal-texto-generico');
 }
@@ -6890,6 +6890,23 @@ function detalheEntregaNotion(e){
 // ============================================================
 // DRIVE + CALENDÁRIO PRO CLIENTE
 // ============================================================
+function escMetaEA(s){ return String(s==null?'':s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+// Lê uma linha de meta em qualquer formato: "Viagem=5000", "Carro: R$ 50.000", "Viagem 15 mil", "Casa própria"
+function parseMetaLongaEA(linha){
+  linha = String(linha||'').trim(); if(!linha) return null;
+  const re = /(R\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(mil|k)?(?![\d])/gi;
+  let m, ult = null; while((m = re.exec(linha))) ult = m;
+  let valor = 0, desc = linha;
+  if (ult) {
+    let n = ult[2];
+    n = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(n) ? n.replace(/\./g,'').replace(',', '.') : n.replace(',', '.');
+    valor = parseFloat(n) || 0;
+    if (ult[3]) valor *= 1000;
+    desc = (linha.slice(0, ult.index) + ' ' + linha.slice(ult.index + ult[0].length)).trim();
+  }
+  desc = desc.replace(/\s{2,}/g, ' ').replace(/^[\s=:\-–—]+|[\s=:\-–—]+$/g, '').trim() || 'Meta';
+  return { descricao: desc, valor: Math.round(valor*100)/100 };
+}
 function linkSeguroEA(u){ u = String(u || '').trim(); return /^https:\/\//i.test(u) ? u : ''; }
 function botaoDriveEA(u){
   const l = linkSeguroEA(u); if (!l) return '';
