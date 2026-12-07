@@ -465,6 +465,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div class="nav-item" onclick="showPage('stories',this)">📖 Stories</div>
     <div class="nav-item" onclick="showPage('tarefas',this)">📝 Tarefas</div>
     <div class="nav-item" onclick="showPage('ganchos',this)">🎣 Ganchos</div>
+    <div class="nav-item" onclick="showPage('robo',this)">🤖 Robô do Instagram</div>
   </div>
   <div class="nav-group">
     <div class="nav-label">Lançamentos</div>
@@ -1396,6 +1397,28 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   </div>
 </div>
 
+<!-- ROBÔ DO INSTAGRAM (painel) -->
+<div id="page-robo" class="page">
+  <div class="page-header">
+    <div class="page-header-left"><h2>🤖 Robô do Instagram</h2><p>Quantas pessoas pediram cada palavra, no direct e nos comentários</p></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="robo-status" class="badge badge-gray">—</span>
+      <button class="btn btn-primary btn-sm" onclick="renderRobo(true)">↻ Atualizar</button>
+      <button class="btn btn-ghost btn-sm" onclick="roboMostrarChave(true)" title="Trocar a chave do robô">⚙️</button>
+    </div>
+  </div>
+  <div id="robo-chave-box" class="section" style="display:none">
+    <div class="section-title">🔑 Chave do robô</div>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:10px">Cola aqui a mesma senha do <b>VERIFY_TOKEN</b> (a de 16 caracteres que tu criou na Cloudflare). Ela fica guardada só no teu escritório.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input type="password" id="robo-chave-input" placeholder="Chave do robô" autocomplete="off" style="flex:1;min-width:200px;border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">
+      <button class="btn btn-primary btn-sm" onclick="roboSalvarChave()">Salvar e abrir</button>
+    </div>
+    <div id="robo-chave-erro" style="font-size:12px;color:#a03020;margin-top:8px"></div>
+  </div>
+  <div id="robo-conteudo"></div>
+</div>
+
 <!-- RESTAURADO (versão de 27/11): páginas Processos e Estratégia + janelas de cadastro -->
 <!-- PROCESSOS -->
 <div id="page-processos" class="page">
@@ -1996,6 +2019,201 @@ function showPage(id, el) {
   if (id === 'marca') renderMarca();
   if (id === 'youtube') renderYoutube();
   if (id === 'estrategia') initEstMeses();
+  if (id === 'robo') renderRobo();
+}
+
+// ============================================================
+// ROBÔ DO INSTAGRAM (painel com os números do robô na Cloudflare)
+// ============================================================
+const ROBO_URL = 'https://robo-emillyn.emillynamorim-ass.workers.dev/painel';
+const ROBO_CHAVE_KEY = 'ea_robo_chave';
+const ROBO_PRODUTOS = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'Comunidade BEST', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização' };
+const ROBO_TIPOS = {
+  respondeu_direct: ['💬', 'Respondeu no direct', 'badge-green'],
+  respondeu_comentario: ['💭', 'Respondeu comentário', 'badge-blue'],
+  pausado: ['⏸️', 'Ficou quieto (tu respondeu à mão)', 'badge-gray'],
+  link_faltando: ['⚠️', 'Link faltando na mensagem', 'badge-yellow'],
+  erro: ['❌', 'Erro', 'badge-red'],
+  erro_resposta_publica: ['⚠️', 'Não conseguiu responder em público', 'badge-yellow'],
+  erro_token: ['❌', 'Erro no acesso ao Instagram', 'badge-red'],
+  assinatura_invalida: ['❌', 'Aviso com assinatura inválida', 'badge-red'],
+  token_renovado: ['🔄', 'Acesso renovado', 'badge-gray']
+};
+let roboDados = null;
+
+function roboEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function roboDiaBR(offset) { // 'YYYY-MM-DD' no horário de Brasília, offset em dias
+  return new Date(Date.now() - 3 * 3600000 - (offset || 0) * 86400000).toISOString().slice(0, 10);
+}
+function roboQuando(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  const min = Math.round((Date.now() - d) / 60000);
+  if (min < 1) return 'agora';
+  if (min < 60) return 'há ' + min + ' min';
+  if (min < 1440) return 'há ' + Math.round(min / 60) + ' h';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+function roboMostrarChave(mostrar, erro) {
+  document.getElementById('robo-chave-box').style.display = mostrar ? '' : 'none';
+  document.getElementById('robo-chave-erro').textContent = erro || '';
+  if (mostrar) { const i = document.getElementById('robo-chave-input'); i.value = ''; i.focus(); }
+}
+function roboSalvarChave() {
+  const v = document.getElementById('robo-chave-input').value.trim();
+  if (!v) { roboMostrarChave(true, 'Cola a chave antes de salvar.'); return; }
+  EAStore.setItem(ROBO_CHAVE_KEY, v);
+  roboMostrarChave(false);
+  renderRobo(true);
+}
+
+async function renderRobo(forcar) {
+  const box = document.getElementById('robo-conteudo');
+  const status = document.getElementById('robo-status');
+  if (!box) return;
+  const chave = EAStore.getItem(ROBO_CHAVE_KEY);
+  if (!chave) {
+    status.className = 'badge badge-gray'; status.textContent = 'sem chave';
+    box.innerHTML = '';
+    roboMostrarChave(true);
+    return;
+  }
+  if (roboDados && !forcar) { roboDesenhar(roboDados); return; }
+  status.className = 'badge badge-gray'; status.textContent = 'carregando…';
+  try {
+    const r = await fetch(ROBO_URL + '?chave=' + encodeURIComponent(chave), { cache: 'no-store' });
+    if (r.status === 401) {
+      status.className = 'badge badge-red'; status.textContent = 'chave errada';
+      box.innerHTML = '';
+      roboMostrarChave(true, 'Essa chave não abriu o painel. Confere se é a mesma do VERIFY_TOKEN.');
+      return;
+    }
+    if (!r.ok) throw new Error('O robô respondeu ' + r.status);
+    roboDados = await r.json();
+    roboDesenhar(roboDados);
+  } catch (e) {
+    status.className = 'badge badge-red'; status.textContent = 'sem conexão';
+    box.innerHTML = '<div class="section"><p style="font-size:12px;color:var(--gray)">Não consegui falar com o robô agora (' + roboEsc(e.message || e) + '). Confere a internet e clica em Atualizar.</p></div>';
+  }
+}
+
+function roboDesenhar(d) {
+  const box = document.getElementById('robo-conteudo');
+  const status = document.getElementById('robo-status');
+  const dias = (d.stats && d.stats.dias) || {};
+
+  // Qual palavra leva a cada mensagem (as mensagens seguintes contam pra palavra que começou)
+  const grupoDoPasso = {}, grupos = [];
+  (d.palavras || []).forEach(p => {
+    let g = grupos.find(x => x.passo === p.passo);
+    if (!g) { g = { passo: p.passo, palavras: [], ok: p.ok, mensagens: p.mensagens || [] }; grupos.push(g); }
+    g.palavras.push(p.palavra);
+    g.mensagens.forEach(m => { if (!grupoDoPasso[m.passo]) grupoDoPasso[m.passo] = g; });
+  });
+  const somar = (nDias) => {
+    const t = { total: 0, direct: 0, comentario: 0, botao: 0, porGrupo: new Map() };
+    Object.keys(dias).forEach(dia => {
+      if (nDias && dia < roboDiaBR(nDias - 1)) return;
+      Object.entries(dias[dia]).forEach(([passo, canais]) => {
+        const g = grupoDoPasso[passo];
+        Object.entries(canais).forEach(([canal, n]) => {
+          t[canal] = (t[canal] || 0) + n;
+          if (canal === 'botao') return; // clique em botão é continuação, não pessoa nova
+          t.total += n;
+          if (g) t.porGrupo.set(g, (t.porGrupo.get(g) || 0) + n);
+        });
+      });
+    });
+    return t;
+  };
+  const hoje = somar(1), sete = somar(7), trinta = somar(30), tudo = somar(0);
+
+  const ultima = d.stats && d.stats.ultima;
+  const erros = (d.log || []).filter(x => /erro|assinatura|faltando/.test(x.tipo || ''));
+  const erroRecente = erros.find(x => Date.now() - Date.parse(x.quando) < 86400000);
+  if (!d.conectado) { status.className = 'badge badge-red'; status.textContent = '● desconectado'; }
+  else if (erroRecente) { status.className = 'badge badge-yellow'; status.textContent = '● ligado, com aviso'; }
+  else { status.className = 'badge badge-green'; status.textContent = '● ligado'; }
+
+  const card = (cls, label, valor, sub) => '<div class="card ' + cls + '"><div class="card-label">' + label + '</div><div class="card-value">' + valor + '</div><div class="card-sub">' + sub + '</div></div>';
+  let h = '<div class="cards cards-4">' +
+    card('card-accent', 'Hoje', hoje.total, ultima ? 'última resposta ' + roboQuando(ultima) : 'nenhuma resposta ainda') +
+    card('card-green', 'Últimos 7 dias', sete.total, sete.direct + ' no direct · ' + sete.comentario + ' em comentário') +
+    card('card-blue', 'Últimos 30 dias', trinta.total, trinta.direct + ' no direct · ' + trinta.comentario + ' em comentário') +
+    card('card-yellow', 'Cliques em botões (30 dias)', trinta.botao || 0, 'pessoas que seguiram a conversa') +
+    '</div>';
+
+  // Por palavra
+  const maxG = Math.max(1, ...grupos.map(g => trinta.porGrupo.get(g) || 0));
+  h += '<div class="section"><div class="section-title">🔑 Por palavra-chave</div><table><thead><tr><th>Palavra</th><th>Leva pra</th><th>Hoje</th><th>7 dias</th><th>30 dias</th><th>Total</th><th style="width:22%">30 dias</th></tr></thead><tbody>';
+  grupos.slice().sort((a, b) => (trinta.porGrupo.get(b) || 0) - (trinta.porGrupo.get(a) || 0)).forEach(g => {
+    const n30 = trinta.porGrupo.get(g) || 0;
+    const produto = ROBO_PRODUTOS[g.palavras[0]] || '';
+    h += '<tr><td>' + g.palavras.map(p => '<span class="badge badge-pink">' + roboEsc(p) + '</span>').join(' ') + (g.ok ? '' : ' <span class="badge badge-yellow">link faltando</span>') + '</td>' +
+      '<td>' + roboEsc(produto) + '</td><td>' + (hoje.porGrupo.get(g) || 0) + '</td><td>' + (sete.porGrupo.get(g) || 0) + '</td><td><b>' + n30 + '</b></td><td>' + (tudo.porGrupo.get(g) || 0) + '</td>' +
+      '<td><div class="progress-bar"><div class="progress-fill" style="width:' + Math.round(n30 / maxG * 100) + '%"></div></div></td></tr>';
+  });
+  h += '</tbody></table></div>';
+
+  // Últimos 14 dias
+  const serie = [];
+  for (let i = 13; i >= 0; i--) {
+    const dia = roboDiaBR(i);
+    let dir = 0, com = 0;
+    Object.values(dias[dia] || {}).forEach(c => { dir += c.direct || 0; com += c.comentario || 0; });
+    serie.push({ dia, dir, com });
+  }
+  const maxS = Math.max(1, ...serie.map(s => s.dir + s.com));
+  h += '<div class="section"><div class="section-title">📈 Últimos 14 dias <span style="font-weight:500;font-size:11px;color:var(--gray)"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--pink);vertical-align:middle"></span> direct &nbsp; <span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--blue);vertical-align:middle"></span> comentário</span></div>' +
+    '<div style="display:flex;align-items:flex-end;gap:6px;height:140px;padding-top:16px">';
+  serie.forEach(s => {
+    const tot = s.dir + s.com;
+    const [, mes, dd] = s.dia.split('-');
+    h += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%" title="' + dd + '/' + mes + ': ' + s.dir + ' no direct, ' + s.com + ' em comentário">' +
+      '<div style="font-size:10px;color:var(--gray);margin-bottom:2px">' + (tot || '') + '</div>' +
+      '<div style="width:100%;max-width:28px;display:flex;flex-direction:column;border-radius:4px 4px 0 0;overflow:hidden">' +
+      (s.com ? '<div style="height:' + Math.max(3, Math.round(s.com / maxS * 100)) + 'px;background:var(--blue)"></div>' : '') +
+      (s.dir ? '<div style="height:' + Math.max(3, Math.round(s.dir / maxS * 100)) + 'px;background:var(--pink)"></div>' : '') +
+      (tot ? '' : '<div style="height:2px;background:#f0e8e4"></div>') +
+      '</div><div style="font-size:9px;color:var(--gray);margin-top:4px">' + dd + '/' + mes + '</div></div>';
+  });
+  h += '</div></div>';
+
+  // Últimas atividades
+  h += '<div class="section"><div class="section-title">🕒 Últimas atividades <span style="font-weight:500;font-size:11px;color:var(--gray)">últimos 7 dias</span></div>';
+  const log = (d.log || []).slice(0, 20);
+  if (!log.length) h += '<p style="font-size:12px;color:var(--gray)">Nada por aqui ainda.</p>';
+  else {
+    h += '<table><tbody>';
+    log.forEach(x => {
+      const t = ROBO_TIPOS[x.tipo] || ['•', x.tipo, 'badge-gray'];
+      const g = x.passo && grupoDoPasso[x.passo];
+      h += '<tr><td style="white-space:nowrap;color:var(--gray)">' + roboEsc(roboQuando(x.quando)) + '</td><td><span class="badge ' + t[2] + '">' + t[0] + ' ' + roboEsc(t[1]) + '</span></td>' +
+        '<td>' + (g ? '<b>' + roboEsc(g.palavras.join(' / ')) + '</b>' : roboEsc(x.passo || '')) + (x.erro ? '<div style="font-size:11px;color:var(--gray);word-break:break-word">' + roboEsc(String(x.erro).slice(0, 160)) + '</div>' : '') + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  h += '</div>';
+
+  // Mensagens de cada palavra
+  h += '<div class="section"><div class="section-title">✉️ O que o robô manda em cada palavra</div>';
+  grupos.forEach(g => {
+    h += '<details style="border-bottom:1px solid #f0e8e4;padding:8px 0"><summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--brown)">' + roboEsc(g.palavras.join(' / ')) + ' <span style="font-weight:400;color:var(--gray)">· ' + roboEsc(ROBO_PRODUTOS[g.palavras[0]] || '') + '</span></summary>';
+    g.mensagens.forEach((m, i) => {
+      h += '<div style="margin:8px 0 0 12px;padding:10px 12px;background:#fdf8f5;border-radius:10px;font-size:12px;white-space:pre-wrap;line-height:1.5">' +
+        (g.mensagens.length > 1 ? '<div style="font-size:10px;font-weight:600;color:var(--gray);margin-bottom:4px">MENSAGEM ' + (i + 1) + '</div>' : '') +
+        roboEsc(m.texto) +
+        ((m.botoes || []).length ? '<div style="margin-top:6px">' + m.botoes.map(b => '<span class="badge badge-pink">' + roboEsc(b) + '</span>').join(' ') + '</div>' : '') + '</div>';
+    });
+    h += '</details>';
+  });
+  if (d.respostaPublica) h += '<p style="font-size:11px;color:var(--gray);margin-top:10px">Resposta pública no comentário: “' + roboEsc(d.respostaPublica) + '”</p>';
+  h += '</div>';
+
+  h += '<p style="font-size:11px;color:var(--gray);text-align:right">Contando desde ' + (d.stats && d.stats.criado ? new Date(d.stats.criado).toLocaleDateString('pt-BR') : 'hoje') + ' (mais os 7 dias de antes). Atualizado ' + roboQuando(d.agora) + '.</p>';
+  box.innerHTML = h;
 }
 
 function switchTab(section, tab, btn) {
