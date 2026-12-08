@@ -616,6 +616,21 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div id="fin-pagos-wrap" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed #e8d8d0"><p style="font-size:10px;color:var(--gray);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Ja pago ✓</p><div id="fin-pagos-list"></div></div>
   </div>
 
+  <div class="section" style="margin-top:12px">
+    <div class="section-title"><span>📍 De onde veio a receita</span>
+      <span style="display:flex;gap:4px" id="fin-origem-filtro">
+        <button class="btn btn-ghost btn-sm" data-f="tudo" onclick="finOrigemFiltro='tudo';renderFinOrigem()">Recebido + previsto</button>
+        <button class="btn btn-ghost btn-sm" data-f="recebido" onclick="finOrigemFiltro='recebido';renderFinOrigem()">Só o que já entrou</button>
+      </span>
+    </div>
+    <div class="cards cards-3" style="margin-top:4px">
+      <div><p style="font-size:11px;font-weight:700;color:var(--brown);margin-bottom:6px">Por canal</p><div id="fin-origem-canal"></div></div>
+      <div><p style="font-size:11px;font-weight:700;color:var(--brown);margin-bottom:6px">Por modelo</p><div id="fin-origem-modelo"></div></div>
+      <div><p style="font-size:11px;font-weight:700;color:var(--brown);margin-bottom:6px">Por categoria</p><div id="fin-origem-categoria"></div></div>
+    </div>
+    <p id="fin-origem-nota" style="font-size:11px;color:var(--gray);margin-top:8px"></p>
+  </div>
+
   <div id="fin-meta-msg" style="display:none;margin-top:12px;padding:14px 16px;border-radius:12px;font-size:13px;line-height:1.5"></div>
 
   <div class="cards cards-2">
@@ -6636,8 +6651,31 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
     set('ov-piso', brl(piso));
     set('ov-piso-sub', meta > 0 ? '(' + Math.round(piso/meta*100) + '% da meta)' : '');
   }
+  // Resumo "De onde veio a receita": soma as entradas do mês por canal, modelo e categoria
+  window.finOrigemFiltro = 'tudo';
+  window.renderFinOrigem = function() {
+    const mes = getFinMes(finMesAtual);
+    const itens = finOrigemFiltro === 'recebido' ? [...(mes.recebido||[])] : [...(mes.recebido||[]), ...(mes.pendente||[])];
+    const total = itens.reduce((a,i) => a + Number(i.valor||0), 0);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const bloco = (campo, elId) => {
+      const el = document.getElementById(elId); if (!el) return;
+      const soma = {};
+      itens.forEach(i => { const k = i[campo] || 'Sem informação'; soma[k] = (soma[k]||0) + Number(i.valor||0); });
+      const linhas = Object.entries(soma).sort((a,b) => (a[0]==='Sem informação') - (b[0]==='Sem informação') || b[1]-a[1]);
+      el.innerHTML = linhas.length ? linhas.map(([k,v]) => {
+        const pct = total ? Math.round(v/total*100) : 0; const sem = k==='Sem informação';
+        return '<div style="margin-bottom:7px;font-size:12px'+(sem?';opacity:.55':'')+'"><div style="display:flex;justify-content:space-between;gap:6px"><span>'+esc(k)+'</span><span style="font-weight:700;white-space:nowrap">'+brl(v)+' · '+pct+'%</span></div><div style="height:5px;background:#f3ebe4;border-radius:3px;margin-top:3px"><div style="height:5px;width:'+pct+'%;background:'+(sem?'#cbbfb7':'var(--pink-dark)')+';border-radius:3px"></div></div></div>';
+      }).join('') : '<p style="font-size:12px;color:var(--gray)">Nenhuma entrada neste mês.</p>';
+    };
+    bloco('canal', 'fin-origem-canal'); bloco('modelo', 'fin-origem-modelo'); bloco('categoria', 'fin-origem-categoria');
+    document.querySelectorAll('#fin-origem-filtro button').forEach(b => { b.style.fontWeight = b.dataset.f===finOrigemFiltro ? '700' : ''; b.style.background = b.dataset.f===finOrigemFiltro ? '#f3ebe4' : ''; });
+    const semInfo = itens.filter(i => !i.canal && !i.modelo).length;
+    const nota = document.getElementById('fin-origem-nota');
+    if (nota) nota.textContent = itens.length ? (semInfo ? semInfo+' de '+itens.length+' entrada(s) ainda sem canal/modelo. Edite pelo "e" pra completar.' : 'Todas as entradas têm canal ou modelo preenchido.') : '';
+  };
   const _renderFinOrig = renderFinanceiro;
-  renderFinanceiro = function(){ _renderFinOrig.apply(this, arguments); try { renderFinV4(); } catch(e) { console.warn('[v4] fin', e); } try { renderOvMes(); } catch(e) { console.warn('[ov] mes', e); } };
+  renderFinanceiro = function(){ _renderFinOrig.apply(this, arguments); try { renderFinV4(); } catch(e) { console.warn('[v4] fin', e); } try { renderFinOrigem(); } catch(e) { console.warn('[fin] origem', e); } try { renderOvMes(); } catch(e) { console.warn('[ov] mes', e); } };
 
   // Visão Geral sempre no mês de hoje + como fechou o mês anterior
   function renderOvMes() {
