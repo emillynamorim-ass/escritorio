@@ -1847,6 +1847,10 @@ Carrossel · 12/11/2026
         <div class="form-group"><label>Fonte *</label><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"></div>
         <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Renda Extra</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><option>Outro</option></select></div>
       </div>
+      <div class="form-grid form-grid-2" id="fin-venda-campos">
+        <div class="form-group"><label>Canal da venda</label><select id="fin-canal" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- onde vendeu --</option><option>Kiwify</option><option>Direct do Instagram</option><option>WhatsApp</option><option>Pix / transferência direta</option><option>Contrato com marca</option><option>Presencial</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Modelo da venda</label><select id="fin-modelo" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- como chegou --</option><option>Divulgação orgânica</option><option>Anúncio pago</option><option>Robô do Instagram</option><option>Lançamento / live</option><option>Indicação</option><option>Afiliada</option><option>Renovação</option><option>Marca me procurou</option><option>Outro</option></select></div>
+      </div>
       <div class="form-grid form-grid-2">
         <div class="form-group"><label>Valor (R$) *</label><input type="number" id="fin-valor-input" placeholder="0.00" step="0.01"></div>
         <div class="form-group"><label id="fin-data-label">Data</label><input type="date" id="fin-data-input"></div>
@@ -2686,7 +2690,7 @@ function renderFinanceiro() {
   function renderList(items, tipo, cId, tId) {
     const el = document.getElementById(cId);
     const ckBtn=(item,t)=>t==='pendente'?'<button class="fin-check-btn" onclick="marcarRecebido(\''+item.id+'\')" title="Marcar como recebido">✅</button>':t==='apagar'?'<button class="fin-check-btn" onclick="marcarPago(\''+item.id+'\')" title="Marcar como pago">✅</button>':'';
-    el.innerHTML = (items||[]).length ? (items||[]).sort((a,b)=>(a.data||a.previsao||'')>(b.data||b.previsao||'')?1:-1).map(item => '<div class="fin-row"><span class="fin-fonte">'+item.fonte+(item.recorrente?'<span style="font-size:9px;color:var(--blue);margin-left:4px;background:#e8f0fe;padding:1px 3px;border-radius:3px">↻</span>':'')+(item.categoria?'<span style="font-size:9px;color:var(--pink-dark);margin-left:4px;background:#fde8f0;padding:1px 5px;border-radius:8px">'+item.categoria+'</span>':'')+'</span><span class="fin-valor">'+fmtBRL(item.valor)+'</span><span class="fin-data">'+(item.data||item.previsao||'')+'</span><div class="fin-actions">'+ckBtn(item,tipo)+'<button class="fin-edit-btn" onclick="openEditFin(\''+tipo+'\',\''+item.id+'\')">e</button><button class="fin-del-btn" onclick="delFinItem(\''+tipo+'\',\''+item.id+'\')">x</button></div></div>').join('') : '<p style="font-size:12px;color:var(--gray);padding:8px 0">Nenhum lancamento.</p>';
+    el.innerHTML = (items||[]).length ? (items||[]).sort((a,b)=>(a.data||a.previsao||'')>(b.data||b.previsao||'')?1:-1).map(item => '<div class="fin-row"><span class="fin-fonte">'+item.fonte+(item.recorrente?'<span style="font-size:9px;color:var(--blue);margin-left:4px;background:#e8f0fe;padding:1px 3px;border-radius:3px">↻</span>':'')+(item.categoria?'<span style="font-size:9px;color:var(--pink-dark);margin-left:4px;background:#fde8f0;padding:1px 5px;border-radius:8px">'+item.categoria+'</span>':'')+((item.canal||item.modelo)?'<span style="font-size:9px;color:var(--brown);margin-left:4px;background:#f3ebe4;padding:1px 5px;border-radius:8px">'+[item.canal,item.modelo].filter(Boolean).join(' · ')+'</span>':'')+'</span><span class="fin-valor">'+fmtBRL(item.valor)+'</span><span class="fin-data">'+(item.data||item.previsao||'')+'</span><div class="fin-actions">'+ckBtn(item,tipo)+'<button class="fin-edit-btn" onclick="openEditFin(\''+tipo+'\',\''+item.id+'\')">e</button><button class="fin-del-btn" onclick="delFinItem(\''+tipo+'\',\''+item.id+'\')">x</button></div></div>').join('') : '<p style="font-size:12px;color:var(--gray);padding:8px 0">Nenhum lancamento.</p>';
     document.getElementById(tId).innerHTML = 'Total: <strong>'+fmtBRL((items||[]).reduce((a,i)=>a+Number(i.valor),0))+'</strong>';
   }
   renderList(mes.recebido, 'recebido', 'fin-recebido-list', 'fin-recebido-total-row');
@@ -2728,7 +2732,7 @@ function openAddFin(tipo) {
   document.getElementById('fin-data-label').textContent = labels[tipo]||'Data';
   document.getElementById('fin-fonte').value=''; document.getElementById('fin-valor-input').value='';
   document.getElementById('fin-data-input').value=today(); document.getElementById('fin-recorrente').checked=false;
-  finSetCategoria('');
+  finSetCategoria(''); finSetSelect('fin-canal',''); finSetSelect('fin-modelo',''); finVendaCampos(tipo);
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
   openModal('modal-add-fin');
 }
@@ -2748,13 +2752,16 @@ function openEditFin(tipo, id) {
   document.getElementById('fin-data-input').value = item.data || item.previsao || '';
   document.getElementById('fin-recorrente').checked = !!item.recorrente;
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
-  finSetCategoria(item.categoria);
+  finSetCategoria(item.categoria); finSetSelect('fin-canal',item.canal); finSetSelect('fin-modelo',item.modelo); finVendaCampos(tipo);
   openModal('modal-add-fin');
 }
 
 // Categorias antigas (ex.: Alunas, Mentoria) continuam aparecendo ao editar, pra não se perderem
-function finSetCategoria(valor){
-  const sel=document.getElementById('fin-categoria'); if(!sel) return;
+function finSetCategoria(valor){ finSetSelect('fin-categoria', valor); }
+// Canal e modelo da venda só fazem sentido em receitas (não em contas a pagar)
+function finVendaCampos(tipo){ const b=document.getElementById('fin-venda-campos'); if(b) b.style.display = tipo==='apagar' ? 'none' : ''; }
+function finSetSelect(id, valor){
+  const sel=document.getElementById(id); if(!sel) return;
   sel.querySelectorAll('option[data-antiga]').forEach(o=>o.remove());
   valor = valor || '';
   if (valor && ![...sel.options].some(o=>o.value===valor)) {
@@ -2778,6 +2785,7 @@ function saveFinItem() {
   const categoria = document.getElementById('fin-categoria')?.value || '';
   const _antigo = editId ? ['recebido','pendente','apagar'].map(t=>(mes[t]||[]).find(i=>i.id==editId)).find(Boolean) : null;
   const item = { id: editId || (Date.now()+''), fonte, valor, recorrente, categoria }; if (_antigo && _antigo.recId) item.recId = _antigo.recId;
+  if (tipo!=='apagar') { const canal=document.getElementById('fin-canal')?.value||'', modelo=document.getElementById('fin-modelo')?.value||''; if(canal) item.canal=canal; if(modelo) item.modelo=modelo; }
   if (tipo==='recebido') item.data = dataVal; else item.previsao = dataVal;
   const getList = (m, t) => t==='recebido' ? (m.recebido||(m.recebido=[])) : t==='pendente' ? (m.pendente||(m.pendente=[])) : (m.apagar||(m.apagar=[]));
   const list = getList(mes, tipo);
@@ -4825,7 +4833,7 @@ function renderFinanceiro() {
   function renderList(items, tipo, cId, tId) {
     const el = document.getElementById(cId);
     const ckBtn=(item,t)=>t==='pendente'?'<button class="fin-check-btn" onclick="marcarRecebido(\''+item.id+'\')" title="Marcar como recebido">✅</button>':t==='apagar'?'<button class="fin-check-btn" onclick="marcarPago(\''+item.id+'\')" title="Marcar como pago">✅</button>':'';
-    el.innerHTML = (items||[]).length ? (items||[]).sort((a,b)=>(a.data||a.previsao||'')>(b.data||b.previsao||'')?1:-1).map(item => '<div class="fin-row"><span class="fin-fonte">'+item.fonte+(item.recorrente?'<span style="font-size:9px;color:var(--blue);margin-left:4px;background:#e8f0fe;padding:1px 3px;border-radius:3px">↻</span>':'')+(item.categoria?'<span style="font-size:9px;color:var(--pink-dark);margin-left:4px;background:#fde8f0;padding:1px 5px;border-radius:8px">'+item.categoria+'</span>':'')+'</span><span class="fin-valor">'+fmtBRL(item.valor)+'</span><span class="fin-data">'+(item.data||item.previsao||'')+'</span><div class="fin-actions">'+ckBtn(item,tipo)+'<button class="fin-edit-btn" onclick="openEditFin(\''+tipo+'\',\''+item.id+'\')">e</button><button class="fin-del-btn" onclick="delFinItem(\''+tipo+'\',\''+item.id+'\')">x</button></div></div>').join('') : '<p style="font-size:12px;color:var(--gray);padding:8px 0">Nenhum lancamento.</p>';
+    el.innerHTML = (items||[]).length ? (items||[]).sort((a,b)=>(a.data||a.previsao||'')>(b.data||b.previsao||'')?1:-1).map(item => '<div class="fin-row"><span class="fin-fonte">'+item.fonte+(item.recorrente?'<span style="font-size:9px;color:var(--blue);margin-left:4px;background:#e8f0fe;padding:1px 3px;border-radius:3px">↻</span>':'')+(item.categoria?'<span style="font-size:9px;color:var(--pink-dark);margin-left:4px;background:#fde8f0;padding:1px 5px;border-radius:8px">'+item.categoria+'</span>':'')+((item.canal||item.modelo)?'<span style="font-size:9px;color:var(--brown);margin-left:4px;background:#f3ebe4;padding:1px 5px;border-radius:8px">'+[item.canal,item.modelo].filter(Boolean).join(' · ')+'</span>':'')+'</span><span class="fin-valor">'+fmtBRL(item.valor)+'</span><span class="fin-data">'+(item.data||item.previsao||'')+'</span><div class="fin-actions">'+ckBtn(item,tipo)+'<button class="fin-edit-btn" onclick="openEditFin(\''+tipo+'\',\''+item.id+'\')">e</button><button class="fin-del-btn" onclick="delFinItem(\''+tipo+'\',\''+item.id+'\')">x</button></div></div>').join('') : '<p style="font-size:12px;color:var(--gray);padding:8px 0">Nenhum lancamento.</p>';
     document.getElementById(tId).innerHTML = 'Total: <strong>'+fmtBRL((items||[]).reduce((a,i)=>a+Number(i.valor),0))+'</strong>';
   }
   renderList(mes.recebido, 'recebido', 'fin-recebido-list', 'fin-recebido-total-row');
@@ -4867,7 +4875,7 @@ function openAddFin(tipo) {
   document.getElementById('fin-data-label').textContent = labels[tipo]||'Data';
   document.getElementById('fin-fonte').value=''; document.getElementById('fin-valor-input').value='';
   document.getElementById('fin-data-input').value=today(); document.getElementById('fin-recorrente').checked=false;
-  finSetCategoria('');
+  finSetCategoria(''); finSetSelect('fin-canal',''); finSetSelect('fin-modelo',''); finVendaCampos(tipo);
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
   openModal('modal-add-fin');
 }
@@ -4887,13 +4895,16 @@ function openEditFin(tipo, id) {
   document.getElementById('fin-data-input').value = item.data || item.previsao || '';
   document.getElementById('fin-recorrente').checked = !!item.recorrente;
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
-  finSetCategoria(item.categoria);
+  finSetCategoria(item.categoria); finSetSelect('fin-canal',item.canal); finSetSelect('fin-modelo',item.modelo); finVendaCampos(tipo);
   openModal('modal-add-fin');
 }
 
 // Categorias antigas (ex.: Alunas, Mentoria) continuam aparecendo ao editar, pra não se perderem
-function finSetCategoria(valor){
-  const sel=document.getElementById('fin-categoria'); if(!sel) return;
+function finSetCategoria(valor){ finSetSelect('fin-categoria', valor); }
+// Canal e modelo da venda só fazem sentido em receitas (não em contas a pagar)
+function finVendaCampos(tipo){ const b=document.getElementById('fin-venda-campos'); if(b) b.style.display = tipo==='apagar' ? 'none' : ''; }
+function finSetSelect(id, valor){
+  const sel=document.getElementById(id); if(!sel) return;
   sel.querySelectorAll('option[data-antiga]').forEach(o=>o.remove());
   valor = valor || '';
   if (valor && ![...sel.options].some(o=>o.value===valor)) {
@@ -4917,6 +4928,7 @@ function saveFinItem() {
   const categoria = document.getElementById('fin-categoria')?.value || '';
   const _antigo = editId ? ['recebido','pendente','apagar'].map(t=>(mes[t]||[]).find(i=>i.id==editId)).find(Boolean) : null;
   const item = { id: editId || (Date.now()+''), fonte, valor, recorrente, categoria }; if (_antigo && _antigo.recId) item.recId = _antigo.recId;
+  if (tipo!=='apagar') { const canal=document.getElementById('fin-canal')?.value||'', modelo=document.getElementById('fin-modelo')?.value||''; if(canal) item.canal=canal; if(modelo) item.modelo=modelo; }
   if (tipo==='recebido') item.data = dataVal; else item.previsao = dataVal;
   const getList = (m, t) => t==='recebido' ? (m.recebido||(m.recebido=[])) : t==='pendente' ? (m.pendente||(m.pendente=[])) : (m.apagar||(m.apagar=[]));
   const list = getList(mes, tipo);
