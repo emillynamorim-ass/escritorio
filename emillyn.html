@@ -727,7 +727,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
             <button class="btn btn-ghost btn-sm" style="padding:0 5px;font-size:14px" onclick="_postsFilterMes=_nextMes(_postsFilterMes);renderPosts()" title="Próximo mês">›</button>
             <button class="btn btn-ghost btn-sm" style="padding:0 5px;font-size:10px;color:var(--gray)" onclick="_postsFilterMes='todos';renderPosts()" title="Ver todos">Todos</button>
           </div>
-          <button id="btn-view-lista" class="btn btn-primary btn-sm" onclick="togglePostsView('list')">📋 Lista</button>
+          <button id="btn-view-analise" class="btn btn-primary btn-sm" onclick="togglePostsView('analise')">📊 Análise</button>
+          <button id="btn-view-lista" class="btn btn-ghost btn-sm" onclick="togglePostsView('list')">📋 Lista</button>
           <button id="btn-view-cal" class="btn btn-ghost btn-sm" onclick="togglePostsView('calendar')">📅 Calendário</button>
         </div>
       </div>
@@ -4527,6 +4528,7 @@ function renderPosts() {
   const igSaves = document.getElementById('ig-total-saves'); if(igSaves) igSaves.textContent = pub.reduce((a,p)=>a+(p.insights&&p.insights.salvamentos||0),0)||'--';
 
   if(_postsViewMode==='calendar'){ renderPostsCalendario(); return; }
+  if(_postsViewMode==='analise'){ renderPostsAnalise(posts); return; }
 
   const container = document.getElementById('posts-list'); if (!container) return;
   if (!posts.length) { container.innerHTML='<p style="color:var(--gray);font-size:13px;padding:24px;text-align:center">Nenhum post registrado. Clique em "+ Registrar post".</p>'; return; }
@@ -4592,7 +4594,8 @@ function savePost() {
     programado: status==='agendado' ? document.getElementById('post-programado').checked : (status==='publicado'),
     insights: { alcance:parseInt(document.getElementById('post-alcance').value)||0, curtidas:parseInt(document.getElementById('post-curtidas').value)||0,
       salvamentos:parseInt(document.getElementById('post-salvamentos').value)||0, comentarios:parseInt(document.getElementById('post-comentarios').value)||0,
-      compartilhamentos:parseInt(document.getElementById('post-compartilhamentos').value)||0, cliques:parseInt(document.getElementById('post-cliques').value)||0 },
+      compartilhamentos:parseInt(document.getElementById('post-compartilhamentos').value)||0, cliques:parseInt(document.getElementById('post-cliques').value)||0,
+      visualizacoes:(editId && (posts.find(p=>p.id===editId)||{}).insights?.visualizacoes)||0 },
     obs: document.getElementById('post-obs').value };
   if (editId) { const idx=posts.findIndex(p=>p.id===editId); if (idx>=0) posts[idx]=postData; else posts.unshift(postData); } else posts.unshift(postData);
   setPosts(posts); closeModal('modal-add-post'); renderPosts(); renderAlerta3Dias(); showToast('Post salvo!','success');
@@ -5097,19 +5100,76 @@ function togglePostLink() {
   document.getElementById('post-programado-group').style.display = status==='agendado' ? '' : 'none';
 }
 
-var _postsViewMode = 'list';
+var _postsViewMode = 'analise';
 var _postsCalMes = new Date();
 var _postsFilterMes = new Date().toISOString().slice(0,7); // ex: "2026-11"
 
 function togglePostsView(mode) {
   _postsViewMode = mode;
-  const btnL = document.getElementById('btn-view-lista');
-  const btnC = document.getElementById('btn-view-cal');
-  if(btnL && btnC){
-    btnL.className = mode==='list' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
-    btnC.className = mode==='calendar' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
-  }
+  [['btn-view-analise','analise'],['btn-view-lista','list'],['btn-view-cal','calendar']].forEach(([id,m])=>{
+    const b=document.getElementById(id); if(b) b.className = mode===m ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
+  });
   renderPosts();
+}
+
+// ===== Visão "Análise": tabela pra análise diária, edita título e números direto na linha =====
+const PA_COLS = [['alcance','Alcance'],['visualizacoes','Visualiz.'],['curtidas','Curtidas'],['comentarios','Coment.'],['salvamentos','Salvam.'],['compartilhamentos','Compart.']];
+var _paOrdem = {col:'data', dir:1};
+function paEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function paEngaj(p){ const i=p.insights||{}; const a=Number(i.alcance)||0; if(!a) return null; return ((Number(i.curtidas)||0)+(Number(i.comentarios)||0)+(Number(i.salvamentos)||0)+(Number(i.compartilhamentos)||0))/a*100; }
+function paSemTitulo(p){ return !p.titulo || /^(Post|Reel|Carrossel|Story) do Instagram/.test(p.titulo); }
+function paOrdenar(col){ _paOrdem = {col, dir: _paOrdem.col===col ? -_paOrdem.dir : (col==='data'?1:-1)}; renderPosts(); }
+function renderPostsAnalise(posts){
+  const el=document.getElementById('posts-list'); if(!el) return;
+  if(!posts.length){ el.innerHTML='<p style="color:var(--gray);font-size:13px;padding:24px;text-align:center">Nenhum post neste mês.</p>'; return; }
+  const val=(p,c)=> c==='data' ? (p.data||'') : c==='engaj' ? (paEngaj(p)??-1) : (Number(p.insights&&p.insights[c])||0);
+  const lista=[...posts].sort((a,b)=>{ const x=val(a,_paOrdem.col), y=val(b,_paOrdem.col); return (x>y?1:x<y?-1:0)*_paOrdem.dir; });
+  const pub=posts.filter(p=>p.status==='publicado');
+  const melhor={}; PA_COLS.forEach(([k])=>{ melhor[k]=Math.max(0,...pub.map(p=>Number(p.insights&&p.insights[k])||0)); });
+  melhor.engaj=Math.max(0,...pub.map(p=>paEngaj(p)||0));
+  const seta=c=>_paOrdem.col===c?(_paOrdem.dir>0?' ▲':' ▼'):'';
+  const th=(c,t,al)=>'<th onclick="paOrdenar(\''+c+'\')" style="cursor:pointer;padding:8px 6px;text-align:'+(al||'right')+';font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--gray);font-weight:700;white-space:nowrap;border-bottom:1.5px solid #f0e8e4">'+t+seta(c)+'</th>';
+  const semNome=pub.filter(paSemTitulo).length, semNum=pub.filter(p=>!(p.insights&&p.insights.alcance)).length;
+  const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'], SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+  const linhas=lista.map(p=>{
+    const d=p.data?new Date(p.data+'T12:00:00'):null; const publicado=p.status==='publicado';
+    const tipoCor=p.tipo==='Reel'?'#f7e0d8':p.tipo==='Carrossel'?'#e5d4f0':'#ede5df';
+    const e=paEngaj(p);
+    const cel=k=>{ const v=Number(p.insights&&p.insights[k])||0; const top=publicado&&v>0&&v===melhor[k]&&pub.length>1;
+      return '<td style="padding:4px 3px;text-align:right"><input type="number" min="0" inputmode="numeric" value="'+(v||'')+'" placeholder="—" '+(publicado?'':'disabled')+' onchange="paSalvar(\''+p.id+'\',\''+k+'\',this)" style="width:72px;text-align:right;border:1px solid '+(top?'#9fd3b4':'#efe4de')+';background:'+(top?'#e6f4ec':'#fff')+';font-weight:'+(top?'700':'500')+';border-radius:6px;padding:5px 6px;font-size:12px;color:var(--brown)"></td>'; };
+    return '<tr data-id="'+p.id+'" style="border-bottom:1px solid #f5ede8'+(publicado?'':';opacity:.6')+'">'
+      +'<td style="padding:6px;white-space:nowrap;font-size:12px;color:var(--brown)"><b>'+(d?d.getDate()+' '+MES[d.getMonth()]:'--')+'</b><div style="font-size:10px;color:var(--gray)">'+(d?SEM[d.getDay()]:'')+(publicado?'':' · '+paEsc(p.status||''))+'</div></td>'
+      +'<td style="padding:6px;min-width:240px"><div style="display:flex;gap:6px;align-items:center"><span style="background:'+tipoCor+';color:#574135;border-radius:20px;padding:1px 8px;font-size:10px;font-weight:600;white-space:nowrap">'+paEsc(p.tipo||'Post')+'</span>'
+        +'<input type="text" value="'+(paSemTitulo(p)?'':paEsc(p.titulo))+'" placeholder="'+(paSemTitulo(p)?'✍️ dê um nome pra esse post':'')+'" onchange="paSalvar(\''+p.id+'\',\'titulo\',this)" style="flex:1;min-width:0;border:1px solid '+(paSemTitulo(p)?'#f3c4d6':'transparent')+';background:'+(paSemTitulo(p)?'#fdf2f6':'transparent')+';border-radius:6px;padding:5px 7px;font-size:13px;color:var(--brown);font-weight:600">'
+        +(p.link?'<a href="'+paEsc(p.link)+'" target="_blank" rel="noopener" title="Abrir no Instagram" style="font-size:11px;color:var(--blue);white-space:nowrap">abrir ↗</a>':'')+'</div></td>'
+      +PA_COLS.map(([k])=>cel(k)).join('')
+      +'<td class="pa-engaj" style="padding:6px;text-align:right;font-size:12px;white-space:nowrap;font-weight:'+(e!=null&&e===melhor.engaj&&pub.length>1?'700;color:#2a7a4f':'600;color:var(--brown)')+'">'+(e==null?'<span style="color:#cbbfb7">—</span>':e.toFixed(1).replace('.',',')+'%')+'</td>'
+      +'<td style="padding:4px;white-space:nowrap"><button class="btn btn-ghost btn-sm" onclick="editPost('+p.id+')" title="Editar tudo">✏️</button></td></tr>';
+  }).join('');
+  // linha de médias (só posts publicados com o número preenchido)
+  const media=k=>{ const vs=pub.map(p=>Number(p.insights&&p.insights[k])||0).filter(v=>v>0); return vs.length?Math.round(vs.reduce((a,b)=>a+b,0)/vs.length).toLocaleString('pt-BR'):'—'; };
+  const es=pub.map(paEngaj).filter(v=>v!=null); const mediaE=es.length?(es.reduce((a,b)=>a+b,0)/es.length).toFixed(1).replace('.',',')+'%':'—';
+  const rodape='<tr style="background:#faf5f1"><td style="padding:8px 6px;font-size:11px;font-weight:700;color:var(--brown)" colspan="2">Média dos publicados</td>'+PA_COLS.map(([k])=>'<td style="padding:8px 9px;text-align:right;font-size:12px;font-weight:700;color:var(--brown)">'+media(k)+'</td>').join('')+'<td style="padding:8px 6px;text-align:right;font-size:12px;font-weight:700;color:var(--brown)">'+mediaE+'</td><td></td></tr>';
+  el.innerHTML=(semNome||semNum?'<p style="font-size:12px;color:#8a6020;background:#fff8e8;border-radius:8px;padding:8px 12px;margin-bottom:10px">'
+      +[semNome?semNome+' post(s) sem nome':'', semNum?semNum+' sem números':''].filter(Boolean).join(' · ')+'. Digite direto na tabela, salva sozinho.</p>':'')
+    +'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr>'+th('data','Data','left')+'<th style="padding:8px 6px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--gray);font-weight:700;border-bottom:1.5px solid #f0e8e4">Post</th>'
+    +PA_COLS.map(([k,t])=>th(k,t)).join('')+th('engaj','Engaj.')+'<th style="border-bottom:1.5px solid #f0e8e4"></th></tr></thead><tbody>'+linhas+'</tbody><tfoot>'+rodape+'</tfoot></table></div>'
+    +'<p style="font-size:11px;color:var(--gray);margin-top:8px">Engaj. = (curtidas + comentários + salvamentos + compartilhamentos) ÷ alcance. Verde = melhor do mês em cada coluna. Clique no nome da coluna pra ordenar.</p>';
+}
+// Salva um campo sem redesenhar a tabela (assim o Tab pro próximo campo continua funcionando)
+function paSalvar(id, campo, input){
+  const posts=getPosts(); const p=posts.find(x=>String(x.id)===String(id)); if(!p) return;
+  if(campo==='titulo'){ const t=input.value.trim(); if(!t) return; p.titulo=t; input.style.background='transparent'; input.style.borderColor='transparent'; input.placeholder=''; }
+  else { if(!p.insights) p.insights={}; p.insights[campo]=Math.max(0,parseInt(input.value,10)||0); }
+  setPosts(posts);
+  const tr=input.closest('tr'); const td=tr&&tr.querySelector('.pa-engaj'); const e=paEngaj(p);
+  if(td) td.innerHTML = e==null?'<span style="color:#cbbfb7">—</span>':e.toFixed(1).replace('.',',')+'%';
+  // atualiza os cartões do topo
+  const mesPosts=getPosts().filter(x=>x.status==='publicado'&&(_postsFilterMes==='todos'||(x.data||'').slice(0,7)===_postsFilterMes));
+  const rs=mesPosts.map(x=>x.insights&&x.insights.alcance||0).filter(v=>v>0);
+  const a=document.getElementById('ig-avg-reach'); if(a) a.textContent=rs.length?Math.round(rs.reduce((x,y)=>x+y,0)/rs.length).toLocaleString('pt-BR'):'--';
+  const s=document.getElementById('ig-total-saves'); if(s) s.textContent=mesPosts.reduce((x,y)=>x+(y.insights&&y.insights.salvamentos||0),0)||'--';
+  input.style.outline='2px solid #9fd3b4'; setTimeout(()=>{ input.style.outline=''; },600);
 }
 
 function moverPost(id, dir) {
