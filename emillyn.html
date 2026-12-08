@@ -1845,7 +1845,7 @@ Carrossel · 12/11/2026
     <div class="form-grid">
       <div class="form-grid form-grid-2" style="align-items:end">
         <div class="form-group"><label>Fonte *</label><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"></div>
-        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><option>Social media</option><option>Design</option><option>Publi</option><option>Alunas</option><option>Mentoria</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Renda Extra</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><option>Outro</option></select></div>
       </div>
       <div class="form-grid form-grid-2">
         <div class="form-group"><label>Valor (R$) *</label><input type="number" id="fin-valor-input" placeholder="0.00" step="0.01"></div>
@@ -2728,7 +2728,7 @@ function openAddFin(tipo) {
   document.getElementById('fin-data-label').textContent = labels[tipo]||'Data';
   document.getElementById('fin-fonte').value=''; document.getElementById('fin-valor-input').value='';
   document.getElementById('fin-data-input').value=today(); document.getElementById('fin-recorrente').checked=false;
-  const catEl=document.getElementById('fin-categoria'); if(catEl) catEl.selectedIndex=0;
+  finSetCategoria('');
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
   openModal('modal-add-fin');
 }
@@ -2748,8 +2748,20 @@ function openEditFin(tipo, id) {
   document.getElementById('fin-data-input').value = item.data || item.previsao || '';
   document.getElementById('fin-recorrente').checked = !!item.recorrente;
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
-  const catEl2=document.getElementById('fin-categoria'); if(catEl2) catEl2.value = item.categoria||'';
+  finSetCategoria(item.categoria);
   openModal('modal-add-fin');
+}
+
+// Categorias antigas (ex.: Alunas, Mentoria) continuam aparecendo ao editar, pra não se perderem
+function finSetCategoria(valor){
+  const sel=document.getElementById('fin-categoria'); if(!sel) return;
+  sel.querySelectorAll('option[data-antiga]').forEach(o=>o.remove());
+  valor = valor || '';
+  if (valor && ![...sel.options].some(o=>o.value===valor)) {
+    const o=document.createElement('option'); o.value=valor; o.textContent=valor+' (antiga)'; o.dataset.antiga='1';
+    sel.appendChild(o);
+  }
+  sel.value = valor;
 }
 
 function saveFinItem() {
@@ -4855,7 +4867,7 @@ function openAddFin(tipo) {
   document.getElementById('fin-data-label').textContent = labels[tipo]||'Data';
   document.getElementById('fin-fonte').value=''; document.getElementById('fin-valor-input').value='';
   document.getElementById('fin-data-input').value=today(); document.getElementById('fin-recorrente').checked=false;
-  const catEl=document.getElementById('fin-categoria'); if(catEl) catEl.selectedIndex=0;
+  finSetCategoria('');
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
   openModal('modal-add-fin');
 }
@@ -4875,8 +4887,20 @@ function openEditFin(tipo, id) {
   document.getElementById('fin-data-input').value = item.data || item.previsao || '';
   document.getElementById('fin-recorrente').checked = !!item.recorrente;
   const fp=document.getElementById('fin-propagar'); if(fp) fp.checked=false;
-  const catEl2=document.getElementById('fin-categoria'); if(catEl2) catEl2.value = item.categoria||'';
+  finSetCategoria(item.categoria);
   openModal('modal-add-fin');
+}
+
+// Categorias antigas (ex.: Alunas, Mentoria) continuam aparecendo ao editar, pra não se perderem
+function finSetCategoria(valor){
+  const sel=document.getElementById('fin-categoria'); if(!sel) return;
+  sel.querySelectorAll('option[data-antiga]').forEach(o=>o.remove());
+  valor = valor || '';
+  if (valor && ![...sel.options].some(o=>o.value===valor)) {
+    const o=document.createElement('option'); o.value=valor; o.textContent=valor+' (antiga)'; o.dataset.antiga='1';
+    sel.appendChild(o);
+  }
+  sel.value = valor;
 }
 
 function saveFinItem() {
