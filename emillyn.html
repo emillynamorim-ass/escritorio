@@ -452,6 +452,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div class="nav-label">Principal</div>
     <div class="nav-item active" onclick="showPage('overview',this)">🏠 Visão Geral</div>
     <div class="nav-item" onclick="showPage('crm',this)">👥 CRM/Leads</div>
+    <div class="nav-item" onclick="showPage('pesquisa',this)">📋 Pesquisa de Público</div>
     <div class="nav-item" onclick="showPage('financeiro',this)">💰 Financeiro</div>
     <div class="nav-item" onclick="showPage('agenda',this)">📆 Agenda</div>
     <div class="nav-item" onclick="showPage('clientes',this)">🏢 Clientes</div>
@@ -552,6 +553,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <button class="tab-btn active" onclick="switchTab('crm','lista',this)">Lista</button>
     <button class="tab-btn" onclick="switchTab('crm','kanban',this)">Kanban</button>
     <button class="tab-btn" onclick="switchTab('crm','propostas',this);renderPropostas()">📄 Propostas</button>
+    <button class="btn btn-ghost btn-sm" id="crm-btn-robo" style="margin-left:auto" onclick="crmAlternarRobo(this)">🤖 Só os do robô</button>
   </div>
   <div id="crm-propostas" class="tab-content"><div id="propostas-lista"></div></div>
   <div id="crm-lista" class="tab-content active">
@@ -1432,13 +1434,97 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
     <div id="robo-chave-erro" style="font-size:12px;color:#a03020;margin-top:8px"></div>
   </div>
-  <div id="robo-conteudo"></div>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('robo','painel',this)">📊 Painel</button>
+    <button class="tab-btn" onclick="switchTab('robo','leads',this)">👥 Leads <span id="robo-leads-novos" class="badge badge-pink" style="display:none;margin-left:4px"></span></button>
+  </div>
+  <div id="robo-painel" class="tab-content active"><div id="robo-conteudo"></div></div>
+  <div id="robo-leads" class="tab-content">
+    <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm robo-filtro" data-f="todos" onclick="roboFiltrarLeads('todos')">Todos</button>
+      <button class="btn btn-ghost btn-sm robo-filtro" data-f="novos" onclick="roboFiltrarLeads('novos')">✨ Novos (48 h)</button>
+      <button class="btn btn-ghost btn-sm robo-filtro" data-f="quentes" onclick="roboFiltrarLeads('quentes')">🔥 Quentes</button>
+      <button class="btn btn-ghost btn-sm robo-filtro" data-f="publi" onclick="roboFiltrarLeads('publi')">🎀 Marcas (publi)</button>
+    </div>
+    <div id="robo-leads-lista"></div>
+  </div>
+</div>
+
+<!-- PESQUISA DE PÚBLICO (respostas do Google Forms) -->
+<div id="page-pesquisa" class="page">
+  <div class="page-header">
+    <div class="page-header-left"><h2>📋 Pesquisa de Público</h2><p>Quem é teu público, onde trava e o que deseja. Uma rodada por mês nos stories.</p></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="pq-rodada" onchange="renderPesquisa()" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:6px 10px;font-size:12px;font-family:inherit"></select>
+      <button class="btn btn-ghost btn-sm" onclick="pqAbrirForms()">🔗 Abrir forms</button>
+      <button class="btn btn-primary btn-sm" onclick="pqMostrarImport(true)">📥 Importar respostas</button>
+    </div>
+  </div>
+  <div id="pq-import" class="section" style="display:none">
+    <div class="section-title">📥 Importar respostas do forms</div>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:10px">No Google Forms: <b>Respostas → ⋮ → Fazer download das respostas (.csv)</b>. Escolha o arquivo baixado (pode ser o .zip) ou cole aqui o conteúdo da planilha. Quem já foi importada não duplica, e cada pessoa nova entra no CRM como lead frio.</p>
+    <input type="file" id="pq-arquivo" accept=".csv,.zip,text/csv,application/zip" onchange="pqLerArquivo(this)" style="font-size:12px;margin-bottom:8px">
+    <textarea id="pq-texto" rows="4" placeholder="…ou cole aqui as respostas (copiadas da planilha ou do CSV)" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit"></textarea>
+    <div style="display:flex;gap:8px;justify-content:space-between;margin-top:8px;flex-wrap:wrap;align-items:center">
+      <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--gray)">Link do forms <input id="pq-url" type="url" placeholder="https://docs.google.com/forms/…" style="min-width:240px;border:1.5px solid #e8ddd8;border-radius:8px;padding:5px 8px;font-size:12px;font-family:inherit" onchange="pqSalvarUrl(this.value)"></label>
+      <div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="pqMostrarImport(false)">Fechar</button><button class="btn btn-primary btn-sm" onclick="pqImportarTexto()">Importar</button></div>
+    </div>
+    <div id="pq-import-msg" style="font-size:12px;margin-top:8px"></div>
+  </div>
+  <div id="pq-conteudo"></div>
 </div>
 
 <!-- RESTAURADO (versão de 27/11): páginas Processos e Estratégia + janelas de cadastro -->
 <!-- PROCESSOS -->
 <div id="page-processos" class="page">
   <div class="page-header"><div class="page-header-left"><h2>📋 Processos</h2><p>Roteiros de DM prontos para copiar</p></div></div>
+
+  <!-- PROSPECÇÃO: tu puxa a conversa, o robô assume quando a pessoa responde a palavra -->
+  <div class="section"><div class="section-title"><span>🎯 Prospecção no direct: tu começa, o robô termina</span></div>
+    <div class="prose" style="font-size:12px;line-height:1.6">
+      <p><b>Como funciona:</b> tu manda a 1ª mensagem à mão. O robô fica quieto enquanto vocês conversam. Quando chegar a hora, tu pede pra pessoa responder <b>só a palavra</b> (ex.: GRUPO). O robô manda o material, marca o lembrete e a pessoa entra sozinha no teu CRM.</p>
+      <p><b>Importante:</b> a palavra tem que ir <b>sozinha</b> na mensagem. Numa conversa que tu começou, uma frase tipo "bora tomar um café" não aciona o robô, de propósito.</p>
+      <p><b>Pra não ser bloqueada pelo Instagram:</b></p>
+      <ul>
+        <li>No máximo <b>15 a 20 conversas novas por dia</b>, espalhadas (não todas de uma vez).</li>
+        <li>Nunca a mesma mensagem igualzinha: troca o nome e cita <b>1 detalhe real</b> do perfil dela.</li>
+        <li><b>Sem link na 1ª mensagem.</b> O link quem manda é o robô, depois que ela pedir.</li>
+        <li>Antes de chamar: segue, curte 2 posts e responde 1 story dela. Assim tu não chega como estranha.</li>
+        <li>Não respondeu? Uma lembrança depois de 3 dias e pronto. Mais do que isso vira spam.</li>
+      </ul>
+      <p><b>Quem chamar (em ordem de prioridade):</b></p>
+      <ol>
+        <li>Quem começou a te seguir essa semana.</li>
+        <li>Quem curtiu, salvou ou respondeu teus posts e stories, mas nunca falou contigo.</li>
+        <li>Mulheres que comentam em perfis do teu nicho falando de vender pelo Instagram, organizar o negócio ou fechar com marcas.</li>
+      </ol>
+    </div>
+
+    <div class="section-title" style="margin-top:14px"><span>1️⃣ Primeira mensagem (escolhe pelo tipo de pessoa)</span></div>
+    <div class="msg-box"><div class="msg-label">Seguidora nova</div><span class="msg-txt">Oii [nome]! Vi que tu chegou por aqui agora 🤍 Fiquei curiosa: o que te fez me seguir? Tu já vende algum serviço ou produto pelo Instagram?</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Curtiu ou respondeu algo teu</div><span class="msg-txt">Oii [nome]! Vi que tu curtiu o meu post sobre [tema] 🥹 Ele fez sentido pra fase que tu tá vivendo agora?</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Perfil do nicho (ainda não te conhece)</div><span class="msg-txt">Oii [nome]! Cheguei no teu perfil por [onde achou] e amei [detalhe real do perfil dela] ✨ Me conta: tu já vende pelo Instagram ou ainda tá organizando essa parte?</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+
+    <div class="section-title" style="margin-top:14px"><span>2️⃣ Depois que ela responder: escuta, valida, e passa a palavra</span></div>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:8px">Responde primeiro o que ela contou (1 frase tua, de verdade). Depois escolhe a mensagem pela fase dela:</p>
+    <div class="msg-box"><div class="msg-label">Ainda tá conhecendo / sem fase clara → GRUPO (gratuito)</div><span class="msg-txt">Eu conheço esse sentimento, vivi isso também 🤍 Eu tenho um grupo gratuito onde compartilho ideias e conteúdo toda semana, acho que vai te ajudar muito agora. Me responde só a palavra GRUPO aqui que eu te mando o link certinho.</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Perfil não vende / não cresce → BUSSOLA (GPS)</div><span class="msg-txt">Ah, isso é muito mais comum do que parece, e quase nunca é falta de postar. Eu faço uma análise completa do perfil que mostra exatamente onde tá travando. Me responde só BUSSOLA que eu te mando como funciona 👇</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Quer fechar com marcas → MONETIZA (Consultoria)</div><span class="msg-txt">Amo! Eu paguei quase todo o meu casamento com publi (juro amiga, eu sei como é começar do zero nisso). Me responde só MONETIZA que eu te conto como eu ajudo nessa parte 🎀</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Quer uma renda a mais com o que já tem → DINDIN (Renda Extra)</div><span class="msg-txt">Então tu vai gostar disso: dá pra criar uma nova fonte de renda com o que tu já tem, sem inventar produto novo. Me responde só DINDIN que eu te mando o passo a passo 🔥</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Negócio de ponta cabeça → CAFE (Meu Negócio em Um Lugar)</div><span class="msg-txt">Ah, a rotina estilo bombril, né? Eu organizei tudo do meu negócio numa página só e foi o que me salvou. Me responde só CAFE que eu te mostro ☕</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Quer acompanhamento de perto → ESTRUTURA (Mentoria)</div><span class="msg-txt">Pelo que tu me contou, tu precisa de alguém do teu lado no processo, não de mais um curso. Me responde só ESTRUTURA que eu te conto da minha mentoria ✨</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+
+    <div class="section-title" style="margin-top:14px"><span>3️⃣ Se ela não responder (1 vez só, 3 dias depois)</span></div>
+    <div class="msg-box"><div class="msg-label">Lembrança</div><span class="msg-txt">Oii [nome], passando rapidinho pra não te deixar sem resposta 🤍 Se não for o momento, tudo bem! Fico feliz de ter tu por aqui.</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+
+    <div class="section-title" style="margin-top:14px"><span>4️⃣ Depois</span></div>
+    <div class="prose" style="font-size:12px;line-height:1.6"><ul>
+      <li>Quem respondeu a palavra aparece sozinha no <b>CRM</b> e na aba <b>🤖 Robô do Instagram</b>, com o @ e o interesse.</li>
+      <li>Leads 🔥 quentes (BUSSOLA, MONETIZA, ESTRUTURA): tu entra na conversa à mão no mesmo dia.</li>
+      <li>Quem conversou contigo mas não mandou palavra: adiciona no CRM à mão (botão ➕ Novo Lead).</li>
+    </ul></div>
+  </div>
+
   <div class="section"><div class="section-title"><span>🤖 ManyChat — GPS ("Comenta GPS")</span></div>
     <div class="msg-box"><div class="msg-label">Mensagem 1</div>Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜<br><em style="color:var(--gray)">[Botão: Adorei!]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜')">📋 Copiar</button></div>
     <div class="msg-box"><div class="msg-label">Mensagem 2</div>Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄<br><em style="color:var(--gray)">[Botão: Eu queroo → link WPP]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄')">📋 Copiar</button></div>
@@ -1555,10 +1641,10 @@ Carrossel · 12/11/2026
         <div class="form-group"><label>Telefone (WPP)</label><input type="text" id="lead-telefone" placeholder="47999999999"></div>
       </div>
       <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Canal de contato</label><select id="lead-canal"><option>Instagram</option><option>WhatsApp</option><option>Formulário</option><option>Grupo gratuito</option><option>Indicação</option><option>ManyChat</option></select></div>
-        <div class="form-group"><label>Categoria</label><select id="lead-origem"><option value="">-- selecione --</option><option>Instagram</option><option>YouTube</option><option>Anúncio</option><option>Indicação</option><option>Conteúdo orgânico</option><option>Grupo gratuito</option><option>ManyChat</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Canal de contato</label><select id="lead-canal"><option>Instagram</option><option>WhatsApp</option><option>Formulário</option><option>Grupo gratuito</option><option>Indicação</option><option>ManyChat</option><option>Robô do Instagram</option></select></div>
+        <div class="form-group"><label>Categoria</label><select id="lead-origem"><option value="">-- selecione --</option><option>Instagram</option><option>YouTube</option><option>Anúncio</option><option>Indicação</option><option>Conteúdo orgânico</option><option>Grupo gratuito</option><option>ManyChat</option><option>Robô do Instagram</option><option>Pesquisa (forms)</option><option>Outro</option></select></div>
         <div class="form-group"><label>Detalhe (qual conteúdo, quem indicou...)</label><input type="text" id="lead-conteudo" placeholder="Ex: Reel carrossel, vídeo YT, indicação da Paula..."></div>
-        <div class="form-group"><label>Interesse</label><select id="lead-interesse"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Jornada Criativa</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Interesse</label><select id="lead-interesse"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Jornada Criativa</option><option>Meu Negócio em Um Lugar</option><option>Renda Extra</option><option>Grupo gratuito</option><option>Publi (marca)</option><option>Outro</option></select></div>
       </div>
       <div class="form-grid form-grid-2">
         <div class="form-group"><label>Estágio</label><select id="lead-estagio"><option>Lead frio</option><option>Conversa iniciada</option><option>Proposta enviada</option><option>Fechado</option><option>Perdido</option></select></div>
@@ -2017,6 +2103,12 @@ Carrossel · 12/11/2026
 // CRM local storage key
 const CRM_KEY = 'ea_crm_v2';
 let crmData = [];
+let crmSoRobo = false; // botão "🤖 Só os do robô" no CRM
+function crmAlternarRobo(btn) {
+  crmSoRobo = !crmSoRobo;
+  btn.classList.toggle('btn-primary', crmSoRobo); btn.classList.toggle('btn-ghost', !crmSoRobo);
+  renderCRMTable();
+}
 
 // ============================================================
 // NAVIGATION
@@ -2040,6 +2132,7 @@ function showPage(id, el) {
   if (id === 'youtube') renderYoutube();
   if (id === 'estrategia') initEstMeses();
   if (id === 'robo') renderRobo();
+  if (id === 'pesquisa') renderPesquisa();
 }
 
 // ============================================================
@@ -2047,10 +2140,17 @@ function showPage(id, el) {
 // ============================================================
 const ROBO_URL = 'https://robo-emillyn.emillynamorim-ass.workers.dev/painel';
 const ROBO_CHAVE_KEY = 'ea_robo_chave';
-const ROBO_PRODUTOS = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'Comunidade BEST', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização' };
+const ROBO_PRODUTOS = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'Comunidade BEST', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização',
+  'BOAS-VINDAS': 'Mensagem sem palavra-chave (conversa nova)', MENU: 'Menu “Vender pelo Insta”', FALAR: 'Botão “Falar contigo”', PUBLI: 'Botão “Quero uma publi sua” (marcas)',STORY: 'Alguém te marcou no story', LEMBRETE: 'Lembrete 3 h depois do link' };
+// Palavra -> opção "Interesse" do CRM
+const ROBO_INTERESSE = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'BEST Criadora', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização', PUBLI: 'Publi (marca)' };
+const ROBO_ORIGEM = { direct: 'direct', botao: 'direct', mensagem: 'direct', comentario: 'comentário', story: 'marcação em story' };
 const ROBO_TIPOS = {
   respondeu_direct: ['💬', 'Respondeu no direct', 'badge-green'],
   respondeu_comentario: ['💭', 'Respondeu comentário', 'badge-blue'],
+  boas_vindas: ['👋', 'Boas-vindas (conversa nova)', 'badge-green'],
+  agradeceu_story: ['📸', 'Agradeceu marcação no story', 'badge-purple'],
+  lembrete: ['⏰', 'Mandou lembrete', 'badge-yellow'],
   pausado: ['⏸️', 'Ficou quieto (tu respondeu à mão)', 'badge-gray'],
   link_faltando: ['⚠️', 'Link faltando na mensagem', 'badge-yellow'],
   erro: ['❌', 'Erro', 'badge-red'],
@@ -2112,11 +2212,136 @@ async function renderRobo(forcar) {
     }
     if (!r.ok) throw new Error('O robô respondeu ' + r.status);
     roboDados = await r.json();
+    roboDados.novosNoCRM = roboSincronizarCRM(roboDados.leads);
     roboDesenhar(roboDados);
   } catch (e) {
     status.className = 'badge badge-red'; status.textContent = 'sem conexão';
     box.innerHTML = '<div class="section"><p style="font-size:12px;color:var(--gray)">Não consegui falar com o robô agora (' + roboEsc(e.message || e) + '). Confere a internet e clica em Atualizar.</p></div>';
   }
+}
+
+// Leva os leads do robô pro CRM: cria quem é novo, atualiza quem já está (sem mexer no estágio que tu escolheu)
+function roboSincronizarCRM(leads) {
+  if (!Array.isArray(leads) || !leads.length) return 0;
+  let crm = [];
+  try { crm = JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch (e) { return 0; }
+  let novos = 0, mudou = false;
+  leads.slice().reverse().forEach(l => {
+    const arroba = l.username ? '@' + l.username : '';
+    const palavras = (l.palavras || []);
+    const ultima = palavras[palavras.length - 1];
+    const origem = ROBO_ORIGEM[l.origem] || 'direct';
+    const detalhe = 'Robô · ' + (palavras.length ? palavras.join(', ') : 'sem palavra-chave') + ' · veio por ' + origem;
+    const dia = String(l.ultimo || '').slice(0, 10);
+    let c = crm.find(x => x.roboId === l.id) || (arroba && crm.find(x => String(x['Nome'] || '').trim().toLowerCase() === arroba.toLowerCase()));
+    if (!c) {
+      crm.unshift({ 'Nome': arroba || l.nome || 'Lead do robô', 'Canal': 'Instagram', 'Origem': 'Robô do Instagram', 'Conteudo': detalhe,
+        'Interesse': ROBO_INTERESSE[ultima] || 'Outro', 'Estágio': 'Conversa iniciada', 'Telefone': '',
+        'Observações': (l.nome ? 'Nome no Instagram: ' + l.nome + '. ' : '') + 'Entrou pelo robô em ' + String(l.primeiro || '').slice(0, 10).split('-').reverse().join('/') + '.',
+        'data': dia, 'Followup': '', 'roboId': l.id });
+      novos++; mudou = true;
+    } else {
+      if (c.roboId !== l.id) { c.roboId = l.id; mudou = true; }
+      if (dia && (!c['data'] || c['data'] < dia)) { c['data'] = dia; mudou = true; }
+      if (String(c['Origem'] || '') === 'Robô do Instagram' && c['Conteudo'] !== detalhe) { c['Conteudo'] = detalhe; mudou = true; }
+      if (ultima && (!c['Interesse'] || c['Interesse'] === 'Outro') && ROBO_INTERESSE[ultima]) { c['Interesse'] = ROBO_INTERESSE[ultima]; mudou = true; }
+    }
+  });
+  if (mudou) {
+    EAStore.setItem(CRM_KEY, JSON.stringify(crm));
+    try { if (document.getElementById('page-crm').classList.contains('active') || document.getElementById('page-overview').classList.contains('active')) loadCRM(); } catch (e) {}
+  }
+  return novos;
+}
+// ---- Sub-aba "Leads": cada pessoa, o caminho dela e o próximo passo ----
+let roboFiltroLeads = 'todos';
+const ROBO_BOTAO_NOME = { MENU_VENDER: 'Vender pelo Insta', GRUPO_1: 'Grupo gratuito', FALAR_1: 'Falar contigo', PUBLI_1: 'Quero uma publi sua', GPS_1: 'Perfil que vende', GPS_2: 'Adorei! (GPS)',
+  MONETIZA_1: 'Ganhar com marcas', RENDA_1: 'Renda extra', ESCRITORIO_1: 'Organizar o negócio', BEST_1: 'Criar com constância' };
+const ROBO_QUENTES = ['ESTRUTURA', 'MONETIZA', 'CONSULTORIA', 'BUSSOLA', 'PUBLI'];
+function roboPalavraDe(passo) {
+  if (passo === 'PUBLI_1') return 'PUBLI';
+  const g = roboDados && (roboDados.palavras || []).find(p => !p.extra && (p.mensagens || []).some(m => m.passo === passo));
+  return g ? g.palavra : '';
+}
+function roboEventoTexto(h) {
+  const pal = roboPalavraDe(h.p);
+  if (h.c === 'lembrete') return '⏰ Recebeu o lembrete';
+  if (h.c === 'story') return '📸 Te marcou num story';
+  if (h.c === 'mensagem') return '👋 Mandou mensagem e recebeu as boas-vindas';
+  if (h.c === 'comentario') return '💭 Comentou ' + (pal || h.p) + ' num post';
+  if (h.c === 'botao') return '👆 Tocou em “' + (ROBO_BOTAO_NOME[h.p] || h.p) + '”';
+  return '💬 Mandou ' + (pal || h.p) + ' no direct';
+}
+function roboProximoPasso(l) {
+  const p = l.palavras || [], passos = (l.historico || []).map(h => h.p);
+  if (p.includes('PUBLI')) return ['🎀', 'Marca querendo publi: confere o teu WhatsApp e responde hoje.'];
+  if (passos.includes('FALAR_1')) return ['💬', 'Pediu pra falar contigo: responde no direct (ou vê se chamou no WhatsApp).'];
+  if (p.includes('ESTRUTURA')) return ['🔥', 'Quer a Mentoria Estrutura: chama hoje e marca uma conversa.'];
+  if (p.includes('MONETIZA') || p.includes('CONSULTORIA')) return ['🔥', 'Quer ser paga por marcas: confere se chegou no teu WhatsApp; se não, chama no direct.'];
+  if (p.includes('BUSSOLA')) return ['🔥', 'Quer o GPS do Perfil: confere se chamou no WhatsApp; se não, puxa conversa no direct.'];
+  if (p.includes('DINDIN') || p.includes('CAFE') || p.includes('BEST')) return ['🛒', 'Recebeu o link de compra. Se não comprar em 2 dias, pergunta o que ela achou.'];
+  if (p.includes('GRUPO')) return ['🤝', 'Vê se ela entrou no grupo e dá as boas-vindas lá.'];
+  return ['🌱', 'Ainda não escolheu nada: pergunta da fase dela (roteiro em Processos).'];
+}
+function roboFiltrarLeads(f) {
+  roboFiltroLeads = f;
+  document.querySelectorAll('.robo-filtro').forEach(b => { const on = b.dataset.f === f; b.classList.toggle('btn-primary', on); b.classList.toggle('btn-ghost', !on); });
+  if (roboDados) roboDesenharLeads(roboDados);
+}
+function roboVerNoCRM(id) {
+  roboAbrirCRM();
+  const i = (crmData || []).findIndex(x => x.roboId === id);
+  if (i >= 0) try { viewLead(i); } catch (e) {}
+}
+function roboDesenharLeads(d) {
+  const box = document.getElementById('robo-leads-lista');
+  if (!box) return;
+  const todos = d.leads || [];
+  const novo = l => Date.now() - Date.parse(l.primeiro) < 48 * 3600000;
+  const quente = l => (l.palavras || []).some(p => ROBO_QUENTES.includes(p));
+  const nNovos = todos.filter(novo).length;
+  const badge = document.getElementById('robo-leads-novos');
+  if (badge) { badge.style.display = nNovos ? '' : 'none'; badge.textContent = nNovos + ' novo' + (nNovos > 1 ? 's' : ''); }
+  const lista = todos.filter(l => roboFiltroLeads === 'novos' ? novo(l) : roboFiltroLeads === 'quentes' ? quente(l) : roboFiltroLeads === 'publi' ? (l.palavras || []).includes('PUBLI') : true);
+  if (!lista.length) { box.innerHTML = '<div class="section"><p style="font-size:12px;color:var(--gray)">' + (todos.length ? 'Ninguém nesse filtro.' : 'Ninguém ainda. Assim que alguém falar com o robô, aparece aqui.') + '</p></div>'; return; }
+  let crm = [];
+  try { crm = JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch (e) {}
+  box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">' + lista.map(l => {
+    const c = crm.find(x => x.roboId === l.id);
+    const [ico, passo] = roboProximoPasso(l);
+    const ultimaPal = (l.palavras || []).slice(-1)[0];
+    const hist = (l.historico || []).slice().reverse().slice(0, 6);
+    return '<div class="card ' + (quente(l) ? 'card-accent' : 'card-blue') + '" style="display:flex;flex-direction:column;gap:8px">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div>' +
+        (l.username ? '<a href="https://instagram.com/' + encodeURIComponent(l.username) + '" target="_blank" rel="noopener" style="font-weight:700;color:var(--brown);font-size:14px">@' + roboEsc(l.username) + '</a>' : '<b style="color:var(--gray)">sem @</b>') +
+        (l.nome ? '<div style="font-size:11px;color:var(--gray)">' + roboEsc(l.nome) + '</div>' : '') + '</div>' +
+        '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">' + (novo(l) ? '<span class="badge badge-pink">✨ novo</span>' : '') + (quente(l) ? '<span class="badge badge-red">🔥 quente</span>' : '') + '</div></div>' +
+      '<div style="font-size:11px;color:var(--gray)">Chegou ' + roboEsc(roboQuando(l.primeiro)) + ' por ' + roboEsc(ROBO_ORIGEM[l.origem] || l.origem || '') + ' · ' + (l.n || 1) + ' interaç' + ((l.n || 1) > 1 ? 'ões' : 'ão') + '</div>' +
+      '<div style="font-size:12px"><b>Quer:</b> ' + roboEsc(ROBO_INTERESSE[ultimaPal] || 'ainda não escolheu') + ' ' + (l.palavras || []).map(p => '<span class="badge badge-pink">' + roboEsc(p) + '</span>').join(' ') + '</div>' +
+      '<div style="background:#fdf8f5;border-radius:8px;padding:8px 10px;font-size:12px"><b>' + ico + ' Próximo passo:</b> ' + roboEsc(passo) + '</div>' +
+      '<details><summary style="cursor:pointer;font-size:11px;color:var(--brown);font-weight:600">Caminho dela (' + (l.historico || []).length + ')</summary>' +
+        '<div style="margin-top:6px;border-left:2px solid #f0e8e4;padding-left:10px">' + hist.map(h => '<div style="font-size:11px;margin-bottom:4px">' + roboEsc(roboEventoTexto(h)) + ' <span style="color:var(--gray)">· ' + roboEsc(roboQuando(h.q)) + '</span></div>').join('') + '</div></details>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto">' +
+        '<span style="font-size:11px">CRM: ' + (c ? badgeEstagio(c['Estágio']) : '<span style="color:var(--gray)">ainda não entrou</span>') + '</span>' +
+        (c ? '<button class="btn btn-ghost btn-sm" onclick="roboVerNoCRM(\'' + roboEsc(l.id) + '\')">Ver no CRM →</button>' : '') + '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+}
+
+function roboAbrirCRM() {
+  const item = [...document.querySelectorAll('.nav-item')].find(n => (n.getAttribute('onclick') || '').includes("'crm'"));
+  showPage('crm', item);
+}
+// Ao abrir o escritório: puxa os leads novos do robô em silêncio (se a chave já estiver salva)
+async function roboSincronizarAoAbrir() {
+  const chave = EAStore.getItem(ROBO_CHAVE_KEY);
+  if (!chave) return;
+  try {
+    const r = await fetch(ROBO_URL + '?chave=' + encodeURIComponent(chave), { cache: 'no-store' });
+    if (!r.ok) return;
+    roboDados = await r.json();
+    roboDados.novosNoCRM = roboSincronizarCRM(roboDados.leads);
+  } catch (e) { /* sem internet: tenta na próxima */ }
 }
 
 function roboDesenhar(d) {
@@ -2128,12 +2353,12 @@ function roboDesenhar(d) {
   const grupoDoPasso = {}, grupos = [];
   (d.palavras || []).forEach(p => {
     let g = grupos.find(x => x.passo === p.passo);
-    if (!g) { g = { passo: p.passo, palavras: [], ok: p.ok, mensagens: p.mensagens || [] }; grupos.push(g); }
+    if (!g) { g = { passo: p.passo, palavras: [], ok: p.ok, extra: !!p.extra, mensagens: p.mensagens || [] }; grupos.push(g); }
     g.palavras.push(p.palavra);
     g.mensagens.forEach(m => { if (!grupoDoPasso[m.passo]) grupoDoPasso[m.passo] = g; });
   });
   const somar = (nDias) => {
-    const t = { total: 0, direct: 0, comentario: 0, botao: 0, porGrupo: new Map() };
+    const t = { total: 0, direct: 0, comentario: 0, botao: 0, mensagem: 0, story: 0, lembrete: 0, porGrupo: new Map() };
     Object.keys(dias).forEach(dia => {
       if (nDias && dia < roboDiaBR(nDias - 1)) return;
       Object.entries(dias[dia]).forEach(([passo, canais]) => {
@@ -2141,11 +2366,12 @@ function roboDesenhar(d) {
         Object.entries(canais).forEach(([canal, n]) => {
           t[canal] = (t[canal] || 0) + n;
           if (canal === 'botao') return; // clique em botão é continuação, não pessoa nova
-          t.total += n;
           if (g) t.porGrupo.set(g, (t.porGrupo.get(g) || 0) + n);
+          if (canal !== 'lembrete') t.total += n; // lembrete vai pra quem já foi contado
         });
       });
     });
+    t.dm = t.direct + t.mensagem;
     return t;
   };
   const hoje = somar(1), sete = somar(7), trinta = somar(30), tudo = somar(0);
@@ -2160,29 +2386,47 @@ function roboDesenhar(d) {
   const card = (cls, label, valor, sub) => '<div class="card ' + cls + '"><div class="card-label">' + label + '</div><div class="card-value">' + valor + '</div><div class="card-sub">' + sub + '</div></div>';
   let h = '<div class="cards cards-4">' +
     card('card-accent', 'Hoje', hoje.total, ultima ? 'última resposta ' + roboQuando(ultima) : 'nenhuma resposta ainda') +
-    card('card-green', 'Últimos 7 dias', sete.total, sete.direct + ' no direct · ' + sete.comentario + ' em comentário') +
-    card('card-blue', 'Últimos 30 dias', trinta.total, trinta.direct + ' no direct · ' + trinta.comentario + ' em comentário') +
-    card('card-yellow', 'Cliques em botões (30 dias)', trinta.botao || 0, 'pessoas que seguiram a conversa') +
+    card('card-green', 'Últimos 7 dias', sete.total, sete.dm + ' no direct · ' + sete.comentario + ' em comentário · ' + sete.story + ' story') +
+    card('card-blue', 'Últimos 30 dias', trinta.total, trinta.dm + ' no direct · ' + trinta.comentario + ' em comentário · ' + trinta.story + ' story') +
+    card('card-yellow', 'Leads no robô', (d.leads || []).length, (d.novosNoCRM ? d.novosNoCRM + ' novos foram pro CRM agora · ' : '') + trinta.lembrete + ' lembretes em 30 dias' + (d.lembretesPendentes ? ' · ' + d.lembretesPendentes + ' na fila' : '')) +
     '</div>';
 
   // Por palavra
   const maxG = Math.max(1, ...grupos.map(g => trinta.porGrupo.get(g) || 0));
   h += '<div class="section"><div class="section-title">🔑 Por palavra-chave</div><table><thead><tr><th>Palavra</th><th>Leva pra</th><th>Hoje</th><th>7 dias</th><th>30 dias</th><th>Total</th><th style="width:22%">30 dias</th></tr></thead><tbody>';
-  grupos.slice().sort((a, b) => (trinta.porGrupo.get(b) || 0) - (trinta.porGrupo.get(a) || 0)).forEach(g => {
+  grupos.slice().sort((a, b) => (a.extra - b.extra) || ((trinta.porGrupo.get(b) || 0) - (trinta.porGrupo.get(a) || 0))).forEach(g => {
     const n30 = trinta.porGrupo.get(g) || 0;
     const produto = ROBO_PRODUTOS[g.palavras[0]] || '';
-    h += '<tr><td>' + g.palavras.map(p => '<span class="badge badge-pink">' + roboEsc(p) + '</span>').join(' ') + (g.ok ? '' : ' <span class="badge badge-yellow">link faltando</span>') + '</td>' +
+    h += '<tr' + (g.extra ? ' style="background:#fdfbf9"' : '') + '><td>' + g.palavras.map(p => '<span class="badge ' + (g.extra ? 'badge-gray' : 'badge-pink') + '">' + roboEsc(p) + '</span>').join(' ') + (g.ok ? '' : ' <span class="badge badge-yellow">link faltando</span>') + '</td>' +
       '<td>' + roboEsc(produto) + '</td><td>' + (hoje.porGrupo.get(g) || 0) + '</td><td>' + (sete.porGrupo.get(g) || 0) + '</td><td><b>' + n30 + '</b></td><td>' + (tudo.porGrupo.get(g) || 0) + '</td>' +
       '<td><div class="progress-bar"><div class="progress-fill" style="width:' + Math.round(n30 / maxG * 100) + '%"></div></div></td></tr>';
   });
   h += '</tbody></table></div>';
+
+  // Leads que o robô atendeu (os mesmos já estão no CRM)
+  const leads = d.leads || [];
+  h += '<div class="section"><div class="section-title">👥 Pessoas que o robô atendeu <span style="display:flex;gap:8px;align-items:center"><span style="font-weight:500;font-size:11px;color:var(--gray)">últimos 30 dias · já estão no CRM</span><button class="btn btn-ghost btn-sm" onclick="roboAbrirCRM()">Abrir CRM →</button></span></div>';
+  if (!leads.length) h += '<p style="font-size:12px;color:var(--gray)">Ninguém ainda. Assim que alguém falar com o robô, aparece aqui e no CRM.</p>';
+  else {
+    h += '<table><thead><tr><th>Quem</th><th>Veio por</th><th>Palavras</th><th>Conversas</th><th>Última</th></tr></thead><tbody>';
+    leads.slice(0, 30).forEach(l => {
+      const quente = (l.palavras || []).some(p => ['ESTRUTURA', 'MONETIZA', 'CONSULTORIA', 'BUSSOLA', 'PUBLI'].includes(p));
+      h += '<tr><td>' + (l.username ? '<a href="https://instagram.com/' + encodeURIComponent(l.username) + '" target="_blank" rel="noopener" style="color:var(--brown);font-weight:600">@' + roboEsc(l.username) + '</a>' : '<span style="color:var(--gray)">sem @</span>') +
+        (l.nome ? '<div style="font-size:11px;color:var(--gray)">' + roboEsc(l.nome) + '</div>' : '') + (quente ? ' <span class="badge badge-red">🔥 quente</span>' : '') + '</td>' +
+        '<td>' + roboEsc(ROBO_ORIGEM[l.origem] || l.origem || '') + '</td>' +
+        '<td>' + ((l.palavras || []).map(p => '<span class="badge badge-pink">' + roboEsc(p) + '</span>').join(' ') || '<span style="color:var(--gray)">—</span>') + '</td>' +
+        '<td>' + (l.n || 1) + '</td><td style="white-space:nowrap;color:var(--gray)">' + roboEsc(roboQuando(l.ultimo)) + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  h += '</div>';
 
   // Últimos 14 dias
   const serie = [];
   for (let i = 13; i >= 0; i--) {
     const dia = roboDiaBR(i);
     let dir = 0, com = 0;
-    Object.values(dias[dia] || {}).forEach(c => { dir += c.direct || 0; com += c.comentario || 0; });
+    Object.values(dias[dia] || {}).forEach(c => { dir += (c.direct || 0) + (c.mensagem || 0) + (c.story || 0); com += c.comentario || 0; });
     serie.push({ dia, dir, com });
   }
   const maxS = Math.max(1, ...serie.map(s => s.dir + s.com));
@@ -2234,6 +2478,7 @@ function roboDesenhar(d) {
 
   h += '<p style="font-size:11px;color:var(--gray);text-align:right">Contando desde ' + (d.stats && d.stats.criado ? new Date(d.stats.criado).toLocaleDateString('pt-BR') : 'hoje') + ' (mais os 7 dias de antes). Atualizado ' + roboQuando(d.agora) + '.</p>';
   box.innerHTML = h;
+  roboDesenharLeads(d);
 }
 
 function switchTab(section, tab, btn) {
@@ -2454,7 +2699,8 @@ function renderCRMTable() {
   crmData.forEach((lead, i) => {
     const phone = (lead['Telefone']||'').replace(/\D/g,'');
     const wppLink = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(getWPPMsg(lead))}` : '';
-    const origemCell = (lead['Origem']||'—') + (lead['Conteudo'] ? '<br><span style="color:var(--pink-dark);font-size:10px">'+lead['Conteudo'].slice(0,30)+'</span>' : '');
+    if (crmSoRobo && lead['Origem'] !== 'Robô do Instagram') return;
+    const origemCell = (lead['Origem'] === 'Robô do Instagram' ? '<span class="badge badge-purple">🤖 Robô</span>' : (lead['Origem']||'—')) + (lead['Conteudo'] ? '<br><span style="color:var(--pink-dark);font-size:10px">'+lead['Conteudo'].slice(0,30)+'</span>' : '');
     const fuDate=lead['Followup']||''; const fuBadge=fuDate?(fuDate<today()?'<br><span style="font-size:10px;background:#fef2f2;color:#b03030;border-radius:4px;padding:1px 5px">📅 retorno: '+formatDate(fuDate)+' ⚠️</span>':fuDate===today()?'<br><span style="font-size:10px;background:#fff7ed;color:#c05a00;border-radius:4px;padding:1px 5px">📅 retorno: hoje!</span>':'<br><span style="font-size:10px;background:#f0fdf4;color:#2a7a4f;border-radius:4px;padding:1px 5px">📅 '+formatDate(fuDate)+'</span>'):'';
     tbody.innerHTML += `<tr onclick="viewLead(${i})" style="cursor:pointer">
       <td><strong>${lead['Nome']||'—'}</strong>${fuBadge}</td>
@@ -3928,7 +4174,7 @@ function delGaleria(i){const items=getMarcaData('galeria',[]);items.splice(i,1);
 function parseResult(r){try{if(r&&r.structuredContent)return r.structuredContent.results||[];return JSON.parse(r?.content?.[0]?.text||'{}').results||[];}catch{return[];}}
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function formatDate(d){if(!d)return'';try{return new Date(d+'T12:00:00').toLocaleDateString('pt-BR');}catch{return d;}}
-function badgeCanal(v){const m={Instagram:'pink',WhatsApp:'green',Formulário:'blue',Indicação:'purple','Grupo gratuito':'yellow',ManyChat:'purple'};return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
+function badgeCanal(v){const m={Instagram:'pink',WhatsApp:'green',Formulário:'blue',Indicação:'purple','Grupo gratuito':'yellow',ManyChat:'purple','Robô do Instagram':'purple'};return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
 function badgeInteresse(v){const m={'GPS do Perfil':'orange','BEST Criadora':'pink','Social Media':'green',Mentoria:'purple',Outro:'gray'};return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
 function badgeEstagio(v){const m={'Lead frio':'gray','Conversa iniciada':'blue','Proposta enviada':'yellow',Fechado:'green',Perdido:'red'};return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
 function openModal(id){document.getElementById(id).classList.add('open');}
@@ -6974,6 +7220,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
   try { renderFinanceiro(); } catch(e) { console.warn('[v4] fin init', e); }
   try { renderBackupAlerta(); } catch(e) { console.warn('[v4] backup', e); }
   try { renderIGCard(); } catch(e) { console.warn('[v4] ig', e); }
+  try { roboSincronizarAoAbrir(); } catch(e) { console.warn('[v4] robo', e); }
   console.log('[Escritório] v4 carregada ✅');
 
   // ---------- SEED — novos leads grupo gratuito (dez/2026) ----------
@@ -6997,6 +7244,221 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
     }
   } catch(e) { console.warn('[v4] seed leads', e); }
 })();
+
+// ============================================================
+// PESQUISA DE PÚBLICO — respostas do Google Forms (+ leva cada pessoa pro CRM)
+// ============================================================
+const PQ_KEY = 'ea_pesquisa';
+const PQ_URL_PADRAO = 'https://docs.google.com/forms/d/1HJXVNodSgAlZSdh_P_jd2g9rmZ_5RceUCb3l1XeQ6tk/edit#responses';
+const PQ_LINK_PUBLICO = 'https://forms.gle/hM3qPHoxtj8Hku9z9';
+// coluna do forms -> campo (pelo começo do texto da pergunta, sem acento)
+const PQ_COLUNAS = [
+  ['quando', /carimbo|data\/hora|timestamp/], ['nome', /seunome|^nome/], ['idade', /idade/], ['whats', /whats|telefone|celular/],
+  ['email', /email/], ['insta', /instagram/], ['nicho', /nicho|atuacao/], ['renda', /renda/],
+  ['dificuldade', /dificuldade/], ['rotina', /pesa|rotina/], ['desejo', /deseja|conquistar/], ['sonho', /sonho/],
+  ['trava', /travar|investir/], ['conheceu', /conheceu/], ['confianca', /confianca|chegaraqui/], ['comprou', /comprou/], ['analise', /analise|participar/]
+];
+const PQ_PERGUNTAS = [
+  ['dificuldade', '😵 Maior dificuldade no Instagram'], ['rotina', '⏳ O que mais pesa na rotina'], ['trava', '🧱 O que trava na hora de investir'],
+  ['desejo', '🎯 O que mais deseja com o digital'], ['sonho', '🌷 Vida dos sonhos'], ['confianca', '🤝 O que gerou confiança em mim']
+];
+const PQ_TEMAS = [
+  ['Constância', /const[aâ]ncia|frequ[eê]ncia|sumi|desist|todos os dias/i], ['O que postar / ideias', /o que postar|ideia|criativ|assunto|formato|direcionad|planej/i],
+  ['Vergonha / nervosismo', /vergonha|nervos|aparecer|t[ií]mid|dic[cç][aã]o/i], ['Gravar / editar', /edit|edi[cç][aã]o|gravar|capta|celular/i],
+  ['Vender / clientes', /vend|convert|client|lucro|fatur/i], ['Seguidores / alcance', /seguidor|alcance|p[uú]blico|engaj|viral/i],
+  ['Pouco tempo', /tempo|corrid|correria|meio per[ií]odo/i], ['Filhos / maternidade', /filh|beb[eê]|gr[aá]vida|m[aã]e\b|maternidade/i],
+  ['CLT / outro trabalho', /clt|trabalho|est[aá]gio|faculdade|\bpj\b|ag[eê]ncia/i], ['Não sei por onde começar', /por onde come|perdid|travad|iniciando|come[cç]ar/i],
+  ['Dinheiro / preço', /dinheiro|grana|financeir|pre[cç]o|caro|investi|valor/i], ['Medo / insegurança', /medo|insegur|n[aã]o dar certo|desconfi|golpe/i],
+  ['Liberdade / viver do digital', /liberdade|sair do clt|largar|viver d|trabalhar de casa|de qualquer lugar/i], ['Parcerias / publis', /parceri|publi|marca|divulg|provador|influenc|receber produtos/i],
+  ['Renda / estabilidade', /renda|estabilidade|est[aá]vel|fixa/i], ['Casa / família', /casa|fam[ií]lia|marido|carro/i],
+  ['Identificação comigo', /identifi|conex[aã]o|verdade|real|inspir|jeito de falar|forma de falar/i], ['Resultados que vê', /funciona|resultado|crescimento|aplica/i]
+];
+let pqTemaAtivo = null;
+
+function pqEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function pqNorm(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9/]/g,''); }
+function pqGet(){ try { const d = JSON.parse(EAStore.getItem(PQ_KEY) || 'null'); if (d && Array.isArray(d.respostas)) return d; } catch(e){} return { url: PQ_URL_PADRAO, respostas: [] }; }
+function pqSet(d){ EAStore.setItem(PQ_KEY, JSON.stringify(d)); }
+function pqSalvarUrl(v){ const d = pqGet(); d.url = String(v||'').trim(); pqSet(d); }
+function pqAbrirForms(){ const d = pqGet(); const u = d.url || PQ_URL_PADRAO; if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); }
+function pqMostrarImport(m){ const b = document.getElementById('pq-import'); if (!b) return; b.style.display = m ? '' : 'none'; if (m){ document.getElementById('pq-url').value = pqGet().url || PQ_URL_PADRAO; document.getElementById('pq-import-msg').textContent = ''; } }
+
+function pqTel(t){ let d = String(t||'').replace(/\D/g,''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2); return d; }
+function pqArroba(s){ s = String(s||'').trim(); const m = s.match(/instagram\.com\/([A-Za-z0-9._]+)/i); if (m) s = m[1]; s = s.replace(/^@+/, '').split(/\s/)[0]; return s ? '@' + s.toLowerCase() : ''; }
+function pqData(s){ // "2026/05/01 1:11:10 PM -3 GMT" ou "01/05/2026 13:11:10"
+  s = String(s||'').trim(); let m = s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?)?/i), y, mo, d, h = 0, mi = 0;
+  if (m){ y = +m[1]; mo = +m[2]; d = +m[3]; h = +(m[4]||0); mi = +(m[5]||0); if (m[6]){ const pm = /pm/i.test(m[6]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; } }
+  else if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/))){ d = +m[1]; mo = +m[2]; y = +m[3]; h = +(m[4]||0); mi = +(m[5]||0); }
+  else return '';
+  const p = n => String(n).padStart(2,'0'); return y + '-' + p(mo) + '-' + p(d) + ' ' + p(h) + ':' + p(mi);
+}
+function pqPessoaChave(r){ const t = pqTel(r.whats); return t.length >= 8 ? 'tel:' + t.slice(-8) : (r.email ? 'mail:' + r.email.toLowerCase() : (pqArroba(r.insta) ? 'ig:' + pqArroba(r.insta) : 'nome:' + pqNorm(r.nome))); }
+
+function pqLinhasParaRespostas(rows){
+  if (!rows || rows.length < 2) throw new Error('Não encontrei as respostas. Confere se veio a linha de títulos junto.');
+  const cab = rows[0].map(c => pqNorm(c.t !== undefined ? c.t : c));
+  const idx = {}; PQ_COLUNAS.forEach(([campo, re]) => { const i = cab.findIndex((h, k) => re.test(h) && !Object.values(idx).includes(k)); if (i >= 0) idx[campo] = i; });
+  if (idx.quando === undefined || idx.nome === undefined) throw new Error('Não reconheci as colunas do forms (precisa ter "Carimbo de data/hora" e "Seu nome").');
+  return rows.slice(1).map(r => { const o = {}; Object.keys(idx).forEach(k => { const c = r[idx[k]]; o[k] = String(c && c.t !== undefined ? c.t : (c||'')).trim(); }); o.quando = pqData(o.quando); return o; }).filter(o => o.quando && o.nome);
+}
+
+async function pqLerArquivo(inp){
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const msg = document.getElementById('pq-import-msg'); msg.textContent = 'Lendo o arquivo…';
+  try {
+    let txt;
+    if (/\.zip$/i.test(f.name) || f.type === 'application/zip') txt = await pqDescompactar(new Uint8Array(await f.arrayBuffer()));
+    else txt = await f.text();
+    pqImportar(txt);
+  } catch(e){ msg.innerHTML = '<span style="color:#a03020">' + pqEsc(e.message || e) + '</span>'; }
+  inp.value = '';
+}
+async function pqDescompactar(buf){ // .zip do Google Forms (1 arquivo .csv dentro)
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  if (dv.getUint32(0, true) !== 0x04034b50) throw new Error('Esse arquivo não parece um .zip.');
+  const metodo = dv.getUint16(8, true), nlen = dv.getUint16(26, true), elen = dv.getUint16(28, true); let csize = dv.getUint32(18, true);
+  if (!csize){ for (let i = buf.length - 22; i >= 0; i--){ if (dv.getUint32(i, true) === 0x06054b50){ const cd = dv.getUint32(i + 16, true); csize = dv.getUint32(cd + 20, true); break; } } }
+  const ini = 30 + nlen + elen, dados = buf.slice(ini, ini + csize);
+  if (metodo === 0) return new TextDecoder().decode(dados);
+  if (typeof DecompressionStream === 'undefined') throw new Error('Este navegador não abre .zip. Descompacte e escolha o .csv.');
+  return await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+}
+function pqImportarTexto(){ const t = document.getElementById('pq-texto').value; if (!t.trim()){ document.getElementById('pq-import-msg').textContent = 'Escolha o arquivo ou cole as respostas primeiro.'; return; } pqImportar(t); }
+function pqImportar(txt){
+  const msg = document.getElementById('pq-import-msg');
+  try {
+    const novas = pqLinhasParaRespostas(lerCSVEA(txt));
+    const d = pqGet(); const ja = new Set(d.respostas.map(r => r.id));
+    let add = 0;
+    novas.forEach(r => { r.id = r.quando + '|' + pqPessoaChave(r); if (!ja.has(r.id)){ ja.add(r.id); d.respostas.push(r); add++; } });
+    d.respostas.sort((a, b) => a.quando < b.quando ? 1 : -1);
+    d.importadoEm = new Date().toISOString();
+    pqSet(d);
+    const crm = pqSincronizarCRM(d.respostas);
+    if (msg) msg.innerHTML = '<span style="color:#2a7a4f">✅ ' + add + ' resposta(s) nova(s) de ' + novas.length + ' no arquivo. CRM: ' + crm.novos + ' lead(s) novo(s), ' + crm.atualizados + ' já existente(s) atualizado(s).</span>';
+    const t = document.getElementById('pq-texto'); if (t) t.value = '';
+    renderPesquisa();
+    try { showToast('Pesquisa importada: ' + add + ' nova(s)', 'success'); } catch(e){}
+    return { add, total: novas.length, crm };
+  } catch(e){ if (msg) msg.innerHTML = '<span style="color:#a03020">' + pqEsc(e.message || e) + '</span>'; throw e; }
+}
+
+function pqInteresse(r){ const n = pqNorm(r.nicho); if (/clt|rendaextra/.test(n)) return 'Renda Extra'; if (/empreendedora|negocio|liberal|autonoma/.test(n)) return 'Meu Negócio em Um Lugar'; return 'BEST Criadora'; }
+function pqResumoObs(r){
+  const dt = r.quando.slice(0,10).split('-').reverse().join('/'); const corta = (s, n) => s && s.length > n ? s.slice(0, n - 1) + '…' : (s || '');
+  return '📋 Pesquisa de ' + dt + ': ' + [r.idade && r.idade + ' anos', r.nicho, r.renda && 'renda ' + r.renda].filter(Boolean).join(' · ') + '.' +
+    (r.dificuldade ? '\nDificuldade: ' + corta(r.dificuldade, 220) : '') + (r.desejo ? '\nDeseja: ' + corta(r.desejo, 160) : '') +
+    (r.comprou ? '\nJá comprou algo: ' + corta(r.comprou, 60) : '') + (r.analise ? '\nQuer a análise por áudio: ' + corta(r.analise, 40) : '') +
+    (pqArroba(r.insta) || r.email ? '\n' + [pqArroba(r.insta), r.email].filter(Boolean).join(' · ') : '');
+}
+function pqSincronizarCRM(respostas){
+  let crm = []; try { crm = JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch(e){ return { novos: 0, atualizados: 0 }; }
+  const porPessoa = {}; respostas.forEach(r => { const k = pqPessoaChave(r); if (!porPessoa[k] || porPessoa[k].quando < r.quando) porPessoa[k] = r; });
+  let novos = 0, atualizados = 0;
+  Object.keys(porPessoa).forEach(k => {
+    const r = porPessoa[k]; const tel = pqTel(r.whats), ig = pqArroba(r.insta);
+    let lead = crm.find(l => l.pesquisaKey === k)
+      || (tel.length >= 8 && crm.find(l => pqTel(l['Telefone']).slice(-8) === tel.slice(-8)))
+      || (ig && crm.find(l => pqArroba(l['Nome']) === ig || l.insta === ig));
+    if (!lead){
+      const nome = r.nome.replace(/\s+/g, ' ').trim();
+      crm.push({ 'Nome': nome + (ig ? ' (' + ig + ')' : ''), 'Canal': 'Formulário', 'Origem': 'Pesquisa (forms)',
+        'Conteudo': 'Pesquisa ' + r.quando.slice(5,7) + '/' + r.quando.slice(0,4) + (r.nicho ? ' · ' + r.nicho : ''),
+        'Interesse': pqInteresse(r), 'Estágio': 'Lead frio', 'Telefone': tel, 'Observações': pqResumoObs(r),
+        'data': r.quando.slice(0,10), 'Followup': '', 'pesquisaKey': k, 'pesquisaEm': r.quando, 'insta': ig });
+      novos++;
+    } else if (lead.pesquisaEm !== r.quando){
+      lead['Observações'] = String(lead['Observações'] || '').replace(/\n*📋 Pesquisa de [\s\S]*$/, '');
+      lead['Observações'] = (lead['Observações'] ? lead['Observações'] + '\n\n' : '') + pqResumoObs(r);
+      if (!lead['Telefone'] && tel) lead['Telefone'] = tel;
+      if (!lead.insta && ig) lead.insta = ig;
+      lead.pesquisaKey = k; lead.pesquisaEm = r.quando; atualizados++;
+    }
+  });
+  if (novos || atualizados){ EAStore.setItem(CRM_KEY, JSON.stringify(crm)); try { crmData = crm; renderCRMTable(); renderKanban(); updateOverviewCRM(); } catch(e){} }
+  return { novos, atualizados };
+}
+
+function pqMesNome(ym){ const m = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']; return m[+ym.slice(5,7) - 1] + '/' + ym.slice(0,4); }
+function pqContar(lista, campo, dividir){ const c = {}; lista.forEach(r => { const v = String(r[campo] || '').trim(); if (!v) return; (dividir ? v.split(/\s*[;,]\s*/) : [v]).forEach(x => { if (x) c[x] = (c[x] || 0) + 1; }); }); return c; }
+function pqBarras(titulo, cont, total, ordem){
+  let itens = Object.entries(cont); if (ordem) itens.sort((a, b) => ordem.indexOf(a[0]) - ordem.indexOf(b[0])); else itens.sort((a, b) => b[1] - a[1]);
+  const max = Math.max(1, ...itens.map(i => i[1]));
+  return '<div class="section" style="margin:0"><div class="section-title" style="font-size:13px">' + titulo + '</div>' + (itens.length ? itens.map(([k, v]) =>
+    '<div style="margin-bottom:7px"><div style="display:flex;justify-content:space-between;font-size:12px;gap:8px"><span>' + pqEsc(k) + '</span><b>' + v + ' <span style="color:var(--gray);font-weight:400">' + Math.round(v / Math.max(1, total) * 100) + '%</span></b></div>' +
+    '<div style="height:7px;background:#f5ece8;border-radius:4px;margin-top:3px"><div style="height:7px;width:' + Math.round(v / max * 100) + '%;background:var(--pink-dark,#c9657a);border-radius:4px"></div></div></div>').join('') : '<p style="font-size:12px;color:var(--gray)">Sem respostas.</p>') + '</div>';
+}
+function pqTemas(lista, campo){ const c = {}; lista.forEach(r => { const t = r[campo] || ''; PQ_TEMAS.forEach(([nome, re]) => { if (re.test(t)) c[nome] = (c[nome] || 0) + 1; }); }); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+function pqFiltrarTema(campo, tema){ pqTemaAtivo = (pqTemaAtivo && pqTemaAtivo[0] === campo && pqTemaAtivo[1] === tema) ? null : [campo, tema]; renderPesquisa(); }
+
+function renderPesquisa(){
+  const box = document.getElementById('pq-conteudo'); if (!box) return;
+  const d = pqGet(); const sel = document.getElementById('pq-rodada');
+  const meses = [...new Set(d.respostas.map(r => r.quando.slice(0,7)))].sort().reverse();
+  const atual = sel && sel.value && (sel.value === 'todas' || meses.includes(sel.value)) ? sel.value : 'todas';
+  if (sel) sel.innerHTML = '<option value="todas">Todas as rodadas (' + d.respostas.length + ')</option>' + meses.map(m => '<option value="' + m + '"' + (m === atual ? ' selected' : '') + '>' + pqMesNome(m) + ' (' + d.respostas.filter(r => r.quando.startsWith(m)).length + ')</option>').join('');
+  if (sel) sel.value = atual;
+  if (!d.respostas.length){
+    box.innerHTML = '<div class="section"><p style="font-size:13px">Ainda não tem respostas aqui. Clique em <b>📥 Importar respostas</b> e escolha o arquivo baixado do Google Forms.</p></div>' + pqBlocoRodada(d);
+    return;
+  }
+  const lista = atual === 'todas' ? d.respostas : d.respostas.filter(r => r.quando.startsWith(atual));
+  const pessoas = {}; lista.forEach(r => { const k = pqPessoaChave(r); (pessoas[k] = pessoas[k] || []).push(r); });
+  const unicas = Object.values(pessoas).map(rs => rs.sort((a, b) => a.quando < b.quando ? 1 : -1)[0]);
+  const total = unicas.length;
+  const ate5 = unicas.filter(r => /at[eé]\s*r?\$?\s*2|entre\s*r?\$?\s*2\.?000\s*e\s*r?\$?\s*5/i.test(r.renda)).length;
+  const querAnalise = unicas.filter(r => /^(sim|quero)/i.test(r.analise || '')).length;
+  const jaCompraram = unicas.filter(r => /^sim/i.test(r.comprou || '')).length;
+  const crm = (() => { try { return JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch(e){ return []; } })();
+  const noCrm = new Set(crm.map(l => l.pesquisaKey).filter(Boolean));
+  const card = (rot, val, sub) => '<div class="card"><div class="card-label">' + rot + '</div><div class="card-value">' + val + '</div>' + (sub ? '<div class="card-sub">' + sub + '</div>' : '') + '</div>';
+  let h = '<div class="cards cards-4" style="margin-bottom:16px">' +
+    card('Pessoas', total, lista.length + ' resposta(s)') +
+    card('Ganham até R$5 mil', Math.round(ate5 / Math.max(1, total) * 100) + '%', ate5 + ' de ' + total) +
+    card('Querem a análise', querAnalise, 'por áudio, direto contigo') +
+    card('Já compraram algo', jaCompraram, 'de ' + total) + '</div>';
+  h += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px">' +
+    pqBarras('🎂 Idade', pqContar(unicas, 'idade'), total, ['18 a 24','25 a 34','35 a 44','44 a 54','45 a 54','+55']) +
+    pqBarras('💵 Renda mensal', pqContar(unicas, 'renda'), total, ['Até R$2.000','Entre R$2.000 e R$5.000','Entre R$5.000 e R$10.000','Acima de R$10.000']) +
+    pqBarras('💼 Nicho / atuação', pqContar(unicas, 'nicho', true), total) +
+    pqBarras('📍 Como me conheceu', pqContar(unicas, 'conheceu', true), total) + '</div>';
+  h += '<div class="section"><div class="section-title">💬 O que elas responderam <span style="font-size:11px;color:var(--gray);font-weight:400">clique num tema pra ver só as respostas dele</span></div>';
+  PQ_PERGUNTAS.forEach(([campo, titulo]) => {
+    const resp = unicas.filter(r => r[campo] && r[campo].length > 2);
+    if (!resp.length) return;
+    const temas = pqTemas(resp, campo).slice(0, 7);
+    const filtro = pqTemaAtivo && pqTemaAtivo[0] === campo ? PQ_TEMAS.find(t => t[0] === pqTemaAtivo[1]) : null;
+    const mostrar = filtro ? resp.filter(r => filtro[1].test(r[campo])) : resp;
+    h += '<details style="border:1px solid #f0e0da;border-radius:10px;padding:10px 12px;margin-bottom:8px"' + (filtro || campo === 'dificuldade' ? ' open' : '') + '><summary style="cursor:pointer;font-weight:600;font-size:13px">' + titulo + ' <span style="color:var(--gray);font-weight:400">(' + resp.length + ')</span></summary>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">' + temas.map(([t, n]) => '<button class="btn btn-sm ' + (filtro && filtro[0] === t ? 'btn-primary' : 'btn-ghost') + '" style="font-size:11px;padding:3px 9px" onclick="pqFiltrarTema(\'' + campo + '\',\'' + t.replace(/'/g, "\\'") + '\')">' + pqEsc(t) + ' · ' + n + '</button>').join('') + '</div>' +
+      '<div style="max-height:320px;overflow:auto">' + mostrar.map(r => '<div style="font-size:12px;padding:7px 0;border-top:1px dashed #f0e0da"><span style="color:var(--pink-dark);font-weight:600">' + pqEsc(r.nome) + '</span> <span style="color:var(--gray);font-size:11px">' + pqEsc(r.nicho || '') + '</span><br>' + pqEsc(r[campo]) + '</div>').join('') + '</div></details>';
+  });
+  h += '</div>';
+  h += '<div class="section"><div class="section-title">👥 Quem respondeu (' + total + ')</div><div style="overflow:auto"><table style="width:100%"><thead><tr><th>Nome</th><th>Instagram</th><th>Nicho</th><th>Renda</th><th>Respondeu</th><th>Análise</th><th>CRM</th><th></th></tr></thead><tbody>' +
+    unicas.map(r => { const k = pqPessoaChave(r), ig = pqArroba(r.insta), tel = pqTel(r.whats);
+      return '<tr><td><b>' + pqEsc(r.nome) + '</b>' + (pessoas[k].length > 1 ? ' <span class="badge badge-gray" title="respondeu mais de uma vez">' + pessoas[k].length + 'x</span>' : '') + '</td>' +
+        '<td>' + (ig ? '<a href="https://instagram.com/' + encodeURIComponent(ig.slice(1)) + '" target="_blank" rel="noopener" style="color:var(--blue)">' + pqEsc(ig) + '</a>' : '—') + '</td>' +
+        '<td style="font-size:11px">' + pqEsc(r.nicho || '—') + '</td><td style="font-size:11px">' + pqEsc(r.renda || '—') + '</td>' +
+        '<td style="font-size:11px">' + r.quando.slice(0,10).split('-').reverse().join('/') + '</td>' +
+        '<td>' + (/^(sim|quero)/i.test(r.analise || '') ? '<span class="badge badge-pink">quer</span>' : '<span style="color:var(--gray);font-size:11px">—</span>') + '</td>' +
+        '<td>' + (noCrm.has(k) ? '<span class="badge badge-green">✓</span>' : '<span class="badge badge-gray">não</span>') + '</td>' +
+        '<td style="white-space:nowrap">' + (tel ? '<a class="wpp-btn" target="_blank" rel="noopener" href="https://wa.me/' + (tel.length <= 11 ? '55' : '') + tel + '">💬</a> ' : '') + '<button class="copy-btn" onclick="pqVerPessoa(\'' + encodeURIComponent(k) + '\')">👁</button></td></tr>' +
+        '<tr id="pq-p-' + encodeURIComponent(k).replace(/[^A-Za-z0-9]/g, '') + '" style="display:none"><td colspan="8" style="background:#fdf8f6;font-size:12px;white-space:pre-wrap">' + pqEsc(pqResumoCompleto(r)) + '</td></tr>'; }).join('') +
+    '</tbody></table></div></div>';
+  h += pqBlocoRodada(d);
+  box.innerHTML = h;
+}
+function pqResumoCompleto(r){ return [['Idade', r.idade], ['WhatsApp', r.whats], ['E-mail', r.email], ['Nicho', r.nicho], ['Renda', r.renda], ['Maior dificuldade', r.dificuldade], ['O que pesa na rotina', r.rotina], ['O que trava pra investir', r.trava], ['Deseja conquistar', r.desejo], ['Vida dos sonhos', r.sonho], ['Como me conheceu', r.conheceu], ['O que gerou confiança', r.confianca], ['Já comprou', r.comprou], ['Análise por áudio', r.analise]].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('\n'); }
+function pqVerPessoa(kEnc){ const el = document.getElementById('pq-p-' + kEnc.replace(/[^A-Za-z0-9]/g, '')); if (el) el.style.display = el.style.display === 'none' ? '' : 'none'; }
+function pqBlocoRodada(d){
+  const ult = d.importadoEm ? new Date(d.importadoEm).toLocaleDateString('pt-BR') : 'nunca';
+  const texto = 'Me ajuda a te ajudar? 🤍\nTô montando os conteúdos e materiais do próximo mês e quero que sejam pra TI.\nResponde essa pesquisa rapidinha (3 min) e concorre a uma análise do teu perfil por áudio, direto comigo!\n👇 link aqui';
+  return '<div class="section"><div class="section-title">📅 Rodada mensal nos stories</div>' +
+    '<p style="font-size:12px;margin-bottom:8px">Todo dia 1º: poste o link nos stories, deixe 7 dias e importe as respostas aqui. Última importação: <b>' + ult + '</b>.</p>' +
+    '<div class="msg-box" style="margin:0 0 8px;white-space:pre-wrap">' + pqEsc(texto) + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="copiarTextoEA(' + pqEsc(JSON.stringify(texto)) + ')">📋 Copiar texto do story</button>' +
+    '<button class="btn btn-ghost btn-sm" onclick="copiarTextoEA(\'' + PQ_LINK_PUBLICO + '\')">🔗 Copiar link do forms</button></div></div>';
+}
 
 // ============================================================
 // v5 — IMPORTAR DO NOTION (PDF/CSV) · PROPOSTAS EM PDF · CONFIRMAÇÕES
