@@ -1482,8 +1482,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <!-- PROSPECÇÃO: tu puxa a conversa, o robô assume quando a pessoa responde a palavra -->
   <div class="section"><div class="section-title"><span>🎯 Prospecção no direct: tu começa, o robô termina</span></div>
     <div class="prose" style="font-size:12px;line-height:1.6">
-      <p><b>Como funciona:</b> tu manda a 1ª mensagem à mão. O robô fica quieto enquanto vocês conversam. Quando chegar a hora, tu pede pra pessoa responder <b>só a palavra</b> (ex.: GRUPO). O robô manda o material, marca o lembrete e a pessoa entra sozinha no teu CRM.</p>
-      <p><b>Importante:</b> a palavra tem que ir <b>sozinha</b> na mensagem. Numa conversa que tu começou, uma frase tipo "bora tomar um café" não aciona o robô, de propósito.</p>
+      <p><b>Como funciona:</b> tu manda só um <b>"oii"</b> à mão. Quando ela responder pela 1ª vez (qualquer coisa, até emoji), o robô manda na hora a <b>mensagem direcional</b>: "Aaah que bom que tu respondeu! 🤍 … em qual dessas tu tá agora?" com os botões Vender pelo Insta · Grupo gratuito · Quero uma publi sua · Só dando um oi. Ela escolhe, recebe o material e entra sozinha no teu CRM (origem "prospecção").</p>
+      <p><b>Importante:</b> a direcional só vai se <b>ela nunca tinha te escrito</b> nos últimos 30 dias e tu mandou no máximo 3 mensagens. Conversa com amiga ou cliente que já te respondeu antes fica 100% contigo. Depois da direcional, se ela continuar escrevendo, quem responde é tu (use o passo 2️⃣). A palavra-chave também funciona se ela mandar <b>sozinha</b> na mensagem (ex.: GRUPO).</p>
       <p><b>Pra não ser bloqueada pelo Instagram:</b></p>
       <ul>
         <li>No máximo <b>15 a 20 conversas novas por dia</b>, espalhadas (não todas de uma vez).</li>
@@ -1500,12 +1500,15 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
       </ol>
     </div>
 
-    <div class="section-title" style="margin-top:14px"><span>1️⃣ Primeira mensagem (escolhe pelo tipo de pessoa)</span></div>
+    <div class="section-title" style="margin-top:14px"><span>1️⃣ Primeira mensagem</span></div>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:8px">O mais simples (recomendado): um oi curto. A direcional do robô completa a conversa.</p>
+    <div class="msg-box"><div class="msg-label">⭐ Oi curto (funciona pra todo mundo)</div><span class="msg-txt">Oii [nome]! 🤍</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
+    <p style="font-size:12px;color:var(--gray);margin:10px 0 8px">Se quiser personalizar (a direcional vem depois da resposta dela do mesmo jeito):</p>
     <div class="msg-box"><div class="msg-label">Seguidora nova</div><span class="msg-txt">Oii [nome]! Vi que tu chegou por aqui agora 🤍 Fiquei curiosa: o que te fez me seguir? Tu já vende algum serviço ou produto pelo Instagram?</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
     <div class="msg-box"><div class="msg-label">Curtiu ou respondeu algo teu</div><span class="msg-txt">Oii [nome]! Vi que tu curtiu o meu post sobre [tema] 🥹 Ele fez sentido pra fase que tu tá vivendo agora?</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
     <div class="msg-box"><div class="msg-label">Perfil do nicho (ainda não te conhece)</div><span class="msg-txt">Oii [nome]! Cheguei no teu perfil por [onde achou] e amei [detalhe real do perfil dela] ✨ Me conta: tu já vende pelo Instagram ou ainda tá organizando essa parte?</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
 
-    <div class="section-title" style="margin-top:14px"><span>2️⃣ Depois que ela responder: escuta, valida, e passa a palavra</span></div>
+    <div class="section-title" style="margin-top:14px"><span>2️⃣ Se ela continuar conversando contigo: escuta, valida, e passa a palavra</span></div>
     <p style="font-size:12px;color:var(--gray);margin-bottom:8px">Responde primeiro o que ela contou (1 frase tua, de verdade). Depois escolhe a mensagem pela fase dela:</p>
     <div class="msg-box"><div class="msg-label">Ainda tá conhecendo / sem fase clara → GRUPO (gratuito)</div><span class="msg-txt">Eu conheço esse sentimento, vivi isso também 🤍 Eu tenho um grupo gratuito onde compartilho ideias e conteúdo toda semana, acho que vai te ajudar muito agora. Me responde só a palavra GRUPO aqui que eu te mando o link certinho.</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
     <div class="msg-box"><div class="msg-label">Perfil não vende / não cresce → BUSSOLA (GPS)</div><span class="msg-txt">Ah, isso é muito mais comum do que parece, e quase nunca é falta de postar. Eu faço uma análise completa do perfil que mostra exatamente onde tá travando. Me responde só BUSSOLA que eu te mando como funciona 👇</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector('.msg-txt').innerText)">📋 Copiar</button></div>
@@ -2141,14 +2144,15 @@ function showPage(id, el) {
 const ROBO_URL = 'https://robo-emillyn.emillynamorim-ass.workers.dev/painel';
 const ROBO_CHAVE_KEY = 'ea_robo_chave';
 const ROBO_PRODUTOS = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'Comunidade BEST', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização',
-  'BOAS-VINDAS': 'Mensagem sem palavra-chave (conversa nova)', MENU: 'Menu “Vender pelo Insta”', FALAR: 'Botão “Falar contigo”', PUBLI: 'Botão “Quero uma publi sua” (marcas)',STORY: 'Alguém te marcou no story', LEMBRETE: 'Lembrete 3 h depois do link' };
+  'BOAS-VINDAS': 'Mensagem sem palavra-chave (conversa nova)', DIRECIONAL: 'Resposta ao teu “oii” (prospecção)',MENU: 'Menu “Vender pelo Insta”', FALAR: 'Botão “Falar contigo”', PUBLI: 'Botão “Quero uma publi sua” (marcas)',STORY: 'Alguém te marcou no story', LEMBRETE: 'Lembrete 3 h depois do link' };
 // Palavra -> opção "Interesse" do CRM
 const ROBO_INTERESSE = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'BEST Criadora', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização', PUBLI: 'Publi (marca)' };
-const ROBO_ORIGEM = { direct: 'direct', botao: 'direct', mensagem: 'direct', comentario: 'comentário', story: 'marcação em story' };
+const ROBO_ORIGEM = { direct: 'direct', botao: 'direct', mensagem: 'direct', comentario: 'comentário', story: 'marcação em story', prospeccao: 'prospecção (teu oii)' };
 const ROBO_TIPOS = {
   respondeu_direct: ['💬', 'Respondeu no direct', 'badge-green'],
   respondeu_comentario: ['💭', 'Respondeu comentário', 'badge-blue'],
   boas_vindas: ['👋', 'Boas-vindas (conversa nova)', 'badge-green'],
+  prospeccao: ['🎯', 'Respondeu teu oii: mandou a direcional', 'badge-green'],
   agradeceu_story: ['📸', 'Agradeceu marcação no story', 'badge-purple'],
   lembrete: ['⏰', 'Mandou lembrete', 'badge-yellow'],
   pausado: ['⏸️', 'Ficou quieto (tu respondeu à mão)', 'badge-gray'],
@@ -2255,7 +2259,7 @@ function roboSincronizarCRM(leads) {
 }
 // ---- Sub-aba "Leads": cada pessoa, o caminho dela e o próximo passo ----
 let roboFiltroLeads = 'todos';
-const ROBO_BOTAO_NOME = { MENU_VENDER: 'Vender pelo Insta', GRUPO_1: 'Grupo gratuito', FALAR_1: 'Falar contigo', PUBLI_1: 'Quero uma publi sua', GPS_1: 'Perfil que vende', GPS_2: 'Adorei! (GPS)',
+const ROBO_BOTAO_NOME = { SO_OI: 'Só dando um oi', MENU_VENDER: 'Vender pelo Insta',GRUPO_1: 'Grupo gratuito', FALAR_1: 'Falar contigo', PUBLI_1: 'Quero uma publi sua', GPS_1: 'Perfil que vende', GPS_2: 'Adorei! (GPS)',
   MONETIZA_1: 'Ganhar com marcas', RENDA_1: 'Renda extra', ESCRITORIO_1: 'Organizar o negócio', BEST_1: 'Criar com constância' };
 const ROBO_QUENTES = ['ESTRUTURA', 'MONETIZA', 'CONSULTORIA', 'BUSSOLA', 'PUBLI'];
 function roboPalavraDe(passo) {
@@ -2268,6 +2272,7 @@ function roboEventoTexto(h) {
   if (h.c === 'lembrete') return '⏰ Recebeu o lembrete';
   if (h.c === 'story') return '📸 Te marcou num story';
   if (h.c === 'mensagem') return '👋 Mandou mensagem e recebeu as boas-vindas';
+  if (h.c === 'prospeccao') return '🎯 Respondeu teu oii e recebeu a direcional';
   if (h.c === 'comentario') return '💭 Comentou ' + (pal || h.p) + ' num post';
   if (h.c === 'botao') return '👆 Tocou em “' + (ROBO_BOTAO_NOME[h.p] || h.p) + '”';
   return '💬 Mandou ' + (pal || h.p) + ' no direct';
@@ -2281,6 +2286,7 @@ function roboProximoPasso(l) {
   if (p.includes('BUSSOLA')) return ['🔥', 'Quer o GPS do Perfil: confere se chamou no WhatsApp; se não, puxa conversa no direct.'];
   if (p.includes('DINDIN') || p.includes('CAFE') || p.includes('BEST')) return ['🛒', 'Recebeu o link de compra. Se não comprar em 2 dias, pergunta o que ela achou.'];
   if (p.includes('GRUPO')) return ['🤝', 'Vê se ela entrou no grupo e dá as boas-vindas lá.'];
+  if (passos.includes('SO_OI')) return ['🤍', 'Só quis dar um oi: responde com carinho e interage nos stories dela pra criar relação.'];
   return ['🌱', 'Ainda não escolheu nada: pergunta da fase dela (roteiro em Processos).'];
 }
 function roboFiltrarLeads(f) {
@@ -2371,7 +2377,7 @@ function roboDesenhar(d) {
         });
       });
     });
-    t.dm = t.direct + t.mensagem;
+    t.dm = t.direct + t.mensagem + (t.prospeccao || 0);
     return t;
   };
   const hoje = somar(1), sete = somar(7), trinta = somar(30), tudo = somar(0);
@@ -2426,7 +2432,7 @@ function roboDesenhar(d) {
   for (let i = 13; i >= 0; i--) {
     const dia = roboDiaBR(i);
     let dir = 0, com = 0;
-    Object.values(dias[dia] || {}).forEach(c => { dir += (c.direct || 0) + (c.mensagem || 0) + (c.story || 0); com += c.comentario || 0; });
+    Object.values(dias[dia] || {}).forEach(c => { dir += (c.direct || 0) + (c.mensagem || 0) + (c.story || 0) + (c.prospeccao || 0); com += c.comentario || 0; });
     serie.push({ dia, dir, com });
   }
   const maxS = Math.max(1, ...serie.map(s => s.dir + s.com));
