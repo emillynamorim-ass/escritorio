@@ -2416,7 +2416,7 @@ function roboFxMontar() {
     const kids = [];
     if (prof < 7) {
       (m.botoes || []).forEach(b => kids.push(msg(b.vai_para, 'toca em “' + b.titulo + '”', 'botao', prof + 1)));
-      if ((f.followupDepoisDe || []).includes(passo) && M.FOLLOWUP) kids.push(msg('FOLLOWUP', horas + ' h sem responder', 'tempo', 7));
+      if ((f.followupDepoisDe || []).includes(passo) && M.FOLLOWUP) kids.push(msg('FOLLOWUP', horas + ' h sem responder (só no direct, não em comentário)', 'tempo', 7));
     }
     return { tipo: passo === 'FOLLOWUP' ? 'lembrete' : 'msg', passo, via, viaTipo, m, kids };
   };
@@ -2427,7 +2427,7 @@ function roboFxMontar() {
   return [
     { tipo: 'gatilho', id: 'g-oii', nome: '🎯 Respondeu o teu “oii”', sub: 'Tu puxou a conversa à mão (prospecção) e ela respondeu pela 1ª vez.', kids: [msg('DIRECIONAL', null, null, 1)] },
     { tipo: 'gatilho', id: 'g-nova', nome: '💬 Mandou mensagem pela 1ª vez', sub: 'Escreveu qualquer coisa sem palavra-chave, sem conversa contigo nos últimos 30 dias.', kids: [msg('BOAS_VINDAS', null, null, 1)] },
-    { tipo: 'gatilho', id: 'g-palavra', nome: '🔑 Mandou uma palavra-chave', sub: 'No direct ou comentando num post.' + pub, kids: palavras },
+    { tipo: 'gatilho', id: 'g-palavra', nome: '🔑 Mandou uma palavra-chave', sub: 'No direct ou comentando num post.' + pub + ' Quem só comentou recebe 1 mensagem (regra da Meta): o resto do fluxo só segue se ela responder no direct.', kids: palavras },
     { tipo: 'gatilho', id: 'g-story', nome: '📸 Te marcou num story', sub: 'No máximo 1 vez a cada 24 h por pessoa.', kids: [msg('STORY_MARCOU', null, null, 1)] }
   ];
 }
