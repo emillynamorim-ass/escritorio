@@ -3490,14 +3490,24 @@ function renderCalendario(){
         +'<div class="ag-resize" title="Puxe pra mudar a duração" style="position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize"></div>'
         +'</div>';
     });
-    // Tarefas: sempre por cima dos blocos, empilhadas sem se cobrirem
-    let ultimoFim=-1e9;
-    doDia.filter(agEhTarefa).sort((x,y)=>x.hora<y.hora?-1:1).forEach(a=>{
-      const cor=agCor(a),feito=!!a.feito;
-      const top=Math.max(px(agMin(a.hora)),ultimoFim+1);ultimoFim=top+TAREFA_H;
-      html+='<div class="ag-item" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+' · '+a.hora+(feito?' · feita':'')+' — arraste pra mudar o horário" style="position:absolute;top:'+top+'px;left:8px;right:3px;height:'+TAREFA_H+'px;display:flex;align-items:center;gap:4px;background:'+(feito?AG_FEITO:'#fff')+';border:1.5px solid '+(feito?AG_FEITO:cor)+';border-radius:6px;padding:0 4px;font-size:9.5px;cursor:grab;z-index:5;box-shadow:0 1px 4px rgba(58,42,34,.18);color:'+(feito?'#fff':'var(--brown)')+'">'
-        +agCaixinha(a,12)
-        +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;'+(feito?'text-decoration:line-through;opacity:.9':'')+'">'+escMetaEA(a.titulo)+'</span>'
+    // Tarefas: por cima dos blocos e com a altura do horário (início → fim).
+    // Quando cai em cima de um bloco, ocupa a metade da direita pra o bloco continuar visível.
+    const minTarefa=TAREFA_H/H_HEIGHT*60;
+    const tarefas=doDia.filter(agEhTarefa).map(a=>{const s=agMin(a.hora);let e=agMin(a.horafim);const temFim=e!=null&&e>s;if(!temFim)e=s+minTarefa;return {a,s,e,temFim};}).sort((x,y)=>x.s-y.s||y.e-x.e);
+    let gT=[],fimT=-1;
+    const fechaT=()=>{const fins=[];gT.forEach(it=>{let l=fins.findIndex(f=>f<=it.s);if(l<0){l=fins.length;fins.push(0);}fins[l]=it.e;it.lane=l;});gT.forEach(it=>it.n=fins.length);gT=[];};
+    tarefas.forEach(it=>{if(it.s>=fimT)fechaT();gT.push(it);fimT=Math.max(fimT,it.e);});fechaT();
+    tarefas.forEach(it=>{
+      const a=it.a,cor=agCor(a),feito=!!a.feito;
+      const sobreBloco=blocos.some(b=>b.s<it.e&&b.e>it.s);
+      const iniArea=sobreBloco?42:0, areaW=100-iniArea, largura=areaW/it.n, esq=iniArea+it.lane*largura;
+      const top=px(it.s), alt=Math.max(px(it.e)-top-2,TAREFA_H);
+      const alta=it.temFim&&alt>=TAREFA_H+14;
+      html+='<div class="ag-item" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+' · '+a.hora+(a.horafim?'–'+a.horafim:'')+(feito?' · feita':'')+' — arraste pra mudar o horário" style="position:absolute;top:'+top+'px;left:calc('+esq+'% + '+(sobreBloco?2:8)+'px);width:calc('+largura+'% - '+(sobreBloco?5:11)+'px);height:'+alt+'px;display:flex;flex-direction:column;gap:1px;background:'+(feito?AG_FEITO:'#fff')+';border:1.5px '+(alta&&!feito?'dashed':'solid')+' '+(feito?AG_FEITO:cor)+';border-radius:6px;padding:'+(alta?'3px 4px':'0 4px')+';justify-content:'+(alta?'flex-start':'center')+';font-size:9.5px;cursor:grab;z-index:5;box-shadow:0 1px 4px rgba(58,42,34,.18);color:'+(feito?'#fff':'var(--brown)')+';overflow:hidden">'
+        +'<div style="display:flex;align-items:center;gap:4px;min-width:0">'+agCaixinha(a,12)
+        +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;'+(feito?'text-decoration:line-through;opacity:.9':'')+'">'+escMetaEA(a.titulo)+'</span></div>'
+        +(alta?'<div class="ag-hora" style="opacity:.75;font-size:9px;padding-left:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+a.hora+' – '+a.horafim+'</div>':'')
+        +(it.temFim?'<div class="ag-resize" title="Puxe pra mudar a duração" style="position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize"></div>':'')
         +'</div>';
     });
     // Linha do "agora"
