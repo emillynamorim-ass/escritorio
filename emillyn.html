@@ -1437,6 +1437,19 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div class="tab-bar">
     <button class="tab-btn active" onclick="switchTab('robo','painel',this)">📊 Painel</button>
     <button class="tab-btn" onclick="switchTab('robo','leads',this)">👥 Leads <span id="robo-leads-novos" class="badge badge-pink" style="display:none;margin-left:4px"></span></button>
+    <button class="tab-btn" onclick="switchTab('robo','fluxos',this);roboFxDesenhar()">🗺️ Fluxos</button>
+  </div>
+  <div id="robo-fluxos" class="tab-content">
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-primary btn-sm" onclick="roboFxProximo()">▶ Próximo passo</button>
+      <button class="btn btn-ghost btn-sm" onclick="roboFxTudo(true)">Abrir tudo</button>
+      <button class="btn btn-ghost btn-sm" onclick="roboFxTudo(false)">Fechar tudo</button>
+      <button class="btn btn-ghost btn-sm" onclick="roboFxTelaCheia()">⛶ Tela cheia (pra foto)</button>
+      <label style="font-size:12px;color:var(--gray);display:flex;gap:4px;align-items:center;margin-left:6px"><input type="checkbox" id="fx-op-texto" onchange="roboFxDesenhar()"> Texto completo</label>
+      <label style="font-size:12px;color:var(--gray);display:flex;gap:4px;align-items:center"><input type="checkbox" id="fx-op-num" checked onchange="roboFxDesenhar()"> Números (30 dias)</label>
+    </div>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:10px">Clica num quadrinho pra abrir o caminho que vem depois dele. O <b>▶ Próximo passo</b> vai abrindo um por vez, bom pra explicar pro time ou gravar.</p>
+    <div id="fx-wrap" class="fx-wrap"><div class="fx-titulo">🤖 Como o meu robô do Instagram conversa</div><div id="fx-raiz" class="fx-raiz"></div></div>
   </div>
   <div id="robo-painel" class="tab-content active"><div id="robo-conteudo"></div></div>
   <div id="robo-leads" class="tab-content">
@@ -2350,7 +2363,148 @@ async function roboSincronizarAoAbrir() {
   } catch (e) { /* sem internet: tenta na próxima */ }
 }
 
+// ---------- 🗺️ Fluxos: diagrama clicável de todas as conversas do robô ----------
+// Cópia dos fluxos do robô (usada quando o painel ainda não carregou; o painel manda a versão do robô no ar em d.fluxo)
+const ROBO_FLUXO_PADRAO = {
+  palavras: { cafe: 'ESCRITORIO_1', bussola: 'GPS_1', grupo: 'GRUPO_1', best: 'BEST_1', estrutura: 'ESTRUTURA_1', dindin: 'RENDA_1', monetiza: 'MONETIZA_1', consultoria: 'MONETIZA_1' },
+  followupDepoisDe: ['ESCRITORIO_1', 'RENDA_1', 'BEST_1', 'GPS_2', 'ESTRUTURA_1', 'MONETIZA_1'],
+  followupHoras: 3,
+  respostaPublica: 'Te chamei no direct! 🤍',
+  mensagens: {
+    GPS_1: { texto: 'Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do teu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro teu perfil crescer e vender, pra tu ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜', botoes: [{ titulo: 'Adorei!', vai_para: 'GPS_2' }] },
+    GPS_2: { texto: 'Perfeito, já vou dar uma espiadinha no teu perfil 👀 As vagas são limitadas. Me chama no WhatsApp que eu te digo se ainda tenho datas disponíveis pra ti 😄\n\n{wa:Oi Emillyn! Vim pelo Instagram e quero saber do GPS do Perfil}' },
+    BEST_1: { texto: 'Oii! Que bom 🎀 A Comunidade Best Criadora é pra destravar a criação de conteúdo e manter a constância: toda semana aula ao vivo com correção de conteúdos, ideias prontas pra todos os dias do mês com exemplos por nicho, banco de ganchos e grupo de suporte. São R$87,90 por mês.\n\nTudo aqui: {best}' },
+    GRUPO_1: { texto: 'Oii! Que bom ter tu por aqui 🤍 O grupo gratuito é onde eu compartilho conteúdo e ideias toda semana. Entra por aqui:\n\n{grupo}' },
+    ESTRUTURA_1: { texto: 'Que bom que tu quer saber da Mentoria Estrutura! ✨ É o meu acompanhamento de 12 meses, o mais completo que eu ofereço, e as vagas são poucas. Me chama no WhatsApp que eu te conto tudo:\n\n{wa:Oi Emillyn! Vim pelo Instagram e quero saber da Mentoria Estrutura}' },
+    RENDA_1: { texto: 'Oii! 🔥 O Renda Extra Sem Criar Nada Novo é a minha cartilha pra tu criar uma nova fonte de renda com o que tu já tem, além do teu serviço ou produto, sem precisar de mais seguidores. Vem com o passo a passo de 7 dias pra começar. São R$57.\n\nTudo aqui: {rendaExtra}' },
+    MONETIZA_1: { texto: 'Oii! A Consultoria de Monetização é pra quem já tem audiência e quer começar a ser paga pelas marcas: permuta, publi, mídia kit e negociação. Me chama no WhatsApp que eu te explico como funciona:\n\n{wa:Oi Emillyn! Vim pelo Instagram e quero saber da Consultoria de Monetização}' },
+    ESCRITORIO_1: { texto: 'Oii! O Meu Negócio em Um Lugar é o meu escritório no Notion: conteúdo, clientes, financeiro e metas numa página só, pra tu saber por onde começar o dia antes do café esfriar ☕\n\nTudo aqui: {meuNegocio}' },
+    BOAS_VINDAS: { texto: 'Oii, que bom te ver por aqui! 🤍 Me conta: o que tu tá buscando agora?', botoes: [{ titulo: 'Vender pelo Insta', vai_para: 'MENU_VENDER' }, { titulo: 'Grupo gratuito', vai_para: 'GRUPO_1' }, { titulo: 'Falar contigo', vai_para: 'FALAR_1' }, { titulo: 'Quero uma publi sua', vai_para: 'PUBLI_1' }] },
+    PUBLI_1: { texto: 'Que demais! 🤍 Me chama no WhatsApp por aqui que a gente conversa sobre a publi:\n\n{wa:Oii, quero uma publi sua}' },
+    DIRECIONAL: { texto: 'Aaah que bom que tu respondeu! 🤍 Eu adoro conhecer quem chega por aqui. Me conta: em qual dessas tu tá agora?', botoes: [{ titulo: 'Vender pelo Insta', vai_para: 'MENU_VENDER' }, { titulo: 'Grupo gratuito', vai_para: 'GRUPO_1' }, { titulo: 'Quero uma publi sua', vai_para: 'PUBLI_1' }, { titulo: 'Só dando um oi 🤍', vai_para: 'SO_OI' }] },
+    SO_OI: { texto: 'Amei ter tu por aqui! 🤍 Aproveita pra maratonar o conteúdo, e qualquer dúvida que tiver é só comentar que te dou toda a atenção.' },
+    MENU_VENDER: { texto: 'Amo! Então me diz qual é a tua fase agora 👇', botoes: [{ titulo: 'Perfil que vende', vai_para: 'GPS_1' }, { titulo: 'Ganhar com marcas', vai_para: 'MONETIZA_1' }, { titulo: 'Renda extra', vai_para: 'RENDA_1' }, { titulo: 'Organizar o negócio', vai_para: 'ESCRITORIO_1' }, { titulo: 'Criar com constância', vai_para: 'BEST_1' }] },
+    FALAR_1: { texto: 'Claro! Pode escrever aqui mesmo que eu te respondo assim que ler tua mensagem 🤍 Se for mais rápido pra ti, me chama no WhatsApp:\n\n{wa:Oi Emillyn! Vim pelo Instagram e queria falar contigo}' },
+    STORY_MARCOU: { texto: 'Aaah, obrigada por me marcar! 🥹🤍 Já vi teu story e amei. Se quiser conhecer melhor o que eu faço, toca aqui embaixo 👇', botoes: [{ titulo: 'Quero conhecer', vai_para: 'MENU_VENDER' }] },
+    FOLLOWUP: { texto: 'Oii, passando rapidinho aqui 🤍 Conseguiu dar uma olhada no que eu te mandei? Se ficou alguma dúvida, é só me responder que eu mesma te ajudo.' }
+  }
+};
+const ROBO_FX_NOMES = { BOAS_VINDAS: 'Boas-vindas', DIRECIONAL: 'Mensagem direcional', MENU_VENDER: 'Menu: qual a tua fase', GPS_1: 'GPS do Perfil', GPS_2: 'GPS: chama no WhatsApp', BEST_1: 'Comunidade Best Criadora', GRUPO_1: 'Grupo gratuito', ESTRUTURA_1: 'Mentoria Estrutura', RENDA_1: 'Renda Extra (R$57)', MONETIZA_1: 'Consultoria de Monetização', ESCRITORIO_1: 'Meu Negócio em Um Lugar', PUBLI_1: 'Quero uma publi', SO_OI: 'Só dando um oi', FALAR_1: 'Falar contigo', STORY_MARCOU: 'Agradece a marcação', FOLLOWUP: 'Lembrete' };
+const ROBO_FX_LINKS = { best: 'página da Comunidade Best', meuNegocio: 'página do Meu Negócio', grupo: 'link do grupo', rendaExtra: 'página do Renda Extra' };
+let roboFxAbertos = new Set();
+let roboFxArvore = [];
+
+function roboFxFluxo() { return (roboDados && roboDados.fluxo && roboDados.fluxo.mensagens) ? roboDados.fluxo : ROBO_FLUXO_PADRAO; }
+function roboFxContagem() { // pessoas que receberam cada mensagem nos últimos 30 dias
+  const cont = {};
+  const dias = (roboDados && roboDados.stats && roboDados.stats.dias) || null;
+  if (!dias) return null;
+  for (let i = 0; i < 30; i++) {
+    Object.entries(dias[roboDiaBR(i)] || {}).forEach(([passo, canais]) => {
+      cont[passo] = (cont[passo] || 0) + Object.values(canais || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    });
+  }
+  return cont;
+}
+// Monta a árvore: gatilhos → mensagens → botões → próximas mensagens (+ lembrete)
+function roboFxMontar() {
+  const f = roboFxFluxo();
+  const M = f.mensagens || {};
+  const horas = f.followupHoras || 3;
+  const msg = (passo, via, viaTipo, prof) => {
+    const m = M[passo] || { texto: '(mensagem não encontrada)' };
+    const kids = [];
+    if (prof < 7) {
+      (m.botoes || []).forEach(b => kids.push(msg(b.vai_para, 'toca em “' + b.titulo + '”', 'botao', prof + 1)));
+      if ((f.followupDepoisDe || []).includes(passo) && M.FOLLOWUP) kids.push(msg('FOLLOWUP', horas + ' h sem responder', 'tempo', 7));
+    }
+    return { tipo: passo === 'FOLLOWUP' ? 'lembrete' : 'msg', passo, via, viaTipo, m, kids };
+  };
+  const porPasso = {};
+  Object.entries(f.palavras || {}).forEach(([p, passo]) => { (porPasso[passo] = porPasso[passo] || []).push(p.toUpperCase()); });
+  const palavras = Object.entries(porPasso).map(([passo, ps]) => msg(passo, ps.join(' · '), 'palavra', 1));
+  const pub = f.respostaPublica ? ' Se for comentário, responde também em público: “' + f.respostaPublica + '”.' : '';
+  return [
+    { tipo: 'gatilho', id: 'g-oii', nome: '🎯 Respondeu o teu “oii”', sub: 'Tu puxou a conversa à mão (prospecção) e ela respondeu pela 1ª vez.', kids: [msg('DIRECIONAL', null, null, 1)] },
+    { tipo: 'gatilho', id: 'g-nova', nome: '💬 Mandou mensagem pela 1ª vez', sub: 'Escreveu qualquer coisa sem palavra-chave, sem conversa contigo nos últimos 30 dias.', kids: [msg('BOAS_VINDAS', null, null, 1)] },
+    { tipo: 'gatilho', id: 'g-palavra', nome: '🔑 Mandou uma palavra-chave', sub: 'No direct ou comentando num post.' + pub, kids: palavras },
+    { tipo: 'gatilho', id: 'g-story', nome: '📸 Te marcou num story', sub: 'No máximo 1 vez a cada 24 h por pessoa.', kids: [msg('STORY_MARCOU', null, null, 1)] }
+  ];
+}
+function roboFxTexto(t) {
+  let fim = [];
+  let s = String(t || '').replace(/\{wa:[^}]*\}/g, () => { fim.push('📲 Vai pro teu WhatsApp'); return ''; })
+    .replace(/\{(\w+)\}/g, (_, k) => { fim.push('🔗 ' + (ROBO_FX_LINKS[k] || 'link')); return ''; })
+    .replace(/Tudo aqui:\s*$/m, '').trim();
+  return { s, fim: [...new Set(fim)] };
+}
+function roboFxNo(n, path, cont) {
+  const aberto = roboFxAbertos.has(path);
+  const temKids = n.kids && n.kids.length;
+  let card;
+  if (n.tipo === 'gatilho') {
+    card = '<div class="fx-nome"><span>' + roboEsc(n.nome) + '</span></div><div class="fx-sub">' + roboEsc(n.sub) + '</div>';
+  } else {
+    const tx = roboFxTexto(n.m.texto);
+    const num = cont ? '<span class="fx-num" title="Pessoas que receberam essa mensagem nos últimos 30 dias">👥 ' + (cont[n.passo] || 0) + '</span>' : '';
+    card = '<div class="fx-nome"><span>' + roboEsc(ROBO_FX_NOMES[n.passo] || n.passo) + '</span>' + num + '</div>'
+      + '<div class="fx-txt">' + roboEsc(tx.s) + '</div>'
+      + ((n.m.botoes || []).length ? '<div class="fx-botoes">' + n.m.botoes.map(b => '<span class="fx-botao">' + roboEsc(b.titulo) + '</span>').join('') + '</div>' : '')
+      + tx.fim.map(x => '<div class="fx-fim">' + roboEsc(x) + '</div>').join(' ');
+  }
+  if (temKids && !aberto) card += '<div class="fx-mais">▸ ' + n.kids.length + (n.kids.length === 1 ? ' caminho' : ' caminhos') + ' · clica pra abrir</div>';
+  if (!temKids && n.tipo !== 'gatilho') card += (n.m.botoes || []).length ? '' : '<div class="fx-sub" style="margin-top:6px">✔ fim do caminho' + (n.tipo === 'lembrete' ? ' (se ela responder, quem responde é tu)' : '') + '</div>';
+  const via = n.via ? '<div class="fx-via ' + (n.viaTipo || '') + '">' + roboEsc(n.via) + '</div><br>' : '';
+  const cls = 'fx-card ' + (n.tipo === 'gatilho' ? 'gatilho' : n.tipo === 'lembrete' ? 'lembrete' : '') + (aberto && temKids ? ' aberto' : '');
+  let html = '<div class="fx-row"><div>' + via + '<div class="' + cls + '" data-fx="' + path + '" onclick="roboFxAlternar(\'' + path + '\')">' + card + '</div></div>';
+  if (temKids && aberto) html += '<div class="fx-kids">' + n.kids.map((k, i) => '<div class="fx-kid">' + roboFxNo(k, path + '-' + i, cont) + '</div>').join('') + '</div>';
+  return html + '</div>';
+}
+function roboFxDesenhar() {
+  const raiz = document.getElementById('fx-raiz');
+  if (!raiz) return;
+  roboFxArvore = roboFxMontar();
+  const wrap = document.getElementById('fx-wrap');
+  wrap.classList.toggle('fx-completo', document.getElementById('fx-op-texto').checked);
+  const comNum = document.getElementById('fx-op-num').checked;
+  const cont = comNum ? roboFxContagem() : null;
+  wrap.classList.toggle('fx-sem-num', !cont);
+  raiz.innerHTML = roboFxArvore.map((n, i) => roboFxNo(n, 'n' + i, cont)).join('');
+}
+function roboFxAlternar(path) {
+  if (roboFxAbertos.has(path)) [...roboFxAbertos].forEach(p => { if (p === path || p.startsWith(path + '-')) roboFxAbertos.delete(p); });
+  else roboFxAbertos.add(path);
+  roboFxDesenhar();
+}
+function roboFxTodos(fn) { // percorre na ordem de leitura (largura): visita cada nó com seu caminho
+  const fila = roboFxArvore.map((n, i) => [n, 'n' + i]);
+  while (fila.length) { const [n, p] = fila.shift(); if (fn(n, p) === false) return; (n.kids || []).forEach((k, i) => fila.push([k, p + '-' + i])); }
+}
+function roboFxProximo() {
+  if (!roboFxArvore.length) roboFxDesenhar();
+  let alvo = null;
+  const visivel = p => { const partes = p.split('-'); for (let i = 1; i < partes.length; i++) if (!roboFxAbertos.has(partes.slice(0, i).join('-'))) return false; return true; };
+  roboFxTodos((n, p) => { if (n.kids && n.kids.length && !roboFxAbertos.has(p) && visivel(p)) { alvo = p; return false; } });
+  if (!alvo) { showToast('Todos os caminhos já estão abertos 🤍'); return; }
+  roboFxAbertos.add(alvo);
+  roboFxDesenhar();
+  const el = document.querySelector('[data-fx="' + alvo + '"]');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+}
+function roboFxTudo(abrir) {
+  if (!roboFxArvore.length) roboFxArvore = roboFxMontar();
+  roboFxAbertos = new Set();
+  if (abrir) roboFxTodos((n, p) => { if (n.kids && n.kids.length) roboFxAbertos.add(p); });
+  roboFxDesenhar();
+}
+function roboFxTelaCheia() {
+  const w = document.getElementById('fx-wrap');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (w.requestFullscreen) w.requestFullscreen().catch(() => {});
+}
+
 function roboDesenhar(d) {
+  if (document.getElementById('robo-fluxos') && document.getElementById('robo-fluxos').classList.contains('active')) roboFxDesenhar();
   const box = document.getElementById('robo-conteudo');
   const status = document.getElementById('robo-status');
   const dias = (d.stats && d.stats.dias) || {};
