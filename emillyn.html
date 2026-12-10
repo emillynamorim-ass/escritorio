@@ -554,6 +554,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <button class="tab-btn" onclick="switchTab('crm','kanban',this)">Kanban</button>
     <button class="tab-btn" onclick="switchTab('crm','propostas',this);renderPropostas()">📄 Propostas</button>
     <button class="btn btn-ghost btn-sm" id="crm-btn-robo" style="margin-left:auto" onclick="crmAlternarRobo(this)">🤖 Só os do robô</button>
+    <button class="btn btn-primary btn-sm" onclick="abrirColarAssistente()" title="Cola o bloco CRM-EA que o assistente de vendas entrega">💬 Colar do assistente</button>
   </div>
   <div id="crm-propostas" class="tab-content"><div id="propostas-lista"></div></div>
   <div id="crm-lista" class="tab-content active">
@@ -1075,7 +1076,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 
   <div class="section"><div class="section-title"><span>🛍 Serviços & Preços</span></div>
     <table><thead><tr><th>Serviço</th><th>Valor</th><th>CTA</th><th>Status</th></tr></thead><tbody>
-      <tr style="background:#fff8f0"><td style="font-weight:600">🗺️ GPS do Perfil</td><td>R$447,90</td><td>Comenta GPS 👇🏻</td><td><span class="badge badge-orange">Foco Nov/2026</span></td></tr>
+      <tr style="background:#fff8f0"><td style="font-weight:600">🗺️ GPS do Perfil</td><td>R$497,90</td><td>Comenta GPS 👇🏻</td><td><span class="badge badge-orange">Foco Nov/2026</span></td></tr>
       <tr><td>🎀 BEST Criadora</td><td>R$87,90/mês</td><td>Link na bio 🎀</td><td><span class="badge badge-pink">Ativo</span></td></tr>
       <tr><td>💰 Consultoria de Monetização</td><td>R$747,90</td><td>WhatsApp direto</td><td><span class="badge badge-purple">Ativo</span></td></tr>
       <tr><td style="padding-left:24px;color:var(--gray);font-size:11px">↳ Site para Link na Bio</td><td style="font-size:11px;color:var(--gray)">R$147,90</td><td style="font-size:11px;color:var(--gray)">Upsell na proposta</td><td><span class="badge badge-gray">Add-on</span></td></tr>
@@ -1178,7 +1179,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
         </div>
         <div style="display:flex;align-items:center;gap:5px;margin-top:6px">
           <span style="font-size:10px;color:var(--gray)">Próximo passo →</span>
-          <span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:600">GPS do Perfil R$447,90</span>
+          <span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:600">GPS do Perfil R$497,90</span>
         </div>
       </div>
       <div style="background:#fdf8f5;border-radius:10px;padding:14px;border-left:4px solid #fde047">
@@ -1193,7 +1194,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
         </div>
         <div style="display:flex;align-items:center;gap:5px;margin-top:6px">
           <span style="font-size:10px;color:var(--gray)">Próximo passo →</span>
-          <span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:600">GPS do Perfil R$447,90</span>
+          <span style="background:#ede9fe;color:#5b21b6;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:600">GPS do Perfil R$497,90</span>
         </div>
       </div>
     </div>
@@ -1543,7 +1544,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 
   <div class="section"><div class="section-title"><span>🤖 ManyChat — GPS ("Comenta GPS")</span></div>
     <div class="msg-box"><div class="msg-label">Mensagem 1</div>Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜<br><em style="color:var(--gray)">[Botão: Adorei!]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do seu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro seu perfil crescer e vender, pra você ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜')">📋 Copiar</button></div>
-    <div class="msg-box"><div class="msg-label">Mensagem 2</div>Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄<br><em style="color:var(--gray)">[Botão: Eu queroo → link WPP]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$447,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄')">📋 Copiar</button></div>
+    <div class="msg-box"><div class="msg-label">Mensagem 2</div>Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$497,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄<br><em style="color:var(--gray)">[Botão: Eu queroo → link WPP]</em><button class="copy-btn msg-copy" onclick="copyText(this,'Perfeito, já vou dar uma espiadinha no seu perfil 👀 O investimento é R$497,90 e as vagas são limitadas. Quer saber se ainda tenho datas disponíveis para você? 😄')">📋 Copiar</button></div>
   </div>
   <div class="section"><div class="section-title"><span>✅ Checklist antes de publicar</span></div>
     <div class="prose"><ul><li>Tem âncora pessoal (história ou situação real)?</li><li>O gancho cria tensão nos primeiros 3 segundos?</li><li>O CTA é específico — comenta GPS / BEST / link na bio?</li><li>Tem pelo menos 1 dado ou referência de autoridade?</li><li>Está alinhado com o foco da semana?</li><li>Maternidade aparece como contexto — nunca tema central?</li></ul></div>
@@ -2088,7 +2089,7 @@ Carrossel · 12/11/2026
       <div class="form-group"><label>Nome *</label><input type="text" id="srv-nome" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="Nome"></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
-      <div class="form-group"><label>Valor</label><input type="text" id="srv-preco" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="R$447,90"></div>
+      <div class="form-group"><label>Valor</label><input type="text" id="srv-preco" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="R$497,90"></div>
       <div class="form-group"><label>Status</label><select id="srv-status" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%"><option value="foco">🔥 Foco do mês</option><option value="ativo">✅ Ativo</option><option value="pausado">⏸ Pausado</option><option value="inativo">❌ Inativo</option></select></div>
     </div>
     <div id="srv-extra-info" style="display:none">
@@ -2096,7 +2097,7 @@ Carrossel · 12/11/2026
         <div class="form-group"><label>Formato</label><select id="srv-formato" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%"><option value="">-- a definir --</option><option value="pdf">PDF / e-book</option><option value="notion">Notion template</option><option value="video">Minicurso em vídeo</option><option value="cartilha">Cartilha impressa</option><option value="combo">PDF + vídeos</option></select></div>
         <div class="form-group"><label>Lançamento</label><input type="text" id="srv-lancamento" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: Black Friday, Dezembro"></div>
       </div>
-      <div class="form-group" style="margin-bottom:10px"><label>Próximo passo no funil</label><input type="text" id="srv-proximo" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: GPS do Perfil R$447,90"></div>
+      <div class="form-group" style="margin-bottom:10px"><label>Próximo passo no funil</label><input type="text" id="srv-proximo" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: GPS do Perfil R$497,90"></div>
     </div>
     <div class="form-group" style="margin-bottom:10px"><label>📋 Descrição</label><textarea id="srv-descricao" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
     <div class="form-group" style="margin-bottom:10px"><label>🎯 Público-alvo</label><textarea id="srv-publico" style="width:100%;min-height:50px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
@@ -2843,7 +2844,7 @@ function saveCRMData() { EAStore.setItem(CRM_KEY, JSON.stringify(crmData)); }
 function getWPPMsg(lead) {
   const nome = lead['Nome']||''; const estagio = lead['Estágio']||''; const interesse = lead['Interesse']||'';
   const msgs = {
-    'GPS do Perfil': { 'Lead frio': `Oi ${nome}! 🤍 Aqui é a Emillyn. Vi que você se interessou pelo GPS do Perfil — análise completa do teu Instagram com plano de ação de 30 dias. Quer saber mais?`, 'Conversa iniciada': `Oi ${nome}! Aqui é a Emillyn 🤍 Passando pra ver se ficou alguma dúvida sobre o GPS. São R$447,90 e as vagas são limitadas. Posso te reservar uma?`, 'Proposta enviada': `Oi ${nome}! 🎀 Passando pra saber se você teve chance de olhar a proposta do GPS. Tenho uma janela aberta essa semana pra te atender!` },
+    'GPS do Perfil': { 'Lead frio': `Oi ${nome}! 🤍 Aqui é a Emillyn. Vi que você se interessou pelo GPS do Perfil — análise completa do teu Instagram com plano de ação de 30 dias. Quer saber mais?`, 'Conversa iniciada': `Oi ${nome}! Aqui é a Emillyn 🤍 Passando pra ver se ficou alguma dúvida sobre o GPS. São R$497,90 e as vagas são limitadas. Posso te reservar uma?`, 'Proposta enviada': `Oi ${nome}! 🎀 Passando pra saber se você teve chance de olhar a proposta do GPS. Tenho uma janela aberta essa semana pra te atender!` },
     'BEST Criadora': { 'Lead frio': `Oi ${nome}! 🤍 Aqui é a Emillyn. Me conta: você já cria conteúdo ou tá começando do zero?`, 'Conversa iniciada': `Oi ${nome}! Aqui é a Emillyn 🎀 Passando pra ver se você já conhece a BEST Criadora — R$87,90/mês. Quer o link?`, 'Proposta enviada': `Oi ${nome}! 🤍 Emillyn aqui. Você chegou a ver o link da BEST? Essa semana ainda está com condição especial!` },
     'Consultoria Express': { 'Lead frio': `Oi ${nome}! 🤍 Aqui é a Emillyn. Vi que você se interessou pela consultoria express gratuita! Preenche esse formulário: https://forms.gle/o3bXAiRej7BFBPxz5 🎀` }
   };
@@ -2910,13 +2911,14 @@ function viewLead(i) {
       <div><div class="card-label">Interesse</div><div style="margin-top:4px">${badgeInteresse(lead['Interesse'])}</div></div>
       <div><div class="card-label">Estágio</div><div style="margin-top:4px">${badgeEstagio(lead['Estágio'])}</div></div>
       <div><div class="card-label">Valor</div><div style="margin-top:4px;font-weight:700">${lead['Valor']?'R$'+Number(lead['Valor']).toLocaleString('pt-BR',{minimumFractionDigits:2}):'—'}</div></div>
+      ${lead['Instagram']?`<div><div class="card-label">Instagram</div><div style="margin-top:4px;font-size:12px"><a href="https://instagram.com/${String(lead['Instagram']).replace(/^@/,'')}" target="_blank">${lead['Instagram']}</a></div></div>`:''}
       ${lead['Origem']?`<div><div class="card-label">Origem</div><div style="margin-top:4px;font-size:12px">${lead['Origem']}</div></div>`:''}
       ${lead['Conteudo']?`<div><div class="card-label">Conteúdo</div><div style="margin-top:4px;font-size:12px;color:var(--gray)">${lead['Conteudo']}</div></div>`:''}
     </div>
     ${wppLink?`<div><div class="card-label" style="margin-bottom:6px">💬 Mensagem WPP</div><div class="msg-box" style="margin:0">${getWPPMsg(lead)}</div><div style="display:flex;gap:6px;margin-top:8px"><a href="${wppLink}" target="_blank" class="btn btn-wpp btn-sm">💬 Abrir WhatsApp</a></div></div>`:''}
     ${lead['Followup']?`<div><div class="card-label">📅 Retornar em</div><p style="margin-top:4px;font-size:13px;font-weight:600;color:${lead['Followup']<today()?'#b03030':'#2a7a4f'}">${formatDate(lead['Followup'])}${lead['Followup']<today()?' ⚠️ vencido':''}</p></div>`:''}
     ${lead['Observações']?`<div><div class="card-label">Observações</div><p style="margin-top:5px;font-size:13px">${lead['Observações']}</p></div>`:''}
-    ${(lead.historico&&lead.historico.length)?`<div><div class="card-label" style="margin-bottom:8px">📋 Histórico de reuniões</div>${lead.historico.slice().reverse().map(h=>`<div style="border:1px solid #f0e0da;border-radius:8px;padding:10px;margin-bottom:8px"><div style="font-size:11px;font-weight:700;color:var(--pink-dark);margin-bottom:4px">${formatDate(h.data)} · ${h.titulo||h.tipo}</div>${h.notas_antes?`<div style="font-size:12px;color:#2563eb;margin-bottom:4px"><strong>Antes:</strong> ${h.notas_antes}</div>`:''} ${h.notas_depois?`<div style="font-size:12px;color:#2a7a4f"><strong>Depois:</strong> ${h.notas_depois}</div>`:''} ${(h.participantes&&h.participantes.length)?`<div style="font-size:11px;color:var(--gray);margin-top:4px">👥 ${h.participantes.map(p=>p.nome).join(', ')}</div>`:''}</div>`).join('')}</div>`:''}
+    ${(lead.historico&&lead.historico.length)?`<div><div class="card-label" style="margin-bottom:8px">📋 Histórico de reuniões</div>${lead.historico.slice().reverse().map(h=>`<div style="border:1px solid #f0e0da;border-radius:8px;padding:10px;margin-bottom:8px"><div style="font-size:11px;font-weight:700;color:var(--pink-dark);margin-bottom:4px">${formatDate(h.data)} · ${h.titulo||h.tipo}</div>${h.notas_antes?`<div style="font-size:12px;color:#2563eb;margin-bottom:4px"><strong>Antes:</strong> ${h.notas_antes}</div>`:''} ${h.notas_depois?`<div style="font-size:12px;color:#2a7a4f"><strong>Depois:</strong> ${h.notas_depois}</div>`:''} ${h.resumo?`<div style="font-size:12px;margin-bottom:4px"><strong>O que rolou:</strong> ${crmAsEsc(h.resumo)}</div>`:''} ${h.proximo?`<div style="font-size:12px;color:#2a7a4f"><strong>Próximo passo:</strong> ${crmAsEsc(h.proximo)}</div>`:''} ${(h.participantes&&h.participantes.length)?`<div style="font-size:11px;color:var(--gray);margin-top:4px">👥 ${h.participantes.map(p=>p.nome).join(', ')}</div>`:''}</div>`).join('')}</div>`:''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
       <button class="btn btn-primary btn-sm" onclick="closeModal('modal-view-lead');abrirProposta(null,${i})">📄 Montar proposta</button>
       <button class="btn btn-ghost btn-sm" onclick="editLead(${i});closeModal('modal-view-lead')">✏️ Editar</button>
@@ -2928,6 +2930,91 @@ function viewLead(i) {
 
 function deleteLead(i) {
   crmData.splice(i, 1); saveCRMData(); loadCRM(); showToast('Lead removido','success');
+}
+
+// ============================================================
+// ASSISTENTE DE VENDAS → CRM (cola o bloco "CRM-EA {...}")
+// ============================================================
+const CRM_AS_ESTAGIOS = ['Lead frio','Conversa iniciada','Proposta enviada','Fechado','Perdido'];
+const CRM_AS_INTERESSES = ['GPS do Perfil','BEST Criadora','Mentoria Estrutura','Consultoria de Monetização','Social Media','Jornada Criativa','Meu Negócio em Um Lugar','Renda Extra','Grupo gratuito','Publi (marca)','Outro'];
+function crmAsEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function crmAsArroba(s){ s = String(s || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?#].*$/,'').replace(/^@+/,'').toLowerCase(); return s ? '@' + s : ''; }
+function crmAsDigitos(s){ let d = String(s || '').replace(/\D/g,''); if (d.length > 11 && d.startsWith('55')) d = d.slice(2); return d; }
+function crmAsAchar(b){
+  const ar = crmAsArroba(b.instagram), tel = crmAsDigitos(b.telefone), nome = String(b.nome || '').trim().toLowerCase();
+  let i = ar ? crmData.findIndex(l => crmAsArroba(l['Instagram']) === ar) : -1;
+  if (i < 0 && tel.length >= 10) i = crmData.findIndex(l => crmAsDigitos(l['Telefone']) === tel);
+  if (i < 0 && nome) i = crmData.findIndex(l => !l['Instagram'] && String(l['Nome'] || '').trim().toLowerCase() === nome);
+  return i;
+}
+// Lê todos os blocos colados. Aceita a linha inteira "CRM-EA {...}" ou só o {...}.
+function crmAsLer(texto){
+  const blocos = [], erros = [];
+  const t = String(texto || '').replace(/[“”]/g, '"');
+  // acha cada {...} com chaves balanceadas (respeitando textos entre aspas)
+  const pegar = j => { let n = 0, aspas = false, esc = false; for (let k = j; k < t.length; k++) { const c = t[k];
+      if (aspas) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') aspas = false; continue; }
+      if (c === '"') aspas = true; else if (c === '{') n++; else if (c === '}' && --n === 0) return t.slice(j, k + 1); } return t.slice(j); };
+  const tenta = s => { try { const o = JSON.parse(s); if (o && typeof o === 'object') blocos.push(o); else erros.push(s.slice(0, 60)); } catch(e){ erros.push(s.slice(0, 60)); } };
+  let pos = 0, achou = false;
+  while ((pos = t.indexOf('CRM-EA', pos)) >= 0) { const j = t.indexOf('{', pos); if (j < 0) break; achou = true; const s = pegar(j); tenta(s); pos = j + s.length; }
+  if (!achou) { const j = t.indexOf('{'); if (j >= 0) tenta(pegar(j)); }
+  return { blocos, erros };
+}
+function crmAsAplicar(b){
+  const i = crmAsAchar(b), novo = i < 0;
+  if (novo && !String(b.nome || b.instagram || '').trim()) return { ok:false, msg:'bloco sem nome nem @' };
+  const lead = novo ? { 'Nome': b.nome || crmAsArroba(b.instagram), 'Canal': 'Instagram', 'Estágio': 'Lead frio', 'Interesse': 'Outro', 'Origem': '', 'Conteudo': '', 'Telefone': '', 'Observações': '', 'data': today(), 'Followup': '' } : crmData[i];
+  const antes = { est: lead['Estágio'] };
+  if (b.nome && (novo || !lead['Nome'] || /^@/.test(lead['Nome']))) lead['Nome'] = b.nome;
+  if (b.instagram) lead['Instagram'] = crmAsArroba(b.instagram);
+  if (crmAsDigitos(b.telefone)) lead['Telefone'] = crmAsDigitos(b.telefone); // sem 55: o botão do WhatsApp já põe
+  if (b.canal) lead['Canal'] = b.canal === 'WhatsApp' ? 'WhatsApp' : 'Instagram';
+  if (b.interesse && CRM_AS_INTERESSES.includes(b.interesse)) lead['Interesse'] = b.interesse;
+  if (b.estagio && CRM_AS_ESTAGIOS.includes(b.estagio)) lead['Estágio'] = b.estagio;
+  if (b.origem && novo) lead['Origem'] = b.origem;
+  if (b.retorno !== undefined) lead['Followup'] = /^\d{4}-\d{2}-\d{2}$/.test(String(b.retorno)) ? b.retorno : '';
+  const v = parseFloat(String(b.valor == null ? '' : b.valor).replace(',', '.'));
+  if (!isNaN(v) && v > 0) lead['Valor'] = v;
+  lead['data'] = today();
+  if (b.resumo || b.proximo) {
+    lead.historico = Array.isArray(lead.historico) ? lead.historico : [];
+    lead.historico.push({ data: today(), tipo: 'conversa', titulo: '💬 Assistente de vendas' + (b.fase ? ' · ' + b.fase : ''), resumo: b.resumo || '', proximo: b.proximo || '' });
+  }
+  if (novo) crmData.unshift(lead);
+  const mudou = !novo && antes.est !== lead['Estágio'] ? ' (' + antes.est + ' → ' + lead['Estágio'] + ')' : '';
+  return { ok:true, msg: (novo ? '🆕 Lead novo: ' : '✏️ Atualizado: ') + lead['Nome'] + mudou };
+}
+function abrirColarAssistente(){
+  let ov = document.getElementById('modal-colar-assistente');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'modal-colar-assistente'; ov.className = 'modal-overlay';
+    ov.innerHTML = `<div class="modal" style="max-width:560px">
+      <div class="modal-header"><h3>💬 Colar do assistente de vendas</h3><button class="modal-close" onclick="closeModal('modal-colar-assistente')">✕</button></div>
+      <p style="font-size:12px;color:var(--gray);margin:0 0 8px">Cola aqui o bloco <strong>CRM-EA</strong> que o assistente entregou no fim da resposta (pode colar vários de uma vez). Se o lead já existe (mesmo @, WhatsApp ou nome), ele é atualizado; se não, vira lead novo.</p>
+      <textarea id="cas-texto" rows="7" style="width:100%;font-family:monospace;font-size:11px" placeholder='CRM-EA {"nome":"Ana","instagram":"@ana", ...}'></textarea>
+      <div id="cas-status" style="font-size:12px;margin-top:8px;min-height:16px;line-height:1.6"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-colar-assistente')">Fechar</button>
+        <button class="btn btn-primary btn-sm" onclick="colarAssistenteSalvar()">Salvar no CRM</button>
+      </div></div>`;
+    document.body.appendChild(ov);
+  }
+  document.getElementById('cas-texto').value = ''; document.getElementById('cas-status').innerHTML = '';
+  openModal('modal-colar-assistente');
+  setTimeout(() => document.getElementById('cas-texto').focus(), 100);
+}
+function colarAssistenteSalvar(){
+  try { crmData = JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch { crmData = []; }
+  const { blocos, erros } = crmAsLer(document.getElementById('cas-texto').value);
+  const st = document.getElementById('cas-status');
+  if (!blocos.length) { st.innerHTML = '❌ Não achei nenhum bloco CRM-EA válido. Copia a linha inteira que começa com CRM-EA.'; return; }
+  const linhas = blocos.map(b => { const r = crmAsAplicar(b); return (r.ok ? '' : '⚠️ ') + crmAsEsc(r.msg); });
+  erros.forEach(e => linhas.push('⚠️ Bloco com erro (incompleto?): ' + crmAsEsc(e) + '…'));
+  saveCRMData(); loadCRM();
+  st.innerHTML = linhas.join('<br>');
+  document.getElementById('cas-texto').value = '';
+  showToast('CRM atualizado pelo assistente ✅', 'success');
 }
 
 function editLead(i) {
@@ -2977,7 +3064,11 @@ function saveLead() {
   const valor = parseFloat(document.getElementById('lead-valor').value);
   if (!isNaN(valor) && valor > 0) lead['Valor'] = valor;
   if (editIdx !== undefined && editIdx !== null) {
-    crmData[editIdx] = lead; btn._editIdx = null;
+    // mantém o que o formulário não mostra (histórico, @, roboId...)
+    const antigo = crmData[editIdx] || {};
+    const junto = Object.assign({}, antigo, lead);
+    if (lead['Valor'] === undefined) delete junto['Valor'];
+    crmData[editIdx] = junto; btn._editIdx = null;
   } else {
     crmData.unshift(lead);
   }
@@ -6022,7 +6113,7 @@ function adicionarCategoria(){
 // SERVIÇOS
 // ============================================================
 const SERVICOS_DEFAULT = [
-  {id:'s1',emoji:'🎯',nome:'GPS do Perfil',preco:'R$447,90',status:'foco',
+  {id:'s1',emoji:'🎯',nome:'GPS do Perfil',preco:'R$497,90',status:'foco',
    descricao:'Análise completa do perfil do Instagram da cliente + reunião de entrega com diagnóstico, estratégia e plano de ação personalizado.',
    publico:'Criadoras de conteúdo, empreendedoras e mães que sentem que o perfil não converte — estão perdidas no que postar ou como posicionar.',
    resultado:'A cliente sai com clareza total sobre o que mudar no perfil, um plano de ação com 3 prioridades e estratégia de conteúdo para o próximo mês.',
@@ -6076,7 +6167,7 @@ const INFOPRODUTOS_DEFAULT = [
    pitch:'Você tem audiência mas as marcas não estão te pagando. Esse guia mostra 3 caminhos reais que eu uso — com scripts e cases reais.',
    cta:'Link na bio · Comenta VIVER'},
   {id:'i2',emoji:'📋',nome:'Meu Negócio em Um Lugar',preco:'R$67',status:'ativo',tipo:'infoproduto',
-   formato:'notion',lancamento:'Dezembro',proximo:'GPS do Perfil R$447,90',
+   formato:'notion',lancamento:'Dezembro',proximo:'GPS do Perfil R$497,90',
    descricao:'Sistema completo no Notion para organizar o negócio antes do café esfriar — nunca mais perder o fio do dia.',
    publico:'Mães empreendedoras que acordam sem saber por onde começar.',
    resultado:'Rotina de negócio organizada, clareza diária sobre prioridades.',
@@ -6092,7 +6183,7 @@ const INFOPRODUTOS_DEFAULT = [
    pitch:'Você ainda depende de uma única fonte de renda? Esse guia mostra como criar outras entradas usando o Instagram que você já tem.',
    cta:'Comenta GUIA'},
   {id:'i4',emoji:'🤖',nome:'IA Treinada de Conteúdo',preco:'R$147',status:'inativo',tipo:'infoproduto',
-   formato:'combo',lancamento:'Em desenvolvimento',proximo:'GPS do Perfil R$447,90',
+   formato:'combo',lancamento:'Em desenvolvimento',proximo:'GPS do Perfil R$497,90',
    descricao:'IA treinada no seu tom de voz — cria roteiros, legendas e ganchos no seu jeito, sem soar como robô.',
    publico:'Criadoras que já têm base e querem produzir conteúdo mais rápido sem perder a voz.',
    resultado:'IA pronta pra usar que escreve como você — reduz tempo de criação em 60%.',
@@ -6720,7 +6811,7 @@ Retorne APENAS o JSON puro, sem markdown, sem explicações. Formato:
 (function atualizaServicos() {
   try {
     const SERVICOS_V2 = [
-      {id:'svc_gps',nome:'GPS do Perfil',emoji:'🗺️',preco:'R$447,90',status:'ativo',descricao:'Análise completa do perfil do Instagram: bio, feed, reels, stories e legenda. Saímos da reunião com um plano de ação real e calendário de conteúdo.',publico:'Mães empreendedoras e criadoras de conteúdo que querem crescer no Instagram e começar a vender',resultado:'Perfil reestruturado com estratégia clara, identidade definida e conteúdo que converte',tecnicas:'Análise de bio e identidade visual, diagnóstico de feed e reels, estudo do posicionamento, plano de ação com 3 prioridades, calendário de conteúdo por 30 dias',pitch:'Você já postou muito e ainda não sabe por que não está crescendo? No GPS eu analiso tudo e te entrego o diagnóstico real com um plano de ação.',cta:'Comenta GPS'},
+      {id:'svc_gps',nome:'GPS do Perfil',emoji:'🗺️',preco:'R$497,90',status:'ativo',descricao:'Análise completa do perfil do Instagram: bio, feed, reels, stories e legenda. Saímos da reunião com um plano de ação real e calendário de conteúdo.',publico:'Mães empreendedoras e criadoras de conteúdo que querem crescer no Instagram e começar a vender',resultado:'Perfil reestruturado com estratégia clara, identidade definida e conteúdo que converte',tecnicas:'Análise de bio e identidade visual, diagnóstico de feed e reels, estudo do posicionamento, plano de ação com 3 prioridades, calendário de conteúdo por 30 dias',pitch:'Você já postou muito e ainda não sabe por que não está crescendo? No GPS eu analiso tudo e te entrego o diagnóstico real com um plano de ação.',cta:'Comenta GPS'},
       {id:'svc_best',nome:'BEST Criadora',emoji:'🎀',preco:'R$87,90/mês',status:'ativo',descricao:'Assinatura mensal de criação de conteúdo. 4 encontros semanais, banco de ideias, desafio mensal, suporte no grupo e happy hour mensal.',publico:'Criadoras de conteúdo que querem consistência e comunidade no digital',resultado:'Postar toda semana com estratégia, ideias organizadas e suporte constante',tecnicas:'4 encontros semanais (segunda, terça, quarta, quinta), banco de ideias mensais, desafio de conteúdo, grupo de suporte, happy hour mensal',pitch:'Você some do Instagram porque não tem ideias ou não tem consistência? A BEST é a comunidade que te mantém postando com estratégia toda semana.',cta:'Link na bio 🎀'},
       {id:'svc_consult_monet',nome:'Consultoria de Monetização',emoji:'💰',preco:'R$747,90',status:'ativo',descricao:'Consultoria especializada em parcerias, publi, patrocínio e afiliação. Para criadoras com base estabelecida que querem ativar uma nova fonte de receita.',publico:'Criadoras com audiência estabelecida que querem monetizar o perfil com parcerias e publi',resultado:'Perfil posicionado para atrair marcas, mídia kit profissional, estratégia de prospecção e negociação',tecnicas:'Diagnóstico de monetização, estruturação de mídia kit, análise de nicho e público, estratégia de prospecção, scripts de negociação, plano de primeiras parcerias',pitch:'Você tem audiência mas não sabe como transformar isso em renda com marcas? A Consultoria de Monetização é o mapa pra você começar a ser paga pelo que você já faz.',cta:'WhatsApp direto'},
       {id:'svc_site_bio',nome:'Site para Link na Bio',emoji:'🔗',preco:'R$147,90',status:'ativo',descricao:'Página profissional no estilo site para o link da bio. Concentra parcerias ativas, serviços, produtos, outros perfis e divulgações em uma vitrine digital organizada.',publico:'Criadoras e empreendedoras que querem uma presença digital profissional fora do Instagram',resultado:'Vitrine digital organizada que converte e impressiona marcas e potenciais clientes',tecnicas:'Design personalizado, estrutura de conversão, integração com redes sociais, otimização mobile',pitch:'Sua bio do Instagram não consegue mostrar tudo que você faz. Um site profissional coloca tudo num só lugar — e impressiona as marcas na hora.',cta:'Adicional da Consultoria de Monetização'},
