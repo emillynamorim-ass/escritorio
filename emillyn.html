@@ -646,7 +646,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
     <div id="calc-resumo"></div>
     <div id="calc-produtos" style="margin-top:10px"></div>
-    <p style="font-size:11px;color:var(--gray);margin-top:8px">Preços cheios (a Kiwify desconta a taxa dela nos low tickets). Mude o preço ou a quantidade direto na tabela. Produto sem preço não entra na conta.</p>
+    <p style="font-size:11px;color:var(--gray);margin-top:8px">Preços cheios (a Kiwify desconta a taxa dela nos low tickets). Mude o preço ou a quantidade direto na tabela. Produto sem preço não entra na conta. Assinatura nova (Best) também entra nos meses seguintes: depois de vendida, lance como entrada recorrente.</p>
   </div>
 
   <div class="cards cards-2">
@@ -6122,17 +6122,23 @@ function renderCalcMeta(){
   const faltaInicioSemana=Math.max(0,c.meta-(garantido-vendidoSemana));
   const alvoSemana=semanas>0?faltaInicioSemana/semanas:0;
   const linha=(rot,val,cor)=>'<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:12px"><span style="color:var(--gray)">'+rot+'</span><strong'+(cor?' style="color:'+cor+'"':'')+'>'+val+'</strong></div>';
+  const passo=(n,tit,sub)=>'<p style="font-size:11px;font-weight:700;color:var(--brown);margin-bottom:2px">'+n+' · '+tit+'</p><p style="font-size:10.5px;color:var(--gray);margin-bottom:6px;line-height:1.4">'+sub+'</p>';
+  const total=(rot,val,cor)=>'<div style="display:flex;justify-content:space-between;padding:5px 0 2px;margin-top:3px;border-top:1.5px solid #f0e8e4;font-size:12.5px"><span style="font-weight:700;color:var(--brown)">'+rot+'</span><strong style="color:'+(cor||'var(--brown)')+'">'+val+'</strong></div>';
   let html='<div class="cards cards-3" style="margin-top:4px">';
-  html+='<div>'+linha('Já entrou',brl(recebido))+linha('Previsto (ainda entra)',brl(previsto))+linha('Falta para a meta mínima',falta>0?brl(falta):'✅ coberta',falta>0?'#d94040':'#2a7a4f')+'</div>';
+  html+='<div>'+passo('1','O que já está lançado no mês','Tudo que está em "Já entrou" e "Ainda vai entrar", inclusive as entradas fixas (Komprão, Bests, clientes).')
+    +linha('Já entrou',brl(recebido))+linha('Previsto (ainda entra)',brl(previsto))+total('Entradas já lançadas',brl(garantido))+'</div>';
   if(modo==='passado'){
     html+='<div style="grid-column:span 2;font-size:12px;color:var(--gray);padding-top:4px">Mês encerrado: '+(garantido>=c.meta?'✅ bateu a meta mínima ('+brl(garantido)+').':'ficou '+brl(c.meta-garantido)+' abaixo da meta mínima.')+'</div>';
   } else {
     const pct=alvoSemana>0?Math.min(100,Math.round(vendidoSemana/alvoSemana*100)):100;
-    html+='<div>'+linha(modo==='atual'?'Alvo desta semana':'Alvo por semana (4 semanas)',alvoSemana>0?brl(alvoSemana):'✅ nada',alvoSemana>0?'var(--brown)':'#2a7a4f')
-      +(modo==='atual'?linha('Entrou nesta semana (seg–dom)',brl(vendidoSemana))+'<div class="progress-bar" style="margin-top:4px"><div class="progress-fill" style="width:'+pct+'%"></div></div>':'')
-      +linha('Semanas que restam',String(semanas))+'</div>';
-    html+='<div>'+linha('Retirada + contas da PJ',brl(c.retirada+contasPJ))+linha('Com 5% de impostos, precisa',brl(necessario))
-      +'<p style="font-size:11px;color:'+(c.meta>=necessario?'#2a7a4f':'#d94040')+';margin-top:4px">'+(c.meta>=necessario?'A meta mínima cobre retirada, contas e impostos.':'A meta mínima está abaixo do necessário: faltam '+brl(necessario-c.meta)+'.')+'</p></div>';
+    html+='<div>'+passo('2','O que falta vender','Meta mínima menos o que já está lançado, dividido pelas semanas que restam. As entradas fixas já estão descontadas aqui.')
+      +linha('Meta mínima',brl(c.meta))+linha('− Entradas já lançadas',brl(garantido))+linha('= Falta vender no mês',falta>0?brl(falta):'✅ nada',falta>0?'#d94040':'#2a7a4f')
+      +total(modo==='atual'?'Alvo desta semana':'Alvo por semana',alvoSemana>0?brl(alvoSemana):'✅ nada',alvoSemana>0?'#d94040':'#2a7a4f')
+      +'<p style="font-size:10.5px;color:var(--gray);margin-top:2px">'+(modo==='atual'?'Falta'+(falta>0?'m':'')+' '+semanas+' semana'+(semanas>1?'s':'')+' no mês (contando esta).':'Conta com 4 semanas no mês.')+'</p>'
+      +(modo==='atual'?linha('Já entrou nesta semana (seg–dom)',brl(vendidoSemana))+'<div class="progress-bar" style="margin-top:4px"><div class="progress-fill" style="width:'+pct+'%"></div></div>':'')+'</div>';
+    html+='<div>'+passo('💡','Por que a meta é '+brl(c.meta),'A meta mínima precisa pagar a sua retirada, as contas da PJ e guardar 5% para impostos.')
+      +linha('Retirada para a PF',brl(c.retirada))+linha('Contas da PJ no mês',brl(contasPJ))+total('Com 5% de impostos',brl(necessario))
+      +'<p style="font-size:11px;color:'+(c.meta>=necessario?'#2a7a4f':'#d94040')+';margin-top:4px">'+(c.meta>=necessario?'✅ A meta mínima cobre tudo isso.':'⚠️ A meta mínima está abaixo do necessário: faltam '+brl(necessario-c.meta)+'.')+'</p></div>';
   }
   html+='</div>';
   box.innerHTML=html;
@@ -6146,9 +6152,16 @@ function renderCalcMeta(){
     return '<tr><td style="padding:4px 6px 4px 0;font-size:12px">'+calcEsc(p.nome)+'</td><td>'+inp(i,'preco',preco||'',80)+'</td><td style="font-size:12px;text-align:center">'+(preco<=0?'<span style="color:var(--gray)">preço?</span>':so===null?'—':so+'×')+'</td><td>'+inp(i,'qtd',qtd||'',50)+'</td><td style="font-size:12px;text-align:right">'+(qtd&&preco?brl(preco*qtd):'')+'</td></tr>';
   }).join('');
   const ok=mixSemana>=alvoSemana;
-  pBox.innerHTML='<table style="width:100%;border-collapse:collapse"><thead><tr style="font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;text-align:left"><th style="padding-bottom:4px">Produto</th><th>Preço</th><th style="text-align:center">Só ele: vendas/sem.</th><th>Meu plano/sem.</th><th style="text-align:right">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
-    +'<div style="margin-top:8px;padding:10px 12px;border-radius:10px;font-size:12px;background:'+(mixSemana===0?'#f8f4f1':ok?'#e8f8ef':'#fff8f0')+';border:1px solid '+(mixSemana===0?'#eee4dd':ok?'#7ecfa0':'#f5c17a')+'">'
-    +(mixSemana===0?'Preencha "Meu plano/sem." com quantas vendas de cada produto você pretende fazer por semana.':'Seu plano dá <strong>'+brl(mixSemana)+'/semana</strong> → '+(ok?'✅ bate o alvo de '+brl(alvoSemana)+'.':'faltam <strong>'+brl(alvoSemana-mixSemana)+'/semana</strong> para o alvo de '+brl(alvoSemana)+'.'))+'</div>';
+  const semMes=modo==='atual'?semanas:4;
+  const totalMes=garantido+mixSemana*semMes;
+  const exagero=alvoSemana>0 && mixSemana>alvoSemana*3;
+  pBox.innerHTML='<p style="font-size:11px;font-weight:700;color:var(--brown);margin-bottom:2px">3 · Seu plano de vendas NOVAS por semana</p><p style="font-size:10.5px;color:var(--gray);margin-bottom:6px">Coloque só o que você ainda vai vender, por semana (não por mês). O que já está lançado no passo 1 não entra aqui.</p>'
+    +'<table style="width:100%;border-collapse:collapse"><thead><tr style="font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;text-align:left"><th style="padding-bottom:4px">Produto</th><th>Preço</th><th style="text-align:center">Se vender só ele: quantas/semana</th><th>Vendas novas por semana</th><th style="text-align:right">Total na semana</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<div style="margin-top:8px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.6;background:'+(mixSemana===0?'#f8f4f1':ok?'#e8f8ef':'#fff8f0')+';border:1px solid '+(mixSemana===0?'#eee4dd':ok?'#7ecfa0':'#f5c17a')+'">'
+    +(mixSemana===0?'Preencha "Vendas novas por semana" com quantas vendas de cada produto você pretende fazer por semana.':
+      '<div><strong>Por semana:</strong> suas vendas novas somam <strong>'+brl(mixSemana)+'</strong>. O alvo é '+brl(alvoSemana)+' → '+(ok?'✅ bate o alvo'+(alvoSemana>0?' (sobram '+brl(mixSemana-alvoSemana)+')':'')+'.':'⚠️ faltam <strong>'+brl(alvoSemana-mixSemana)+'</strong> por semana.')+'</div>'
+      +'<div><strong>No mês:</strong> '+brl(garantido)+' já lançados + '+brl(mixSemana)+' × '+semMes+' semana'+(semMes>1?'s':'')+' de vendas novas = <strong>'+brl(totalMes)+'</strong> (meta mínima '+brl(c.meta)+').</div>'
+      +(exagero?'<div style="color:#b45309;margin-top:2px">👀 Seu plano está bem acima do necessário. Confira se você preencheu as quantidades por semana, não por mês.</div>':''))+'</div>';
 }
 (function(){ const _base=renderFinanceiro; renderFinanceiro=function(){ _base.apply(this,arguments); try{ renderCalcMeta(); }catch(e){ console.warn('[calc]',e); } }; })();
 
