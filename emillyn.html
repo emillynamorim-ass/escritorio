@@ -1498,6 +1498,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
     <div id="pq-import-msg" style="font-size:12px;margin-top:8px"></div>
   </div>
+  <div id="pq-isca" class="section" style="margin-bottom:16px"></div>
   <div id="pq-conteudo"></div>
 </div>
 
@@ -7759,7 +7760,94 @@ function pqBarras(titulo, cont, total, ordem){
 function pqTemas(lista, campo){ const c = {}; lista.forEach(r => { const t = r[campo] || ''; PQ_TEMAS.forEach(([nome, re]) => { if (re.test(t)) c[nome] = (c[nome] || 0) + 1; }); }); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
 function pqFiltrarTema(campo, tema){ pqTemaAtivo = (pqTemaAtivo && pqTemaAtivo[0] === campo && pqTemaAtivo[1] === tema) ? null : [campo, tema]; renderPesquisa(); }
 
+// ===== Isca Planejamento 2027: respostas da página (Firebase, coleção leads_isca) =====
+const PQI_TXT = {
+  inicio: { zero: 'Começou do zero', solto: 'Postou sem constância', cresceu: 'Cresceu mas não vendeu', vende: 'Já vende pelo Insta' },
+  trava: { postar: 'Não sabe o que postar', constancia: 'Constância', vergonha: 'Vergonha de aparecer', gravar: 'Gravar e editar', vender: 'Seguidor virar cliente' },
+  sonho: { renda: 'Renda extra', clt: 'Sair do CLT', publi: 'Publis e parcerias', vender: 'Vender mais', orgulho: 'Perfil que se orgulhe' },
+  oferta: { servico: 'Serviço', produto: 'Produto físico', digital: 'Produto digital', marcas: 'Trabalhar com marcas', naosei: 'Ainda não sabe' },
+  rotina: { maeclt: 'Mãe e trabalha fora', clt: 'CLT', mae: 'Mãe em casa', conta: 'Por conta própria' },
+  tempo: { '1': '< 3h/sem', '2': '3–5h/sem', '3': '5–10h/sem', '4': '> 10h/sem' },
+};
+let pqiLista = null, pqiErro = '';
+function pqiT(campo, v){ return (PQI_TXT[campo] || {})[v] || v || ''; }
+function pqiFirebaseOk(){ try { return !!(window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser); } catch(e){ return false; } }
+async function pqiCarregar(){
+  if (!pqiFirebaseOk()){ pqiErro = 'site'; pqiRender(); return; }
+  pqiErro = ''; pqiLista = null; pqiRender();
+  try {
+    const snap = await firebase.firestore().collection('leads_isca').get();
+    pqiLista = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+  } catch(e){ pqiErro = e.message || String(e); pqiLista = []; }
+  pqiRender();
+}
+function pqiQuando(iso){ const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
+function pqiWa(l){
+  let t = String(l.whatsapp || '').replace(/\D/g, ''); if (t.length <= 11) t = '55' + t;
+  const nome = String(l.nome || '').split(' ')[0];
+  const ate = new Date(l.presenteAte), valendo = ate > new Date();
+  const msg = valendo
+    ? 'Oii ' + nome + '! Aqui é a Emillyn 🤍 Vi que tu fez o Planejamento 2027 e tua meta é "' + l.meta + '". Amei! Teu presente do GPS ainda tá valendo até ' + ate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' de ' + ate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '. Quer que eu te conte como funciona?'
+    : 'Oii ' + nome + '! Aqui é a Emillyn 🤍 Vi que tu fez o Planejamento 2027 e tua meta é "' + l.meta + '". Como tá sendo colocar o plano em prática?';
+  return 'https://wa.me/' + t + '?text=' + encodeURIComponent(msg);
+}
+function pqiNoCrm(){ try { return new Set(JSON.parse(EAStore.getItem(CRM_KEY) || '[]').map(l => l.pesquisaKey).filter(Boolean)); } catch(e){ return new Set(); } }
+function pqiParaCRM(ids){
+  let crm = []; try { crm = JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch(e){ return; }
+  let novos = 0;
+  (pqiLista || []).filter(l => !ids || ids.includes(l.id)).forEach(l => {
+    const k = 'isca:' + l.id, tel = pqTel(l.whatsapp), ig = l.instagram ? '@' + String(l.instagram).toLowerCase() : '';
+    const obs = '🎁 Planejamento 2027 (' + pqiQuando(l.criadoEm) + ')\nMeta: ' + l.meta + '\nTrava: ' + pqiT('trava', l.trava) + ' · Sonho: ' + pqiT('sonho', l.sonho) +
+      '\n2026: ' + pqiT('inicio', l.inicio) + ' · Vende: ' + pqiT('oferta', l.oferta) + ' · ' + pqiT('rotina', l.rotina) + ' · ' + pqiT('tempo', l.tempo) + ' · Nota do perfil: ' + l.nota +
+      '\nPresente GPS R$397,90 até ' + pqiQuando(l.presenteAte);
+    let lead = crm.find(l2 => l2.pesquisaKey === k) || (tel.length >= 8 && crm.find(l2 => pqTel(l2['Telefone']).slice(-8) === tel.slice(-8))) || (ig && crm.find(l2 => l2.insta === ig));
+    if (!lead){
+      crm.push({ 'Nome': String(l.nome || '').trim() + (ig ? ' (' + ig + ')' : ''), 'Canal': 'Instagram', 'Origem': 'Planejamento 2027', 'Conteudo': 'Isca Planejamento 2027',
+        'Interesse': 'GPS do Perfil', 'Estágio': 'Lead frio', 'Telefone': tel, 'Observações': obs, 'data': String(l.criadoEm || '').slice(0, 10), 'Followup': '', 'pesquisaKey': k, 'insta': ig });
+      novos++;
+    } else if (lead.pesquisaKey !== k){
+      lead['Observações'] = (lead['Observações'] ? lead['Observações'] + '\n\n' : '') + obs; lead.pesquisaKey = k;
+      if (!lead['Telefone'] && tel) lead['Telefone'] = tel; if (!lead.insta && ig) lead.insta = ig; novos++;
+    }
+  });
+  if (novos){ EAStore.setItem(CRM_KEY, JSON.stringify(crm)); try { crmData = crm; renderCRMTable(); renderKanban(); updateOverviewCRM(); } catch(e){} }
+  if (typeof showToast === 'function') showToast(novos ? novos + ' lead(s) no CRM 🤍' : 'Já estavam no CRM');
+  pqiRender();
+}
+function pqiRender(){
+  const box = document.getElementById('pq-isca'); if (!box) return;
+  let h = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🎁 Planejamento 2027 <span style="font-size:11px;color:var(--gray);font-weight:400">quem fez o quiz grátis</span></span>' +
+    '<span style="display:flex;gap:6px"><a class="btn btn-ghost btn-sm" href="https://emillynamorim-ass.github.io/planejamento-2027/" target="_blank" rel="noopener">Ver página</a>' +
+    '<button class="btn btn-ghost btn-sm" onclick="pqiCarregar()">🔄 Atualizar</button>' + (pqiLista && pqiLista.length ? '<button class="btn btn-primary btn-sm" onclick="pqiParaCRM()">Mandar todas pro CRM</button>' : '') + '</span></div>';
+  if (pqiErro === 'site') h += '<p style="font-size:12px;color:var(--gray)">As respostas ficam no Firebase. Abre o escritório pelo site (emillynamorim-ass.github.io/escritorio/emillyn.html) logada pra ver.</p>';
+  else if (pqiErro) h += '<p style="font-size:12px;color:#b3261e">Não consegui ler as respostas: ' + pqEsc(pqiErro) + '</p>';
+  else if (!pqiLista) h += '<p style="font-size:12px;color:var(--gray)">Carregando…</p>';
+  else if (!pqiLista.length) h += '<p style="font-size:12px;color:var(--gray)">Ninguém respondeu ainda. Quando alguém fizer o quiz, aparece aqui.</p>';
+  else {
+    const agora = new Date(), crm = pqiNoCrm();
+    const valendo = pqiLista.filter(l => new Date(l.presenteAte) > agora).length;
+    h += '<div class="cards cards-4" style="margin-bottom:12px">' +
+      '<div class="card"><div class="card-label">Responderam</div><div class="card-value">' + pqiLista.length + '</div></div>' +
+      '<div class="card"><div class="card-label">Presente valendo</div><div class="card-value">' + valendo + '</div><div class="card-sub">chama antes de acabar</div></div>' +
+      '<div class="card"><div class="card-label">Trava mais comum</div><div class="card-value" style="font-size:15px">' + pqEsc(pqiT('trava', Object.entries(pqContar(pqiLista, 'trava')).sort((a, b) => b[1] - a[1])[0][0])) + '</div></div>' +
+      '<div class="card"><div class="card-label">No CRM</div><div class="card-value">' + pqiLista.filter(l => crm.has('isca:' + l.id)).length + '</div></div></div>';
+    h += '<div style="overflow-x:auto"><table class="crm-table" style="width:100%;font-size:12px"><thead><tr><th>Quando</th><th>Quem</th><th>Meta 2027</th><th>Trava · Sonho</th><th>Presente</th><th></th></tr></thead><tbody>' +
+      pqiLista.map(l => {
+        const ate = new Date(l.presenteAte), ok = ate > agora, h2 = Math.max(0, Math.round((ate - agora) / 3600000));
+        const ig = l.instagram ? '<a href="https://instagram.com/' + encodeURIComponent(l.instagram) + '" target="_blank" rel="noopener" style="color:var(--gray)">@' + pqEsc(l.instagram) + '</a>' : '';
+        return '<tr><td style="white-space:nowrap">' + pqiQuando(l.criadoEm) + '</td><td><b>' + pqEsc(l.nome) + '</b><br>' + ig + '</td>' +
+          '<td style="min-width:180px">' + pqEsc(l.meta) + '<div style="color:var(--gray);font-size:11px;margin-top:2px">' + pqEsc([pqiT('inicio', l.inicio), pqiT('oferta', l.oferta), pqiT('rotina', l.rotina), pqiT('tempo', l.tempo), 'nota ' + l.nota].join(' · ')) + '</div></td>' +
+          '<td>' + pqEsc(pqiT('trava', l.trava)) + '<br><span style="color:var(--gray)">' + pqEsc(pqiT('sonho', l.sonho)) + '</span></td>' +
+          '<td style="white-space:nowrap">' + (ok ? '<span style="background:#f3e9cf;color:#946f1d;border-radius:99px;padding:2px 8px;font-weight:600">faltam ' + h2 + 'h</span>' : '<span style="color:var(--gray)">acabou</span>') + '</td>' +
+          '<td style="white-space:nowrap"><a class="btn btn-primary btn-sm" href="' + pqiWa(l) + '" target="_blank" rel="noopener">WhatsApp</a> ' +
+          (crm.has('isca:' + l.id) ? '<span style="color:var(--gray);font-size:11px">no CRM ✓</span>' : '<button class="btn btn-ghost btn-sm" onclick="pqiParaCRM([\'' + l.id + '\'])">→ CRM</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  box.innerHTML = h;
+}
+
 function renderPesquisa(){
+  if (pqiLista === null && !pqiErro) pqiCarregar(); else pqiRender();
   const box = document.getElementById('pq-conteudo'); if (!box) return;
   const d = pqGet(); const sel = document.getElementById('pq-rodada');
   const meses = [...new Set(d.respostas.map(r => r.quando.slice(0,7)))].sort().reverse();
