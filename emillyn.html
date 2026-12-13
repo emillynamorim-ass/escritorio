@@ -2380,14 +2380,15 @@ async function roboSincronizarAoAbrir() {
 // ---------- 🗺️ Fluxos: diagrama clicável de todas as conversas do robô ----------
 // Cópia dos fluxos do robô (usada quando o painel ainda não carregou; o painel manda a versão do robô no ar em d.fluxo)
 const ROBO_FLUXO_PADRAO = {
-  palavras: { cafe: 'ESCRITORIO_1', bussola: 'GPS_1', grupo: 'GRUPO_1', best: 'BEST_1', estrutura: 'ESTRUTURA_1', dindin: 'RENDA_1', monetiza: 'MONETIZA_1', consultoria: 'MONETIZA_1' },
+  palavras: { cafe: 'ESCRITORIO_1', bussola: 'GPS_1', grupo: 'GRUPO_1', best: 'BEST_1', estrutura: 'ESTRUTURA_1', dindin: 'RENDA_1', monetiza: 'MONETIZA_1', consultoria: 'MONETIZA_1', '2027': 'PLANEJAMENTO_1' },
   followupDepoisDe: ['ESCRITORIO_1', 'RENDA_1', 'BEST_1', 'GPS_2', 'ESTRUTURA_1', 'MONETIZA_1'],
   followupHoras: 3,
   respostaPublica: 'Te chamei no direct! 🤍',
   mensagens: {
     GPS_1: { texto: 'Oii! 🖤 Que bom que se interessou! O GPS do Perfil é uma análise completa do teu Instagram — bio, feed, reels, stories e legenda. A gente sai da reunião com um plano de ação real e calendário de conteúdo pro teu perfil crescer e vender, pra tu ser ESCOLHIDA! E tem meu suporte pra te ajudar no processo do plano de ação 💜', botoes: [{ titulo: 'Adorei!', vai_para: 'GPS_2' }] },
     GPS_2: { texto: 'Perfeito, já vou dar uma espiadinha no teu perfil 👀 As vagas são limitadas. Me chama no WhatsApp que eu te digo se ainda tenho datas disponíveis pra ti 😄\n\n{wa:Oi Emillyn! Vim pelo Instagram e quero saber do GPS do Perfil}' },
-    BEST_1: { texto: 'Oii! Que bom 🎀 A Comunidade Best Criadora é pra destravar a criação de conteúdo e manter a constância: toda semana aula ao vivo com correção de conteúdos, ideias prontas pra todos os dias do mês com exemplos por nicho, banco de ganchos e grupo de suporte. São R$87,90 por mês.\n\nTudo aqui: {best}' },
+    PLANEJAMENTO_1: { texto: 'Oii! Que bom que tu quer começar 2027 com plano 🤍 Responde umas perguntinhas aqui e recebe o teu planejamento de Instagram pra 2027, montado pra tua rotina (e no final tem um presente pra ti 🎁):\n\n{planejamento2027}' },
+    BEST_1: { texto: 'Oii! Que bom 🎀 O Desafio Best Criadora é pra destravar a criação de conteúdo e manter a constância: todo mês tem uma edição nova, com aula ao vivo toda semana com correção de conteúdos, ideias prontas pra todos os dias do mês com exemplos por nicho, banco de ganchos e grupo de suporte. São R$87,90 por mês.\n\nTudo aqui: {best}' },
     GRUPO_1: { texto: 'Oii! Que bom ter tu por aqui 🤍 O grupo gratuito é onde eu compartilho conteúdo e ideias toda semana. Entra por aqui:\n\n{grupo}' },
     ESTRUTURA_1: { texto: 'Que bom que tu quer saber da Mentoria Estrutura! ✨ É o meu acompanhamento de 12 meses, o mais completo que eu ofereço, e as vagas são poucas. Me chama no WhatsApp que eu te conto tudo:\n\n{wa:Oi Emillyn! Vim pelo Instagram e quero saber da Mentoria Estrutura}' },
     RENDA_1: { texto: 'Oii! 🔥 O Renda Extra Sem Criar Nada Novo é a minha cartilha pra tu criar uma nova fonte de renda com o que tu já tem, além do teu serviço ou produto, sem precisar de mais seguidores. Vem com o passo a passo de 7 dias pra começar. São R$57.\n\nTudo aqui: {rendaExtra}' },
@@ -2403,8 +2404,8 @@ const ROBO_FLUXO_PADRAO = {
     FOLLOWUP: { texto: 'Oii, passando rapidinho aqui 🤍 Conseguiu dar uma olhada no que eu te mandei? Se ficou alguma dúvida, é só me responder que eu mesma te ajudo.' }
   }
 };
-const ROBO_FX_NOMES = { BOAS_VINDAS: 'Boas-vindas', DIRECIONAL: 'Mensagem direcional', MENU_VENDER: 'Menu: qual a tua fase', GPS_1: 'GPS do Perfil', GPS_2: 'GPS: chama no WhatsApp', BEST_1: 'Comunidade Best Criadora', GRUPO_1: 'Grupo gratuito', ESTRUTURA_1: 'Mentoria Estrutura', RENDA_1: 'Renda Extra (R$57)', MONETIZA_1: 'Consultoria de Monetização', ESCRITORIO_1: 'Meu Negócio em Um Lugar', PUBLI_1: 'Quero uma publi', SO_OI: 'Só dando um oi', FALAR_1: 'Falar contigo', STORY_MARCOU: 'Agradece a marcação', FOLLOWUP: 'Lembrete' };
-const ROBO_FX_LINKS = { best: 'página da Comunidade Best', meuNegocio: 'página do Meu Negócio', grupo: 'link do grupo', rendaExtra: 'página do Renda Extra' };
+const ROBO_FX_NOMES = { BOAS_VINDAS: 'Boas-vindas', DIRECIONAL: 'Mensagem direcional', MENU_VENDER: 'Menu: qual a tua fase', GPS_1: 'GPS do Perfil', GPS_2: 'GPS: chama no WhatsApp', BEST_1: 'Desafio Best Criadora', PLANEJAMENTO_1: 'Planejamento 2027 (grátis)', GRUPO_1: 'Grupo gratuito', ESTRUTURA_1: 'Mentoria Estrutura', RENDA_1: 'Renda Extra (R$57)', MONETIZA_1: 'Consultoria de Monetização', ESCRITORIO_1: 'Meu Negócio em Um Lugar', PUBLI_1: 'Quero uma publi', SO_OI: 'Só dando um oi', FALAR_1: 'Falar contigo', STORY_MARCOU: 'Agradece a marcação', FOLLOWUP: 'Lembrete' };
+const ROBO_FX_LINKS = { best: 'página do Desafio Best', meuNegocio: 'página do Meu Negócio', grupo: 'link do grupo', rendaExtra: 'página do Renda Extra', planejamento2027: 'quiz Planejamento 2027' };
 let roboFxAbertos = new Set();
 let roboFxArvore = [];
 
