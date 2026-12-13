@@ -636,6 +636,19 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 
   <div id="fin-meta-msg" style="display:none;margin-top:12px;padding:14px 16px;border-radius:12px;font-size:13px;line-height:1.5"></div>
 
+  <div class="section" style="margin-top:12px" id="fin-calc">
+    <div class="section-title"><span>🧮 Quanto preciso vender por semana</span>
+      <span style="display:flex;gap:6px;align-items:center;font-size:11px;color:var(--gray)">Meta mínima
+        <input type="number" id="calc-meta" min="0" step="100" onchange="calcSalvarMeta()" style="width:90px;border:1px solid #e8d8d0;border-radius:8px;padding:4px 6px;font-size:12px;font-family:inherit">
+        Retirada
+        <input type="number" id="calc-retirada" min="0" step="100" onchange="calcSalvarMeta()" style="width:80px;border:1px solid #e8d8d0;border-radius:8px;padding:4px 6px;font-size:12px;font-family:inherit">
+      </span>
+    </div>
+    <div id="calc-resumo"></div>
+    <div id="calc-produtos" style="margin-top:10px"></div>
+    <p style="font-size:11px;color:var(--gray);margin-top:8px">Preços cheios (a Kiwify desconta a taxa dela nos low tickets). Mude o preço ou a quantidade direto na tabela. Produto sem preço não entra na conta.</p>
+  </div>
+
   <div class="cards cards-2">
     <div class="section">
       <div class="section-title"><span>🎯 Metas de longo prazo</span><button class="btn btn-ghost btn-sm" onclick="openEditMetasLongas()">✏️ Editar</button></div>
@@ -1964,7 +1977,7 @@ Carrossel · 12/11/2026
     <div class="form-grid">
       <div class="form-grid form-grid-2" style="align-items:end">
         <div class="form-group"><label>Fonte *</label><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"></div>
-        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Renda Extra</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><option>Outro</option></select></div>
+        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Renda Extra</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><optgroup label="Saídas da PJ"><option>Retirada PF</option><option>Impostos</option><option>Ferramentas</option><option>Contabilidade</option><option>Taxas</option></optgroup><option>Outro</option></select></div>
       </div>
       <div class="form-grid form-grid-2" id="fin-venda-campos">
         <div class="form-group"><label>Canal da venda</label><select id="fin-canal" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- onde vendeu --</option><option>Kiwify</option><option>Direct do Instagram</option><option>WhatsApp</option><option>Pix / transferência direta</option><option>Contrato com marca</option><option>Presencial</option><option>Outro</option></select></div>
@@ -6059,6 +6072,86 @@ function renderIGCard() {
 // ============================================================
 // CATEGORIAS DA AGENDA
 // ============================================================
+// ============================================================
+// CALCULADORA DA META SEMANAL (Financeiro)
+// ============================================================
+const CALC_DEFAULT = {
+  meta: 5500, retirada: 4500,
+  produtos: [
+    { nome: 'Best Criadora', preco: 87.90, qtd: 0 },
+    { nome: 'GPS do Perfil', preco: 497.90, qtd: 0 },
+    { nome: 'Consultoria de Monetização', preco: 0, qtd: 0 },
+    { nome: 'Mentoria Estrutura', preco: 0, qtd: 0 },
+    { nome: 'Meu Negócio em Um Lugar', preco: 67, qtd: 0 },
+    { nome: 'Renda Extra', preco: 57, qtd: 0 },
+    { nome: 'Meu Robô 24h', preco: 67, qtd: 0 }
+  ]
+};
+function calcGet(){ const d=getFinData(); const c=d.calc||{}; return { meta: c.meta!=null?c.meta:CALC_DEFAULT.meta, retirada: c.retirada!=null?c.retirada:CALC_DEFAULT.retirada, produtos: (c.produtos&&c.produtos.length)?c.produtos:JSON.parse(JSON.stringify(CALC_DEFAULT.produtos)) }; }
+function calcSet(c){ const d=getFinData(); d.calc=c; setFinData(d); }
+function calcSalvarMeta(){ const c=calcGet(); const m=parseFloat(document.getElementById('calc-meta').value); const r=parseFloat(document.getElementById('calc-retirada').value); if(!isNaN(m)) c.meta=m; if(!isNaN(r)) c.retirada=r; calcSet(c); renderCalcMeta(); }
+function calcSalvarProduto(i, campo, el){ const c=calcGet(); const v=parseFloat(String(el.value).replace(',','.')); if(!c.produtos[i]) return; c.produtos[i][campo]=isNaN(v)||v<0?0:v; calcSet(c); renderCalcMeta(); }
+function calcEsc(s){ return String(s||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function calcIso(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
+function renderCalcMeta(){
+  const brl=n=>fmtBRL(Math.round(Number(n)*100)/100);
+  const box=document.getElementById('calc-resumo'); if(!box) return;
+  const c=calcGet(); const mes=getFinMes(finMesAtual);
+  const mi=document.getElementById('calc-meta'), ri=document.getElementById('calc-retirada');
+  if(mi && document.activeElement!==mi) mi.value=c.meta; if(ri && document.activeElement!==ri) ri.value=c.retirada;
+  const soma=l=>(l||[]).reduce((a,i)=>a+Number(i.valor||0),0);
+  const recebido=soma(mes.recebido), previsto=soma(mes.pendente);
+  const contasPJ=(mes.apagar||[]).filter(i=>i.categoria!=='Retirada PF').reduce((a,i)=>a+Number(i.valor||0),0);
+  const necessario=(c.retirada+contasPJ)/0.95;
+  const hoje=new Date(); const mesHoje=calcIso(hoje).slice(0,7);
+  const [y,m]=finMesAtual.split('-').map(Number); const diasNoMes=new Date(y,m,0).getDate();
+  let semanas, semanaItens=[], modo;
+  if(finMesAtual<mesHoje){ modo='passado'; semanas=0; }
+  else if(finMesAtual>mesHoje){ modo='futuro'; semanas=4; }
+  else {
+    modo='atual';
+    const dow=(hoje.getDay()+6)%7; // segunda = 0
+    const seg=new Date(hoje); seg.setDate(hoje.getDate()-dow); const dom=new Date(seg); dom.setDate(seg.getDate()+6);
+    const ini=calcIso(seg), fim=calcIso(dom);
+    semanas=Math.max(1, Math.ceil((diasNoMes-hoje.getDate()+1+dow)/7));
+    semanaItens=(mes.recebido||[]).filter(i=>(i.data||'')>=ini && (i.data||'')<=fim);
+  }
+  const vendidoSemana=soma(semanaItens);
+  const garantido=recebido+previsto;
+  const falta=Math.max(0,c.meta-garantido);
+  const faltaInicioSemana=Math.max(0,c.meta-(garantido-vendidoSemana));
+  const alvoSemana=semanas>0?faltaInicioSemana/semanas:0;
+  const linha=(rot,val,cor)=>'<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:12px"><span style="color:var(--gray)">'+rot+'</span><strong'+(cor?' style="color:'+cor+'"':'')+'>'+val+'</strong></div>';
+  let html='<div class="cards cards-3" style="margin-top:4px">';
+  html+='<div>'+linha('Já entrou',brl(recebido))+linha('Previsto (ainda entra)',brl(previsto))+linha('Falta para a meta mínima',falta>0?brl(falta):'✅ coberta',falta>0?'#d94040':'#2a7a4f')+'</div>';
+  if(modo==='passado'){
+    html+='<div style="grid-column:span 2;font-size:12px;color:var(--gray);padding-top:4px">Mês encerrado: '+(garantido>=c.meta?'✅ bateu a meta mínima ('+brl(garantido)+').':'ficou '+brl(c.meta-garantido)+' abaixo da meta mínima.')+'</div>';
+  } else {
+    const pct=alvoSemana>0?Math.min(100,Math.round(vendidoSemana/alvoSemana*100)):100;
+    html+='<div>'+linha(modo==='atual'?'Alvo desta semana':'Alvo por semana (4 semanas)',alvoSemana>0?brl(alvoSemana):'✅ nada',alvoSemana>0?'var(--brown)':'#2a7a4f')
+      +(modo==='atual'?linha('Entrou nesta semana (seg–dom)',brl(vendidoSemana))+'<div class="progress-bar" style="margin-top:4px"><div class="progress-fill" style="width:'+pct+'%"></div></div>':'')
+      +linha('Semanas que restam',String(semanas))+'</div>';
+    html+='<div>'+linha('Retirada + contas da PJ',brl(c.retirada+contasPJ))+linha('Com 5% de impostos, precisa',brl(necessario))
+      +'<p style="font-size:11px;color:'+(c.meta>=necessario?'#2a7a4f':'#d94040')+';margin-top:4px">'+(c.meta>=necessario?'A meta mínima cobre retirada, contas e impostos.':'A meta mínima está abaixo do necessário: faltam '+brl(necessario-c.meta)+'.')+'</p></div>';
+  }
+  html+='</div>';
+  box.innerHTML=html;
+  const pBox=document.getElementById('calc-produtos'); if(!pBox) return;
+  if(modo==='passado'){ pBox.innerHTML=''; return; }
+  const inp=(i,campo,v,w)=>'<input type="number" min="0" step="'+(campo==='preco'?'0.01':'1')+'" value="'+v+'" onchange="calcSalvarProduto('+i+',\''+campo+'\',this)" style="width:'+w+'px;border:1px solid #e8d8d0;border-radius:6px;padding:3px 5px;font-size:12px;font-family:inherit">';
+  let mixSemana=0;
+  let rows=c.produtos.map((p,i)=>{
+    const preco=Number(p.preco)||0, qtd=Number(p.qtd)||0; mixSemana+=preco*qtd;
+    const so=preco>0&&alvoSemana>0?Math.ceil(alvoSemana/preco):null;
+    return '<tr><td style="padding:4px 6px 4px 0;font-size:12px">'+calcEsc(p.nome)+'</td><td>'+inp(i,'preco',preco||'',80)+'</td><td style="font-size:12px;text-align:center">'+(preco<=0?'<span style="color:var(--gray)">preço?</span>':so===null?'—':so+'×')+'</td><td>'+inp(i,'qtd',qtd||'',50)+'</td><td style="font-size:12px;text-align:right">'+(qtd&&preco?brl(preco*qtd):'')+'</td></tr>';
+  }).join('');
+  const ok=mixSemana>=alvoSemana;
+  pBox.innerHTML='<table style="width:100%;border-collapse:collapse"><thead><tr style="font-size:10px;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;text-align:left"><th style="padding-bottom:4px">Produto</th><th>Preço</th><th style="text-align:center">Só ele: vendas/sem.</th><th>Meu plano/sem.</th><th style="text-align:right">Total</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<div style="margin-top:8px;padding:10px 12px;border-radius:10px;font-size:12px;background:'+(mixSemana===0?'#f8f4f1':ok?'#e8f8ef':'#fff8f0')+';border:1px solid '+(mixSemana===0?'#eee4dd':ok?'#7ecfa0':'#f5c17a')+'">'
+    +(mixSemana===0?'Preencha "Meu plano/sem." com quantas vendas de cada produto você pretende fazer por semana.':'Seu plano dá <strong>'+brl(mixSemana)+'/semana</strong> → '+(ok?'✅ bate o alvo de '+brl(alvoSemana)+'.':'faltam <strong>'+brl(alvoSemana-mixSemana)+'/semana</strong> para o alvo de '+brl(alvoSemana)+'.'))+'</div>';
+}
+(function(){ const _base=renderFinanceiro; renderFinanceiro=function(){ _base.apply(this,arguments); try{ renderCalcMeta(); }catch(e){ console.warn('[calc]',e); } }; })();
+
 const CATEGORIAS_DEFAULT = [
   {id:'cat_gps',nome:'GPS do Perfil',cor:'#e8936a'},
   {id:'cat_best',nome:'BEST Criadora',cor:'#c084fc'},
