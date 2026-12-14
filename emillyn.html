@@ -550,11 +550,27 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
   </div>
   <div class="tab-bar">
-    <button class="tab-btn active" onclick="switchTab('crm','lista',this)">Lista</button>
-    <button class="tab-btn" onclick="switchTab('crm','kanban',this)">Kanban</button>
-    <button class="tab-btn" onclick="switchTab('crm','propostas',this);renderPropostas()">📄 Propostas</button>
+    <button class="tab-btn active" onclick="switchTab('crm','lista',this);document.getElementById('crm-filtros').style.display='flex'">Lista</button>
+    <button class="tab-btn" onclick="switchTab('crm','kanban',this);document.getElementById('crm-filtros').style.display='flex'">Kanban</button>
+    <button class="tab-btn" onclick="switchTab('crm','propostas',this);renderPropostas();document.getElementById('crm-filtros').style.display='none'">📄 Propostas</button>
     <button class="btn btn-ghost btn-sm" id="crm-btn-robo" style="margin-left:auto" onclick="crmAlternarRobo(this)">🤖 Só os do robô</button>
     <button class="btn btn-primary btn-sm" onclick="abrirColarAssistente()" title="Cola o bloco CRM-EA que o assistente de vendas entrega">💬 Colar do assistente</button>
+  </div>
+  <div id="crm-filtros" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px">
+    <input type="search" id="crm-busca" placeholder="🔍 Buscar por nome, @ ou telefone…" oninput="crmAplicarFiltros()" style="flex:1;min-width:220px;padding:8px 12px;border:1px solid #f0e0da;border-radius:8px;font-size:13px">
+    <select id="crm-f-estagio" onchange="crmAplicarFiltros()" style="padding:8px;border:1px solid #f0e0da;border-radius:8px;font-size:12px">
+      <option value="">Todos os estágios</option>
+      <option value="__ativos">Só em aberto (sem Fechado/Perdido)</option>
+      <option>Lead frio</option><option>Conversa iniciada</option><option>Proposta enviada</option><option>Fechado</option><option>Perdido</option>
+    </select>
+    <select id="crm-f-interesse" onchange="crmAplicarFiltros()" style="padding:8px;border:1px solid #f0e0da;border-radius:8px;font-size:12px"><option value="">Todos os interesses</option></select>
+    <select id="crm-f-ordem" onchange="crmAplicarFiltros()" style="padding:8px;border:1px solid #f0e0da;border-radius:8px;font-size:12px">
+      <option value="prioridade">Ordem: prioridade (retornos primeiro)</option>
+      <option value="recentes">Ordem: mais recentes</option>
+      <option value="nome">Ordem: nome A-Z</option>
+      <option value="estagio">Ordem: estágio</option>
+    </select>
+    <span id="crm-contagem" style="font-size:12px;color:var(--gray)"></span>
   </div>
   <div id="crm-propostas" class="tab-content"><div id="propostas-lista"></div></div>
   <div id="crm-lista" class="tab-content active">
@@ -2138,7 +2154,53 @@ let crmSoRobo = false; // botão "🤖 Só os do robô" no CRM
 function crmAlternarRobo(btn) {
   crmSoRobo = !crmSoRobo;
   btn.classList.toggle('btn-primary', crmSoRobo); btn.classList.toggle('btn-ghost', !crmSoRobo);
-  renderCRMTable();
+  crmAplicarFiltros();
+}
+// Busca + filtros + ordem do CRM (valem pra Lista e Kanban)
+function crmNorm(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
+function crmAplicarFiltros(){ renderCRMTable(); renderKanban(); }
+function crmPreencherInteresses(){
+  const sel = document.getElementById('crm-f-interesse'); if (!sel) return;
+  const atual = sel.value;
+  const lista = [...new Set(crmData.map(l => l['Interesse']).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  sel.innerHTML = '<option value="">Todos os interesses</option>' + lista.map(x => `<option value="${crmAsEsc(x)}">${crmAsEsc(x)}</option>`).join('');
+  if (lista.includes(atual)) sel.value = atual;
+}
+// Devolve [{lead, i}] já filtrados e ordenados (i = posição real em crmData)
+function crmLeadsVisiveis(){
+  const v = id => (document.getElementById(id) || {}).value || '';
+  const busca = crmNorm(v('crm-busca')), buscaDig = busca.replace(/\D/g,'');
+  const fEst = v('crm-f-estagio'), fInt = v('crm-f-interesse'), ordem = v('crm-f-ordem') || 'prioridade';
+  let itens = crmData.map((lead, i) => ({lead, i})).filter(({lead}) => {
+    if (crmSoRobo && lead['Origem'] !== 'Robô do Instagram') return false;
+    const est = lead['Estágio'] || '';
+    if (fEst === '__ativos' ? (est === 'Fechado' || est === 'Perdido') : (fEst && est !== fEst)) return false;
+    if (fInt && lead['Interesse'] !== fInt) return false;
+    if (busca) {
+      const txt = crmNorm([lead['Nome'], lead['Instagram'], lead.insta].join(' '));
+      const tel = String(lead['Telefone'] || '').replace(/\D/g,'');
+      if (!txt.includes(busca) && !(buscaDig.length >= 3 && tel.includes(buscaDig))) return false;
+    }
+    return true;
+  });
+  const ordemEst = {'Proposta enviada':0,'Conversa iniciada':1,'Lead frio':2,'Fechado':3,'Perdido':4};
+  const hoje = today();
+  const dataLead = l => String(l.data || l.pesquisaEm || l['Data'] || '');
+  const porNome = (a,b) => String(a.lead['Nome']||'').localeCompare(String(b.lead['Nome']||''),'pt-BR');
+  if (ordem === 'nome') itens.sort(porNome);
+  else if (ordem === 'recentes') itens.sort((a,b) => dataLead(b.lead).localeCompare(dataLead(a.lead)) || b.i - a.i);
+  else if (ordem === 'estagio') itens.sort((a,b) => (ordemEst[a.lead['Estágio']] ?? 5) - (ordemEst[b.lead['Estágio']] ?? 5) || porNome(a,b));
+  else itens.sort((a,b) => {
+    // 1º retornos vencidos/hoje, 2º retornos futuros (mais perto primeiro), 3º por estágio
+    const fa = a.lead['Followup'] || '', fb = b.lead['Followup'] || '';
+    const ga = fa ? (fa <= hoje ? 0 : 1) : 2, gb = fb ? (fb <= hoje ? 0 : 1) : 2;
+    if (ga !== gb) return ga - gb;
+    if (ga < 2 && fa !== fb) return fa.localeCompare(fb);
+    return (ordemEst[a.lead['Estágio']] ?? 5) - (ordemEst[b.lead['Estágio']] ?? 5) || b.i - a.i;
+  });
+  const cont = document.getElementById('crm-contagem');
+  if (cont) cont.textContent = itens.length === crmData.length ? `${crmData.length} leads` : `${itens.length} de ${crmData.length} leads`;
+  return itens;
 }
 
 // ============================================================
@@ -2852,7 +2914,7 @@ function loadCRM() {
   try { crmData = JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch { crmData = []; }
   const loadingEl = document.getElementById('crm-loading');
   if (loadingEl) loadingEl.style.display = 'none';
-  renderCRMTable(); renderKanban(); updateOverviewCRM();
+  crmPreencherInteresses(); renderCRMTable(); renderKanban(); updateOverviewCRM();
 }
 function saveCRMData() { EAStore.setItem(CRM_KEY, JSON.stringify(crmData)); }
 
@@ -2871,14 +2933,16 @@ function renderCRMTable() {
   document.getElementById('crm-loading').style.display = 'none';
   document.getElementById('crm-table').style.display = '';
   const tbody = document.getElementById('crm-body'); tbody.innerHTML = '';
+  const visiveis = crmLeadsVisiveis();
   if (!crmData.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--gray);padding:24px">Nenhum lead ainda.</td></tr>'; return; }
-  crmData.forEach((lead, i) => {
+  if (!visiveis.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--gray);padding:24px">Ninguém encontrado com essa busca/filtro.</td></tr>'; return; }
+  let html = '';
+  visiveis.forEach(({lead, i}) => {
     const phone = (lead['Telefone']||'').replace(/\D/g,'');
     const wppLink = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(getWPPMsg(lead))}` : '';
-    if (crmSoRobo && lead['Origem'] !== 'Robô do Instagram') return;
     const origemCell = (lead['Origem'] === 'Robô do Instagram' ? '<span class="badge badge-purple">🤖 Robô</span>' : (lead['Origem']||'—')) + (lead['Conteudo'] ? '<br><span style="color:var(--pink-dark);font-size:10px">'+lead['Conteudo'].slice(0,30)+'</span>' : '');
     const fuDate=lead['Followup']||''; const fuBadge=fuDate?(fuDate<today()?'<br><span style="font-size:10px;background:#fef2f2;color:#b03030;border-radius:4px;padding:1px 5px">📅 retorno: '+formatDate(fuDate)+' ⚠️</span>':fuDate===today()?'<br><span style="font-size:10px;background:#fff7ed;color:#c05a00;border-radius:4px;padding:1px 5px">📅 retorno: hoje!</span>':'<br><span style="font-size:10px;background:#f0fdf4;color:#2a7a4f;border-radius:4px;padding:1px 5px">📅 '+formatDate(fuDate)+'</span>'):'';
-    tbody.innerHTML += `<tr onclick="viewLead(${i})" style="cursor:pointer">
+    html += `<tr onclick="viewLead(${i})" style="cursor:pointer">
       <td><strong>${lead['Nome']||'—'}</strong>${fuBadge}</td>
       <td>${badgeCanal(lead['Canal'])}</td>
       <td style="font-size:11px;color:var(--gray)">${origemCell}</td>
@@ -2888,6 +2952,7 @@ function renderCRMTable() {
       <td onclick="event.stopPropagation()"><button class="copy-btn" onclick="viewLead(${i})">👁</button><button class="copy-btn" onclick="deleteLead(${i})" style="color:var(--red)">✕</button></td>
     </tr>`;
   });
+  tbody.innerHTML = html;
 }
 
 function renderKanban() {
@@ -2895,8 +2960,9 @@ function renderKanban() {
   const stages = ['Lead frio','Conversa iniciada','Proposta enviada','Fechado','Perdido'];
   const colors = {'Lead frio':'#e8e8e8','Conversa iniciada':'#dce8f5','Proposta enviada':'#f5ead0','Fechado':'#d5eedf','Perdido':'#f5dcdc'};
   board.innerHTML = '';
+  const visiveis = crmLeadsVisiveis().map(x => x.lead);
   stages.forEach(stage => {
-    const leads = crmData.filter(l => l['Estágio']===stage);
+    const leads = visiveis.filter(l => l['Estágio']===stage);
     const col = document.createElement('div'); col.className = 'kanban-col';
     col.innerHTML = `<div class="kanban-col-header" style="background:${colors[stage]}">${stage} <span style="opacity:.6">(${leads.length})</span></div>`;
     leads.forEach(lead => {
