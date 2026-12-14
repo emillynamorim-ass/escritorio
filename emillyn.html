@@ -691,7 +691,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <button class="tab-btn" onclick="switchTab('agenda','proximos',this)">Próximos</button>
     <button class="tab-btn" onclick="switchTab('agenda','todos',this)">Todos</button>
     <button class="tab-btn" onclick="switchTab('agenda','calendario',this);renderCalendario()">📅 Semana</button>
+    <button class="tab-btn" onclick="switchTab('agenda','pendentes',this);renderAgendaPendentes()">⏳ Não feitas <span id="ag-pend-count" style="background:#fef2f2;color:#b03030;border-radius:10px;padding:0 7px;font-size:11px;font-weight:700"></span></button>
   </div>
+  <div id="agenda-pendentes" class="tab-content"><div id="agenda-pendentes-view"></div></div>
   <div id="agenda-hoje" class="tab-content active"><div id="agenda-hoje-view"></div></div>
   <div id="agenda-proximos" class="tab-content"><div id="agenda-list-proximos"></div></div>
   <div id="agenda-todos" class="tab-content"><div id="agenda-list-todos"></div></div>
@@ -2216,7 +2218,7 @@ function showPage(id, el) {
   if (id === 'conteudo') renderPosts();
   if (id === 'tarefas') renderWeek('tasks');
   if (id === 'stories') renderWeek('stories');
-  if (id === 'agenda') renderAgenda();
+  if (id === 'agenda') { renderAgenda(); try { agPendAtualizarContador(); } catch (e) {} }
   if (id === 'clientes') { renderCliMesBar(); renderClientes(); }
   if (id === 'servicos') renderServicos();
   if (id === 'ganchos') renderGanchos();
@@ -3561,8 +3563,55 @@ function agCaixinha(a,tam){
 function toggleTarefaAgenda(id){
   const appts=getAppts(); const a=appts.find(x=>x.id===id); if(!a) return;
   a.feito=!a.feito; setAppts(appts);
-  renderAgenda(); renderCalendario();
+  renderAgenda(); renderCalendario(); renderAgendaPendentes();
   showToast(a.feito?'Tarefa feita! ✓':'Tarefa reaberta','success');
+}
+
+// ===================== NÃO FEITAS =====================
+// Junta as tarefas da agenda (tipo_item 'tarefa') e as tarefas rápidas do "Hoje" que já passaram do dia ou são de hoje e não foram marcadas.
+function agPendentesLista(){
+  const hoje=today();
+  const ag=getAppts().filter(a=>agEhTarefa(a)&&!a.feito&&a.data&&a.data<=hoje).map(a=>({fonte:'ag',id:a.id,data:a.data,hora:a.hora||'',texto:a.titulo||'(sem título)',cor:agCor(a),cat:agCatNome(a)}));
+  const rap=(getItems('tasks')||[]).filter(t=>!t.done&&t.date&&t.date<=hoje).map(t=>({fonte:'tasks',id:t.id,data:t.date,hora:'',texto:t.text||'',cor:'#7c5cbf',cat:'Tarefa rápida'}));
+  return ag.concat(rap).sort((x,y)=>x.data.localeCompare(y.data)||x.hora.localeCompare(y.hora));
+}
+function agPendAtualizarContador(){
+  const el=document.getElementById('ag-pend-count'); if(!el) return;
+  const n=agPendentesLista().length; el.textContent=n?n:''; el.style.display=n?'':'none';
+}
+function renderAgendaPendentes(){
+  agPendAtualizarContador();
+  const el=document.getElementById('agenda-pendentes-view'); if(!el) return;
+  const lista=agPendentesLista(), hoje=today();
+  if(!lista.length){ el.innerHTML='<div style="text-align:center;padding:40px;color:var(--gray)"><div style="font-size:32px">🎉</div><p style="margin-top:8px">Nenhuma tarefa atrasada. Tudo em dia!</p></div>'; return; }
+  const atrasadas=lista.filter(t=>t.data<hoje), deHoje=lista.filter(t=>t.data===hoje);
+  const diasAtras=d=>Math.round((new Date(hoje+'T12:00:00')-new Date(d+'T12:00:00'))/86400000);
+  const item=t=>{
+    const forte=agForte(t.cor), atraso=t.data<hoje?diasAtras(t.data):0;
+    return '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #f0e0da;border-left:4px solid '+t.cor+';border-radius:8px;background:#fff;margin-bottom:6px">'
+      +'<button onclick="agPendMarcar(\''+t.fonte+'\','+t.id+')" title="Marcar como feita" style="width:20px;height:20px;min-width:20px;border-radius:6px;border:2px solid '+forte+';background:#fff;cursor:pointer;padding:0"></button>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:13px;color:var(--brown);font-weight:600">'+escMetaEA(t.texto)+'</div>'
+      +'<div style="font-size:11px;color:var(--gray)">'+formatDate(t.data)+(t.hora?' · '+t.hora.slice(0,5):'')+(t.cat?' · '+escMetaEA(t.cat):'')
+      +(atraso?' · <span style="color:#b03030;font-weight:600">'+atraso+' dia'+(atraso>1?'s':'')+' atrás</span>':'')+'</div></div>'
+      +(t.data<hoje?'<button class="btn btn-ghost btn-sm" onclick="agPendHoje(\''+t.fonte+'\','+t.id+')" title="Passa a tarefa pra hoje">→ Hoje</button>':'')
+      +'</div>';
+  };
+  let html='<p style="font-size:12px;color:var(--gray);margin-bottom:12px">Tarefas de hoje e dos dias anteriores que ainda não foram marcadas como feitas. Marca a caixinha quando fizer, ou passa pra hoje.</p>';
+  if(atrasadas.length) html+='<div class="section-title" style="margin:6px 0 8px"><span>⚠️ Atrasadas ('+atrasadas.length+')</span></div>'+atrasadas.map(item).join('');
+  if(deHoje.length) html+='<div class="section-title" style="margin:16px 0 8px"><span>📋 De hoje ('+deHoje.length+')</span></div>'+deHoje.map(item).join('');
+  el.innerHTML=html;
+}
+function agPendMarcar(fonte,id){
+  if(fonte==='ag'){ toggleTarefaAgenda(id); return; }
+  const items=getItems('tasks'), t=items.find(x=>x.id===id); if(!t) return;
+  t.done=true; setItems('tasks',items);
+  try{renderAgendaHoje();}catch(e){} renderAgendaPendentes(); showToast('Tarefa feita! ✓','success');
+}
+function agPendHoje(fonte,id){
+  const hoje=today();
+  if(fonte==='ag'){ const appts=getAppts(), a=appts.find(x=>x.id===id); if(!a) return; a.data=hoje; setAppts(appts); try{renderAgenda();renderCalendario();}catch(e){} }
+  else { const items=getItems('tasks'), t=items.find(x=>x.id===id); if(!t) return; t.date=hoje; setItems('tasks',items); try{renderAgendaHoje();}catch(e){} }
+  renderAgendaPendentes(); showToast('Passou pra hoje','success');
 }
 async function pedirExcluirAppt(id,recId){
   const a=getAppts().find(x=>x.id===id); if(!a) return;
