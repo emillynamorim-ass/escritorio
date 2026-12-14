@@ -162,7 +162,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
       try{ await criarPerfil(u,c); fluxo(u); }catch(x){ erro(msgErr(x)); ocupado(b,false); } };
   }
   function telaPausado(){ tela(`<h2>Seu acesso está pausado</h2><p style="font-size:13px">Fale com a Emillyn pelo WhatsApp (47) 99932-3070 para reativar. Seus dados continuam guardados.</p><button class="au-btn" id="l-sair">Sair</button>`); B.querySelector('#l-sair').onclick=()=>auth.signOut(); }
-  async function criarPerfil(u,c){ const agora=hojeISO(); let plano='mentoria'; try{ const cv=await fdb.doc('convites/'+c.convite).get(); if(!cv.exists||!cv.data().ativo){ const e=new Error('convite'); e.code='permission-denied'; throw e; } plano=cv.data().plano||'mentoria'; }catch(x){ if(x.code==='permission-denied') throw x; } await fdb.doc('perfis/'+u.uid).set({nome:c.nome.slice(0,80),whatsapp:c.whatsapp.slice(0,25),convite:c.convite,ativo:true,criadoEm:agora,ultimoAcesso:agora,plano}); LS.del(PEND); }
+  async function criarPerfil(u,c){ const agora=hojeISO(); let plano='mentoria', versao='padrao'; try{ const cv=await fdb.doc('convites/'+c.convite).get(); if(!cv.exists||!cv.data().ativo){ const e=new Error('convite'); e.code='permission-denied'; throw e; } plano=cv.data().plano||'mentoria'; versao=cv.data().versao==='completo'?'completo':'padrao'; }catch(x){ if(x.code==='permission-denied') throw x; } const p={nome:c.nome.slice(0,80),whatsapp:c.whatsapp.slice(0,25),convite:c.convite,ativo:true,criadoEm:agora,ultimoAcesso:agora,plano}; if(versao==='completo') p.versao='completo'; await fdb.doc('perfis/'+u.uid).set(p); LS.del(PEND); }
 
   let iniciado=false;
   async function fluxo(u){
@@ -177,6 +177,8 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
       else { telaCompletar(u); return; }
     }
     if(perfil&&!perfil.ativo&&!adm){ telaPausado(); return; }
+    /* Versão do escritório: quem tem versao 'completo' usa completo.html; quem não tem fica no padrão (./) */
+    if(!adm&&!window.SO_ADMIN){ const comp=!!(perfil&&perfil.versao==='completo'); if(window.EA_PAGINA==='completo'&&!comp){ location.replace('./'); return; } if(window.EA_PAGINA!=='completo'&&comp){ location.replace('./completo.html'); return; } }
     if(perfil&&String(perfil.ultimoAcesso||'').slice(0,10)!==hojeISO().slice(0,10)) fdb.doc('perfis/'+u.uid).update({ultimoAcesso:hojeISO()}).catch(()=>{});
     if(iniciado) return; iniciado=true;
     window.__CTX={uid:u.uid,isAdmin:adm,perfil};
@@ -191,8 +193,10 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     perfis:async()=>(await fdb.collection('perfis').get()).docs.map(d=>({id:d.id,...d.data()})),
     convites:async()=>(await fdb.collection('convites').get()).docs.map(d=>({id:d.id,...d.data()})),
     setAtivo:(uid,v)=>fdb.doc('perfis/'+uid).update({ativo:!!v}),
-    criarConvite:(c,plano)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(plano)?plano:'mentoria'}),
+    criarConvite:(c,plano,versao)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(plano)?plano:'mentoria',versao:versao==='completo'?'completo':'padrao'}),
     setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:['escritorio','comunidade'].includes(p)?p:'mentoria'}),
+    setVersao:(uid,v)=>fdb.doc('perfis/'+uid).update({versao:v==='completo'?'completo':'padrao'}),
+    setRobo:(uid,v)=>fdb.doc('perfis/'+uid).update({robo:!!v}),
     setConvite:(c,v)=>fdb.doc('convites/'+c).update({ativo:!!v}),
     enviarFeedback:d=>{ const u=auth.currentUser; const p=window.__CTX&&window.__CTX.perfil; return fdb.collection('feedbacks').add({uid:u.uid,nome:String((p&&p.nome)||u.displayName||'Sem nome').slice(0,80),tipo:d.tipo,texto:String(d.texto).slice(0,3000),pagina:String(d.pagina||'').slice(0,40),criadoEm:hojeISO(),status:'novo'}); },
     meusFeedbacks:async()=>(await fdb.collection('feedbacks').where('uid','==',auth.currentUser.uid).get()).docs.map(d=>({id:d.id,...d.data()})),
@@ -446,7 +450,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 <nav class="sidebar">
   <div class="sidebar-logo">
     <h1>✨ Escritório Virtual</h1>
-    <p>Emillyn Amorim · Nov/2026</p>
+    <!--@P--><p>Emillyn Amorim · Nov/2026</p><!--@/P--><!--@G<p id="sb-nome-mes">Meu negócio · Nov/2026</p>@G-->
   </div>
   <div class="nav-group">
     <div class="nav-label">Principal</div>
@@ -554,7 +558,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <button class="tab-btn" onclick="switchTab('crm','kanban',this);document.getElementById('crm-filtros').style.display='flex'">Kanban</button>
     <button class="tab-btn" onclick="switchTab('crm','propostas',this);renderPropostas();document.getElementById('crm-filtros').style.display='none'">📄 Propostas</button>
     <button class="btn btn-ghost btn-sm" id="crm-btn-robo" style="margin-left:auto" onclick="crmAlternarRobo(this)">🤖 Só os do robô</button>
-    <button class="btn btn-primary btn-sm" onclick="abrirColarAssistente()" title="Cola o bloco CRM-EA que o assistente de vendas entrega">💬 Colar do assistente</button>
+    <!--@P--><button class="btn btn-primary btn-sm" onclick="abrirColarAssistente()" title="Cola o bloco CRM-EA que o assistente de vendas entrega">💬 Colar do assistente</button><!--@/P--><!--@G<button class="btn btn-primary btn-sm" onclick="eaAbrirMsgs()" title="As mensagens do botão WhatsApp, por interesse e estágio">✉️ Mensagens do WhatsApp</button>@G-->
   </div>
   <div id="crm-filtros" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px">
     <input type="search" id="crm-busca" placeholder="🔍 Buscar por nome, @ ou telefone…" oninput="crmAplicarFiltros()" style="flex:1;min-width:220px;padding:8px 12px;border:1px solid #f0e0da;border-radius:8px;font-size:13px">
@@ -662,7 +666,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
     <div id="calc-resumo"></div>
     <div id="calc-produtos" style="margin-top:10px"></div>
-    <p style="font-size:11px;color:var(--gray);margin-top:8px">Preços cheios (a Kiwify desconta a taxa dela nos low tickets). Mude o preço ou a quantidade direto na tabela. Produto sem preço não entra na conta. Assinatura nova (Best) também entra nos meses seguintes: depois de vendida, lance como entrada recorrente.</p>
+    <!--@P--><p style="font-size:11px;color:var(--gray);margin-top:8px">Preços cheios (a Kiwify desconta a taxa dela nos low tickets). Mude o preço ou a quantidade direto na tabela. Produto sem preço não entra na conta. Assinatura nova (Best) também entra nos meses seguintes: depois de vendida, lance como entrada recorrente.</p><!--@/P--><!--@G<p style="font-size:11px;color:var(--gray);margin-top:8px">Preços cheios (a plataforma de venda desconta a taxa dela). Mude o preço ou a quantidade direto na tabela. Produto sem preço não entra na conta. Assinatura nova também entra nos meses seguintes: depois de vendida, lance como entrada recorrente.</p>@G-->
   </div>
 
   <div class="cards cards-2">
@@ -680,7 +684,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 <!-- AGENDA -->
 <div id="page-agenda" class="page">
   <div class="page-header">
-    <div class="page-header-left"><h2>📆 Agenda</h2><p>Consultorias, reuniões e encontros BEST</p></div>
+    <div class="page-header-left"><h2>📆 Agenda</h2><p><!--@P-->Consultorias, reuniões e encontros BEST<!--@/P--><!--@G Atendimentos, reuniões e compromissos @G--></p></div>
     <div style="display:flex;gap:8px">
       <button class="btn btn-ghost btn-sm" onclick="openCategoriasManager()">🎨 Categorias</button>
       <button class="btn btn-primary btn-sm" onclick="openAddAppt()">+ Agendar</button>
@@ -731,7 +735,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div class="page-header">
     <div class="page-header-left"><h2>📱 Instagram & Conteúdo</h2><p>Posts, calendário editorial e análise</p></div>
     <div style="display:flex;gap:8px">
-      <button class="btn btn-ghost btn-sm" onclick="importarSerieCasamento()" title="Adiciona os 16 posts da série casamento">💍 Série casamento</button>
+      <!--@P--><button class="btn btn-ghost btn-sm" onclick="importarSerieCasamento()" title="Adiciona os 16 posts da série casamento">💍 Série casamento</button><!--@/P-->
       <button class="btn btn-ghost btn-sm" id="btn-ig-sync" onclick="openModal('modal-ig-sync')" title="Importar posts do Instagram">🔄 Importar posts</button>
       <button class="btn btn-primary btn-sm" onclick="openAddPost()">+ Registrar post</button>
     </div>
@@ -903,7 +907,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div class="page-header">
     <div class="page-header-left"><h2>📖 Stories</h2><p>Planejamento semanal de stories — Seg a Sab</p></div>
     <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <button class="btn btn-primary btn-sm" onclick="openModal('modal-cartilha')" style="background:linear-gradient(135deg,#c8785a,#e09060);border:none">📚 Cartilha da Manoela</button>
+      <!--@P--><button class="btn btn-primary btn-sm" onclick="openModal('modal-cartilha')" style="background:linear-gradient(135deg,#c8785a,#e09060);border:none">📚 Cartilha da Manoela</button><!--@/P-->
       <button class="btn btn-ghost btn-sm" onclick="prevWeek('stories')">← Semana</button>
       <span id="stories-week-label" style="font-size:12px;color:var(--brown);font-weight:600"></span>
       <button class="btn btn-ghost btn-sm" onclick="nextWeek('stories')">Semana →</button>
@@ -1024,6 +1028,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 <!-- MARCA -->
 <div id="page-marca" class="page">
   <div class="page-header"><div class="page-header-left"><h2>🎨 Marca & Identidade</h2><p>Posicionamento, tom de voz e inspirações</p></div></div>
+  <!--@G<div id="marca-cfg-box"></div>@G-->
+  <!--@P-->
   <div class="cards cards-2">
     <div class="section"><div class="section-title"><span>✨ Quem é Emillyn</span></div>
       <div class="prose"><p><strong>@emillyn.amorim</strong> · Joinville, SC</p><p>Estrategista de conteúdo e Instagram — faz o Instagram de empreendedoras crescer e vender com conteúdo, estratégia e estrutura.</p><h4>Bio (Nov/2026)</h4><p><em>"Aqui eu te ensino a criar conteúdo pra ser ESCOLHIDA<br>⭐️ Mãe de 2 e empreendedora<br>(porque dá sim pra ser as duas)<br>👇🏻 Comunidade Best Criadora"</em></p></div>
@@ -1233,6 +1239,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
       <strong>⚡ Sequência pós-compra:</strong> via WhatsApp — 3 msgs em ~4 dias. Msg 1: entrega + ponte pro próximo serviço · Msg 2: prova social · Msg 3: oferta com condição especial. <strong>Ordem de lançamento:</strong> 3 Formas de Viver do @ (BF 27/nov) → Meu Negócio em Um Lugar (Dez) → Renda Extra Sem Criar Nada Novo (A definir) → IA Treinada.
     </div>
   </div>
+  <!--@/P-->
 
   <div class="cards cards-2">
     <div class="section">
@@ -1291,7 +1298,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
       <div class="form-group">
         <label>Produto</label>
-        <input type="text" id="bf-produto" placeholder="ex: Guia Meu jeito de não travar" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">
+        <!--@P--><input type="text" id="bf-produto" placeholder="ex: Guia Meu jeito de não travar" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"><!--@/P--><!--@G<input type="text" id="bf-produto" placeholder="ex: nome do produto ou serviço" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">@G-->
       </div>
       <div class="form-group">
         <label>Tipo de oferta</label>
@@ -1334,6 +1341,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
   </div>
 
+  <!--@P-->
   <!-- COPY DOS STORIES -->
   <div class="section">
     <div class="section-title"><span>📱 Copy dos Stories — Aquecimento e Abertura (30/11)</span></div>
@@ -1445,10 +1453,59 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
       </div>
     </div>
   </div>
+  <!--@/P-->
+  <!--@G
+  <div class="section">
+    <div class="section-title"><span>📱 Copy dos Stories — Aquecimento e Abertura</span></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="form-group"><label>Aquecimento 1 (a dor principal do teu público)</label><textarea id="bf-copy-seg" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="ex: enquete sobre a dor que o produto resolve"></textarea></div>
+      <div class="form-group"><label>Aquecimento 2 (bastidor e curiosidade)</label><textarea id="bf-copy-ter" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="ex: bastidor da criação + amanhã eu conto..."></textarea></div>
+      <div class="form-group"><label>Dia da abertura, manhã (Problema · Desafio · Final feliz)</label><textarea id="bf-copy-qua" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="P: enquete/dor · D: história · F: prova social + abre hoje"></textarea></div>
+      <div class="form-group"><label>Abertura oficial (um CTA por story)</label><textarea id="bf-copy-qui" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Story com o produto, o preço e onde comprar"></textarea></div>
+      <div class="form-group"><label>Depois da abertura — prova, bastidores e objeções</label><textarea id="bf-copy-urg" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Print de quem comprou · respondendo objeções · produto na mão..."></textarea></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title"><span>✅ Checklist de lançamento</span><span id="lanc-check-prog" style="font-size:11px;color:var(--gray);font-weight:400"></span></div>
+    <div id="bf-checklist" style="display:flex;flex-direction:column;gap:6px">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc1"> Nome final do produto decidido</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc2"> Checkout criado e testado</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc3"> Página de vendas pronta</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc4"> Entrega do produto pronta (acesso chegando certinho)</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc5"> Criativos gravados</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc6"> Mensagens de WhatsApp pós-compra prontas</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc7"> Stories de aquecimento publicados</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc8"> Abertura oficial publicada</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc9"> Divulgação / anúncios no ar</label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer"><input type="checkbox" id="bfc10"> Compra de teste feita</label>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-title"><span>💡 Ideia de produto (rascunho)</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <div class="form-group"><label>Nome do produto (rascunho)</label><input type="text" id="guia-nome" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"></div>
+      <div class="form-group"><label>Preço</label><input type="text" id="guia-preco" placeholder="ex: R$67" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"></div>
+      <div class="form-group"><label>Formato de entrega</label><select id="guia-formato" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"><option value="">-- a definir --</option><option value="pdf">PDF / e-book</option><option value="video">Minicurso em vídeo</option><option value="combo">PDF + vídeos curtos</option><option value="notion">Notion template</option><option value="servico">Serviço / atendimento</option></select></div>
+      <div class="form-group"><label>Data de entrega (pré-venda)</label><input type="date" id="guia-entrega" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"></div>
+    </div>
+    <div class="form-group" style="margin-bottom:10px"><label>O que inclui (esboço do conteúdo)</label><textarea id="guia-conteudo" style="width:100%;min-height:100px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Módulos, aulas, materiais, bônus..."></textarea></div>
+    <div class="form-group"><label>Notas e decisões pendentes</label><textarea id="guia-notas" style="width:100%;min-height:60px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Decisões pendentes, referências, ideias soltas..."></textarea></div>
+  </div>
+  <div class="section">
+    <div class="section-title"><span>🗓 Estratégia do mês</span></div>
+    <div class="form-group" style="margin-bottom:10px"><label>Fio condutor do mês</label><input type="text" id="dez-fio" placeholder="ex: o tema que liga todos os conteúdos do mês" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="form-group"><label>📅 Semana 1 — tema e conteúdo</label><textarea id="dez-s1" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
+      <div class="form-group"><label>📅 Semana 2 — tema e conteúdo</label><textarea id="dez-s2" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
+      <div class="form-group"><label>📅 Semana 3 — tema e conteúdo</label><textarea id="dez-s3" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
+      <div class="form-group"><label>📅 Semana 4 — tema e conteúdo</label><textarea id="dez-s4" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
+      <div class="form-group"><label>⛔ Pausas e recessos</label><input type="text" id="dez-recesso" placeholder="ex: sem atendimentos entre 24/12 e 2/1" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit"></div>
+    </div>
+  </div>
+  @G-->
 </div>
 
-<!-- ROBÔ DO INSTAGRAM (painel) -->
-<div id="page-robo" class="page">
+<!-- ROBÔ DO INSTAGRAM (painel) --><div id="page-robo" class="page">
   <div class="page-header">
     <div class="page-header-left"><h2>🤖 Robô do Instagram</h2><p>Quantas pessoas pediram cada palavra, no direct e nos comentários</p></div>
     <div style="display:flex;gap:8px;align-items:center">
@@ -1459,7 +1516,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   </div>
   <div id="robo-chave-box" class="section" style="display:none">
     <div class="section-title">🔑 Chave do robô</div>
-    <p style="font-size:12px;color:var(--gray);margin-bottom:10px">Cola aqui a mesma senha do <b>VERIFY_TOKEN</b> (a de 16 caracteres que tu criou na Cloudflare). Ela fica guardada só no teu escritório.</p>
+    <!--@P--><p style="font-size:12px;color:var(--gray);margin-bottom:10px">Cola aqui a mesma senha do <b>VERIFY_TOKEN</b> (a de 16 caracteres que tu criou na Cloudflare). Ela fica guardada só no teu escritório.</p><!--@/P--><!--@G<p style="font-size:12px;color:var(--gray);margin-bottom:10px">Cola aqui o <b>endereço do painel</b> do teu robô e a <b>chave</b> dele (a mesma senha que tu criou quando montou o robô). Ficam guardados só no teu escritório.</p><input type="url" id="robo-url-input" placeholder="https://…workers.dev/painel" autocomplete="off" style="width:100%;margin-bottom:8px;border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">@G-->
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <input type="password" id="robo-chave-input" placeholder="Chave do robô" autocomplete="off" style="flex:1;min-width:200px;border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:12px;font-family:inherit">
       <button class="btn btn-primary btn-sm" onclick="roboSalvarChave()">Salvar e abrir</button>
@@ -1469,9 +1526,9 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div class="tab-bar">
     <button class="tab-btn active" onclick="switchTab('robo','painel',this)">📊 Painel</button>
     <button class="tab-btn" onclick="switchTab('robo','leads',this)">👥 Leads <span id="robo-leads-novos" class="badge badge-pink" style="display:none;margin-left:4px"></span></button>
-    <button class="tab-btn" onclick="switchTab('robo','fluxos',this);roboFxDesenhar()">🗺️ Fluxos</button>
+    <!--@P--><button class="tab-btn" onclick="switchTab('robo','fluxos',this);roboFxDesenhar()">🗺️ Fluxos</button><!--@/P-->
   </div>
-  <div id="robo-fluxos" class="tab-content">
+  <!--@P--><div id="robo-fluxos" class="tab-content">
     <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
       <button class="btn btn-primary btn-sm" onclick="roboFxProximo()">▶ Próximo passo</button>
       <button class="btn btn-ghost btn-sm" onclick="roboFxTudo(true)">Abrir tudo</button>
@@ -1482,7 +1539,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
     <p style="font-size:12px;color:var(--gray);margin-bottom:10px">Clica num quadrinho pra abrir o caminho que vem depois dele. O <b>▶ Próximo passo</b> vai abrindo um por vez, bom pra explicar pro time ou gravar.</p>
     <div id="fx-wrap" class="fx-wrap"><div class="fx-titulo">🤖 Como o meu robô do Instagram conversa</div><div id="fx-raiz" class="fx-raiz"></div></div>
-  </div>
+  </div><!--@/P-->
   <div id="robo-painel" class="tab-content active"><div id="robo-conteudo"></div></div>
   <div id="robo-leads" class="tab-content">
     <div style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
@@ -1502,11 +1559,18 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <select id="pq-rodada" onchange="renderPesquisa()" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:6px 10px;font-size:12px;font-family:inherit"></select>
       <button class="btn btn-ghost btn-sm" onclick="pqAbrirForms()">🔗 Abrir forms</button>
+      <button class="btn btn-ghost btn-sm" onclick="pqExportarPDF()">📄 Exportar PDF</button>
       <button class="btn btn-primary btn-sm" onclick="pqMostrarImport(true)">📥 Importar respostas</button>
     </div>
   </div>
   <div id="pq-import" class="section" style="display:none">
     <div class="section-title">📥 Importar respostas do forms</div>
+    <!--@G<div style="background:#fdf6f2;border-radius:10px;padding:10px 12px;margin-bottom:12px">
+      <p style="font-size:12px;color:var(--brown);margin-bottom:8px"><b>Jeito mais fácil:</b> no Google Forms, vai em <b>Respostas → Vincular ao Planilhas</b>. Abre a planilha, clica em <b>Compartilhar → Qualquer pessoa com o link (leitor)</b> e cola o link dela aqui. Toda vez que tu clicar em Importar, as respostas novas entram.</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="pq-planilha" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:220px;border:1.5px solid #e8ddd8;border-radius:8px;padding:6px 8px;font-size:12px;font-family:inherit"><button class="btn btn-primary btn-sm" onclick="pqImportarPlanilha()">Importar pelo link</button></div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px"><label style="font-size:12px;color:var(--gray)">Link do forms pra divulgar (o que tu manda nos stories)</label><input id="pq-link-publico" type="url" placeholder="https://forms.gle/…" style="flex:1;min-width:200px;border:1.5px solid #e8ddd8;border-radius:8px;padding:5px 8px;font-size:12px;font-family:inherit" onchange="pqSalvarLinkPublico(this.value)"></div>
+      <details style="margin-top:8px;font-size:12px;color:var(--gray)"><summary style="cursor:pointer">Quais perguntas o escritório entende?</summary><div id="pq-colunas-lista" style="margin-top:6px;line-height:1.6"></div></details>
+    </div>@G-->
     <p style="font-size:12px;color:var(--gray);margin-bottom:10px">No Google Forms: <b>Respostas → ⋮ → Fazer download das respostas (.csv)</b>. Escolha o arquivo baixado (pode ser o .zip) ou cole aqui o conteúdo da planilha. Quem já foi importada não duplica, e cada pessoa nova entra no CRM como lead frio.</p>
     <input type="file" id="pq-arquivo" accept=".csv,.zip,text/csv,application/zip" onchange="pqLerArquivo(this)" style="font-size:12px;margin-bottom:8px">
     <textarea id="pq-texto" rows="4" placeholder="…ou cole aqui as respostas (copiadas da planilha ou do CSV)" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit"></textarea>
@@ -1525,6 +1589,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 <div id="page-processos" class="page">
   <div class="page-header"><div class="page-header-left"><h2>📋 Processos</h2><p>Roteiros de DM prontos para copiar</p></div></div>
 
+  <!--@G<div class="section"><div class="section-title"><span>📋 Meus roteiros</span><button class="btn btn-ghost btn-sm" onclick="procEditar(-1)">+ Roteiro</button></div><p style="font-size:12px;color:var(--gray);margin-bottom:10px">Tuas mensagens e checklists prontos pra copiar. Clica em ✏️ pra mudar do teu jeito.</p><div id="proc-lista"></div></div>@G-->
+  <!--@P-->
   <!-- PROSPECÇÃO: tu puxa a conversa, o robô assume quando a pessoa responde a palavra -->
   <div class="section"><div class="section-title"><span>🎯 Prospecção no direct: tu começa, o robô termina</span></div>
     <div class="prose" style="font-size:12px;line-height:1.6">
@@ -1581,6 +1647,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div class="section"><div class="section-title"><span>✅ Checklist antes de publicar</span></div>
     <div class="prose"><ul><li>Tem âncora pessoal (história ou situação real)?</li><li>O gancho cria tensão nos primeiros 3 segundos?</li><li>O CTA é específico — comenta GPS / BEST / link na bio?</li><li>Tem pelo menos 1 dado ou referência de autoridade?</li><li>Está alinhado com o foco da semana?</li><li>Maternidade aparece como contexto — nunca tema central?</li></ul></div>
   </div>
+  <!--@/P-->
 </div>
 
 <!-- ESTRATÉGIA MENSAL -->
@@ -1610,8 +1677,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div class="section">
       <div class="section-title"><span>🎯 Foco Geral do Mês</span></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="form-group"><label>Meta principal</label><input type="text" id="est-meta" placeholder="ex: Fechar 4 GPS + 2 renovações BEST"></div>
-        <div class="form-group"><label>Produto/Serviço em destaque</label><input type="text" id="est-produto" placeholder="ex: GPS do Perfil"></div>
+        <div class="form-group"><label>Meta principal</label><!--@P--><input type="text" id="est-meta" placeholder="ex: Fechar 4 GPS + 2 renovações BEST"><!--@/P--><!--@G<input type="text" id="est-meta" placeholder="ex: Fechar 5 vendas do serviço principal">@G--></div>
+        <div class="form-group"><label>Produto/Serviço em destaque</label><!--@P--><input type="text" id="est-produto" placeholder="ex: GPS do Perfil"><!--@/P--><!--@G<input type="text" id="est-produto" placeholder="ex: meu serviço principal">@G--></div>
       </div>
       <div class="form-group"><label>Observações gerais do mês</label><textarea id="est-obs-geral" style="width:100%;min-height:55px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Viagens, eventos, período de férias, campanhas especiais..."></textarea></div>
     </div>
@@ -1662,14 +1729,21 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     </div>
     <div class="form-group">
       <label>Cole o texto dos seus posts aqui</label>
-      <textarea id="ig-sync-texto" oninput="previewPostsInsta()" style="width:100%;min-height:140px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex:
+      <!--@P--><textarea id="ig-sync-texto" oninput="previewPostsInsta()" style="width:100%;min-height:140px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex:
 📌 Como criar conteúdo sem tempo — 3 estratégias que uso
 Reel · 15/11/2026
 
 📌 Meu casamento + 30 mil em permuta
 Carrossel · 12/11/2026
 
-(pode colar direto do app, da notificação, ou escrever à mão)"></textarea>
+(pode colar direto do app, da notificação, ou escrever à mão)"></textarea><!--@/P--><!--@G<textarea id="ig-sync-texto" oninput="previewPostsInsta()" style="width:100%;min-height:140px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical" placeholder="Ex:
+📌 Como criar conteúdo sem tempo — 3 estratégias que uso
+Reel · 15/11/2026
+
+📌 Bastidores de um atendimento
+Carrossel · 12/11/2026
+
+(pode colar direto do app, da notificação, ou escrever à mão)"></textarea>@G-->
     </div>
     <div style="font-size:11px;color:var(--gray);margin-bottom:12px">💡 Dica: no Instagram, abra cada post → os 3 pontinhos → Copiar link. Ou copie a legenda diretamente do feed.</div>
     <div id="ig-sync-loading" style="display:none;margin-bottom:8px" class="loading"><span class="spinner"></span>Interpretando posts com IA…</div>
@@ -1692,8 +1766,8 @@ Carrossel · 12/11/2026
       <div class="form-grid form-grid-2">
         <div class="form-group"><label>Canal de contato</label><select id="lead-canal"><option>Instagram</option><option>WhatsApp</option><option>Formulário</option><option>Grupo gratuito</option><option>Indicação</option><option>ManyChat</option><option>Robô do Instagram</option></select></div>
         <div class="form-group"><label>Categoria</label><select id="lead-origem"><option value="">-- selecione --</option><option>Instagram</option><option>YouTube</option><option>Anúncio</option><option>Indicação</option><option>Conteúdo orgânico</option><option>Grupo gratuito</option><option>ManyChat</option><option>Robô do Instagram</option><option>Pesquisa (forms)</option><option>Outro</option></select></div>
-        <div class="form-group"><label>Detalhe (qual conteúdo, quem indicou...)</label><input type="text" id="lead-conteudo" placeholder="Ex: Reel carrossel, vídeo YT, indicação da Paula..."></div>
-        <div class="form-group"><label>Interesse</label><select id="lead-interesse"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Jornada Criativa</option><option>Meu Negócio em Um Lugar</option><option>Renda Extra</option><option>Grupo gratuito</option><option>Publi (marca)</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Detalhe (qual conteúdo, quem indicou...)</label><!--@P--><input type="text" id="lead-conteudo" placeholder="Ex: Reel carrossel, vídeo YT, indicação da Paula..."><!--@/P--><!--@G<input type="text" id="lead-conteudo" placeholder="Ex: Reel carrossel, vídeo YT, indicação de uma cliente...">@G--></div>
+        <div class="form-group"><label>Interesse</label><!--@P--><select id="lead-interesse"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Jornada Criativa</option><option>Meu Negócio em Um Lugar</option><option>Renda Extra</option><option>Grupo gratuito</option><option>Publi (marca)</option><option>Outro</option></select><!--@/P--><!--@G<select id="lead-interesse"><option>Outro</option></select>@G--></div>
       </div>
       <div class="form-grid form-grid-2">
         <div class="form-group"><label>Estágio</label><select id="lead-estagio"><option>Lead frio</option><option>Conversa iniciada</option><option>Proposta enviada</option><option>Fechado</option><option>Perdido</option></select></div>
@@ -1757,7 +1831,7 @@ Carrossel · 12/11/2026
   <div class="modal" style="max-width:580px;max-height:88vh;overflow-y:auto">
     <div class="modal-header"><h3 id="appt-modal-title">📆 Novo Agendamento</h3><button class="modal-close" onclick="closeModal('modal-add-appt')">✕</button></div>
     <div class="form-grid">
-      <div class="form-group"><label>Título *</label><input type="text" id="appt-titulo" placeholder="ex: GPS do Perfil — @fulana"></div>
+      <div class="form-group"><label>Título *</label><!--@P--><input type="text" id="appt-titulo" placeholder="ex: GPS do Perfil — @fulana"><!--@/P--><!--@G<input type="text" id="appt-titulo" placeholder="ex: Atendimento — @fulana">@G--></div>
       <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px">
         <div class="form-group"><label>Data *</label><input type="date" id="appt-data"></div>
         <div class="form-group"><label>Início *</label><input type="time" id="appt-hora"></div>
@@ -1845,7 +1919,7 @@ Carrossel · 12/11/2026
         <div class="form-group"><label>Valor</label><input type="text" id="cli-valor" placeholder="ex: R$600/mês"></div>
       </div>
       <div class="form-grid form-grid-2">
-        <div class="form-group"><label>Tipo</label><select id="cli-tipo"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><option>Gerenciamento completo</option><option>Pacote stories</option><option>Publicidade</option><option>Outro</option></select></div>
+        <div class="form-group"><label>Tipo</label><!--@P--><select id="cli-tipo"><option>GPS do Perfil</option><option>BEST Criadora</option><option>Mentoria Estrutura</option><option>Consultoria de Monetização</option><option>Social Media</option><!--@/P--><!--@G<select id="cli-tipo"><option>Serviço mensal</option><option>Consultoria</option><option>Mentoria</option><option>Projeto avulso</option><option>Social Media</option>@G--><option>Gerenciamento completo</option><option>Pacote stories</option><option>Publicidade</option><option>Outro</option></select></div>
         <div class="form-group"><label>Cor</label><select id="cli-cor"><option value="var(--green)">Verde</option><option value="var(--blue)">Azul</option><option value="var(--pink)">Rosa</option><option value="var(--yellow)">Amarelo</option><option value="var(--orange)">Laranja</option><option value="var(--purple)">Roxo</option></select></div>
       </div>
       <div class="form-group"><label>Observações</label><textarea id="cli-obs" placeholder="Detalhes do contrato, observações..."></textarea></div>
@@ -1909,8 +1983,8 @@ Carrossel · 12/11/2026
 <div class="modal-overlay" id="modal-add-serie">
   <div class="modal" style="max-width:400px">
     <div class="modal-header"><h3>📚 Nova Série</h3><button class="modal-close" onclick="closeModal('modal-add-serie')">✕</button></div>
-    <div class="form-group"><label>Título *</label><input type="text" id="serie-titulo" placeholder="ex: Casamento 💍"></div>
-    <div class="form-group"><label>Descrição</label><input type="text" id="serie-desc" placeholder="ex: Contagem regressiva do casamento"></div>
+    <div class="form-group"><label>Título *</label><!--@P--><input type="text" id="serie-titulo" placeholder="ex: Casamento 💍"><!--@/P--><!--@G<input type="text" id="serie-titulo" placeholder="ex: Bastidores 🎬">@G--></div>
+    <div class="form-group"><label>Descrição</label><!--@P--><input type="text" id="serie-desc" placeholder="ex: Contagem regressiva do casamento"><!--@/P--><!--@G<input type="text" id="serie-desc" placeholder="ex: Contagem regressiva do lançamento">@G--></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
       <button class="btn btn-ghost" onclick="closeModal('modal-add-serie')">Cancelar</button>
       <button class="btn btn-primary" onclick="salvarSerie()">Salvar</button>
@@ -1936,8 +2010,8 @@ Carrossel · 12/11/2026
     <div class="modal-header"><h3 id="foco-modal-title">📅 Nova Semana</h3><button class="modal-close" onclick="closeModal('modal-edit-foco')">✕</button></div>
     <div class="form-group"><label>Semana</label><input type="text" id="foco-semana" placeholder="ex: Semana 1"></div>
     <div class="form-group"><label>Período</label><input type="text" id="foco-periodo" placeholder="ex: 04–10 Nov"></div>
-    <div class="form-group"><label>Foco</label><input type="text" id="foco-foco" placeholder="ex: GPS + engajamento"></div>
-    <div class="form-group"><label>CTA</label><input type="text" id="foco-cta" placeholder="ex: Comenta GPS"></div>
+    <div class="form-group"><label>Foco</label><!--@P--><input type="text" id="foco-foco" placeholder="ex: GPS + engajamento"><!--@/P--><!--@G<input type="text" id="foco-foco" placeholder="ex: produto do mês + engajamento">@G--></div>
+    <div class="form-group"><label>CTA</label><!--@P--><input type="text" id="foco-cta" placeholder="ex: Comenta GPS"><!--@/P--><!--@G<input type="text" id="foco-cta" placeholder="ex: Comenta EU QUERO">@G--></div>
     <input type="hidden" id="foco-edit-idx" value="-1">
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
       <button class="btn btn-ghost" onclick="closeModal('modal-edit-foco')">Cancelar</button>
@@ -1995,8 +2069,8 @@ Carrossel · 12/11/2026
     <div class="modal-header"><h3 id="fin-modal-title">💰 Nova Receita</h3><button class="modal-close" onclick="closeModal('modal-add-fin')">✕</button></div>
     <div class="form-grid">
       <div class="form-grid form-grid-2" style="align-items:end">
-        <div class="form-group"><label>Fonte *</label><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"></div>
-        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Renda Extra</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><optgroup label="Saídas da PJ"><option>Retirada PF</option><option>Impostos</option><option>Ferramentas</option><option>Contabilidade</option><option>Taxas</option></optgroup><option>Outro</option></select></div>
+        <div class="form-group"><label>Fonte *</label><!--@P--><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"><!--@/P--><!--@G<input type="text" id="fin-fonte" placeholder="ex: Cliente ou produto — Nome">@G--></div>
+        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><!--@P--><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Renda Extra</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><!--@/P--><!--@G<optgroup label="Produtos"><option>Infoproduto</option><option>Assinatura</option><option>Low ticket</option></optgroup><optgroup label="Serviços 1:1"><option>Serviço</option><option>Consultoria</option><option>Mentoria</option></optgroup>@G--><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><optgroup label="Saídas da PJ"><option>Retirada PF</option><option>Impostos</option><option>Ferramentas</option><option>Contabilidade</option><option>Taxas</option></optgroup><option>Outro</option></select></div>
       </div>
       <div class="form-grid form-grid-2" id="fin-venda-campos">
         <div class="form-group"><label>Canal da venda</label><select id="fin-canal" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- onde vendeu --</option><option>Kiwify</option><option>Direct do Instagram</option><option>WhatsApp</option><option>Pix / transferência direta</option><option>Contrato com marca</option><option>Presencial</option><option>Outro</option></select></div>
@@ -2050,7 +2124,7 @@ Carrossel · 12/11/2026
     <div class="modal-header"><h3>📸 Adicionar Print</h3><button class="modal-close" onclick="closeModal('modal-add-galeria')">✕</button></div>
     <div class="form-grid">
       <div class="form-group"><label>URL da imagem (opcional)</label><input type="url" id="galeria-url" placeholder="https://..."></div>
-      <div class="form-group"><label>Legenda / descrição *</label><input type="text" id="galeria-caption" placeholder="ex: Feedback da @fulana sobre o GPS"></div>
+      <div class="form-group"><label>Legenda / descrição *</label><!--@P--><input type="text" id="galeria-caption" placeholder="ex: Feedback da @fulana sobre o GPS"><!--@/P--><!--@G<input type="text" id="galeria-caption" placeholder="ex: Feedback da @fulana sobre o atendimento">@G--></div>
       <div class="form-group"><label>Categoria</label><select id="galeria-cat"><option value="feedback">💬 Feedback de cliente</option><option value="resultado">🏆 Resultado de aluna</option><option value="seguidora">👥 Print de seguidora</option><option value="outro">Outro</option></select></div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button class="btn btn-ghost" onclick="closeModal('modal-add-galeria')">Cancelar</button>
@@ -2085,7 +2159,7 @@ Carrossel · 12/11/2026
   </div>
 </div>
 
-<!-- CARTILHA MANOELA -->
+<!--@P--><!-- CARTILHA MANOELA -->
 <div class="modal-overlay" id="modal-cartilha" style="align-items:flex-start;padding:20px 12px">
   <div class="modal" style="max-width:720px;width:100%;max-height:90vh;display:flex;flex-direction:column;padding:0;overflow:hidden">
     <div class="modal-header" style="padding:16px 20px;flex-shrink:0;border-bottom:1px solid #f0e8e4">
@@ -2101,7 +2175,7 @@ Carrossel · 12/11/2026
     </div>
     <div id="cartilha-content" style="overflow-y:auto;padding:20px;flex:1;line-height:1.6"></div>
   </div>
-</div>
+</div><!--@/P-->
 
 <!-- MODAL: Serviço / Infoproduto -->
 <div id="modal-servico" class="modal-overlay">
@@ -2129,14 +2203,14 @@ Carrossel · 12/11/2026
         <div class="form-group"><label>Formato</label><select id="srv-formato" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%"><option value="">-- a definir --</option><option value="pdf">PDF / e-book</option><option value="notion">Notion template</option><option value="video">Minicurso em vídeo</option><option value="cartilha">Cartilha impressa</option><option value="combo">PDF + vídeos</option></select></div>
         <div class="form-group"><label>Lançamento</label><input type="text" id="srv-lancamento" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: Black Friday, Dezembro"></div>
       </div>
-      <div class="form-group" style="margin-bottom:10px"><label>Próximo passo no funil</label><input type="text" id="srv-proximo" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: GPS do Perfil R$497,90"></div>
+      <div class="form-group" style="margin-bottom:10px"><label>Próximo passo no funil</label><!--@P--><input type="text" id="srv-proximo" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: GPS do Perfil R$497,90"><!--@/P--><!--@G<input type="text" id="srv-proximo" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: Mentoria R$997">@G--></div>
     </div>
     <div class="form-group" style="margin-bottom:10px"><label>📋 Descrição</label><textarea id="srv-descricao" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
     <div class="form-group" style="margin-bottom:10px"><label>🎯 Público-alvo</label><textarea id="srv-publico" style="width:100%;min-height:50px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
     <div class="form-group" style="margin-bottom:10px"><label>🏆 Resultado</label><textarea id="srv-resultado" style="width:100%;min-height:50px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
     <div class="form-group" style="margin-bottom:10px"><label>💡 Técnicas de venda</label><textarea id="srv-tecnicas" style="width:100%;min-height:50px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
     <div class="form-group" style="margin-bottom:10px"><label>🎤 Pitch (script de vendas)</label><textarea id="srv-pitch" style="width:100%;min-height:65px;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical"></textarea></div>
-    <div class="form-group" style="margin-bottom:16px"><label>📣 CTA / Como contratar</label><input type="text" id="srv-cta" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: Comenta GPS 👇"></div>
+    <div class="form-group" style="margin-bottom:16px"><label>📣 CTA / Como contratar</label><!--@P--><input type="text" id="srv-cta" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: Comenta GPS 👇"><!--@/P--><!--@G<input type="text" id="srv-cta" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit;width:100%" placeholder="ex: Me chama no direct 👇">@G--></div>
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('modal-servico')">Cancelar</button>
       <button class="btn btn-primary" onclick="salvarServico()">Salvar</button>
@@ -2206,6 +2280,188 @@ function crmLeadsVisiveis(){
 }
 
 // ============================================================
+// VERSÃO COMPLETA (window.EA_GENERICO): o negócio da própria aluna
+// Tudo aqui é neutro: nome, @, interesses, mensagens e roteiros vêm do que ela cadastra.
+// ============================================================
+const EA_CFG_KEY = 'ea_marca_cfg';
+let EA_PREFIXO_BACKUP = 'meu-escritorio';
+/*@P*/ if (!window.EA_GENERICO) EA_PREFIXO_BACKUP = 'escritorio-emillyn'; /*@/P*/
+let EA_PH = { estFoco: 'Ex: serviço do mês + engajamento', planCta: 'ex: "Comenta EU QUERO aqui embaixo 👇"', fixas: 'contratos, assinaturas, clientes' };
+/*@P*/ if (!window.EA_GENERICO) EA_PH = { estFoco: 'Ex: GPS + BEST', planCta: 'ex: "Comenta GPS aqui embaixo 👇"', fixas: 'Komprão, Bests, clientes' }; /*@/P*/
+function eaCfg() { try { return JSON.parse(EAStore.getItem(EA_CFG_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function eaSetCfg(c) { EAStore.setItem(EA_CFG_KEY, JSON.stringify(c || {})); }
+function eaNome() { return String(eaCfg().nome || '').trim(); }
+function eaNomeCurto() { return eaNome().split(/\s+/)[0] || ''; }
+function eaArroba() { let a = String(eaCfg().arroba || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, ''); if (a && a[0] !== '@') a = '@' + a; return a; }
+function eaWhats() { return String(eaCfg().whatsapp || '').trim(); }
+// Quem é a dona do escritório, pros textos da IA
+function eaQuemIA() {
+  const c = eaCfg();
+  const partes = [c.nome || 'uma empreendedora'];
+  if (eaArroba()) partes.push('Instagram ' + eaArroba());
+  if (c.cidade) partes.push(c.cidade);
+  if (c.nicho) partes.push('nicho: ' + c.nicho);
+  if (c.descricao) partes.push('o que faz: ' + c.descricao);
+  if (c.publico) partes.push('público: ' + c.publico);
+  if (c.tom_essencia) partes.push('tom de voz: ' + c.tom_essencia);
+  if (c.tom_nunca) partes.push('nunca usar: ' + c.tom_nunca);
+  return partes.join(' · ');
+}
+// Interesses do CRM: os da config + serviços + infoprodutos + Outro
+function eaTipoPadraoCli(nome) { /*@P*/ if (!window.EA_GENERICO && /kompr/i.test(nome || '')) return 'Mercado'; /*@/P*/ return ''; }
+function eaInteresses() {
+  const c = eaCfg();
+  let lista = String(c.interesses || '').split(/\n|;/).map(x => x.trim()).filter(Boolean);
+  try { lista = lista.concat((getServicos() || []).map(s => s.nome)); } catch (e) {}
+  try { lista = lista.concat((getInfoprodutos() || []).map(s => s.nome)); } catch (e) {}
+  lista = [...new Set(lista.filter(Boolean).map(x => String(x).trim()))].filter(x => x !== 'Outro');
+  lista.push('Outro');
+  return lista;
+}
+function eaPreencherSelInteresse(atual) {
+  const sel = document.getElementById('lead-interesse'); if (!sel) return;
+  const lista = eaInteresses();
+  if (atual && !lista.includes(atual)) lista.unshift(atual);
+  sel.innerHTML = lista.map(x => '<option>' + eaEsc(x) + '</option>').join('');
+}
+
+// ---------- Mensagens do botão WhatsApp (por interesse e estágio, editáveis) ----------
+const EA_ESTAGIOS = ['Lead frio', 'Conversa iniciada', 'Proposta enviada', 'Fechado', 'Perdido'];
+const EA_WPP_PADRAO = {
+  'Lead frio': 'Oi {nome}! 🤍 Tudo bem? Vi que você se interessou por {interesse}. Posso te contar como funciona?',
+  'Conversa iniciada': 'Oi {nome}! Passando pra saber se ficou alguma dúvida sobre {interesse} 🤍',
+  'Proposta enviada': 'Oi {nome}! 🤍 Conseguiu ver a proposta que te mandei? Se quiser, a gente ajusta junto.',
+  'Fechado': 'Oi {nome}! Que alegria ter você comigo 🤍 Qualquer coisa, é só me chamar por aqui.',
+  'Perdido': 'Oi {nome}! Passando pra dar um oi 🤍 Se um dia fizer sentido, estou por aqui.'
+};
+function eaWppMsgs() { try { return JSON.parse(EAStore.getItem('ea_wpp_msgs') || '{}') || {}; } catch (e) { return {}; } }
+function eaWppMsg(nome, interesse, estagio) {
+  const m = eaWppMsgs();
+  const t = (m[interesse] && m[interesse][estagio]) || (m['*'] && m['*'][estagio]) || EA_WPP_PADRAO[estagio] || EA_WPP_PADRAO['Lead frio'];
+  return t.replace(/\{nome\}/g, nome || '').replace(/\{interesse\}/g, interesse && interesse !== 'Outro' ? interesse : 'o meu trabalho').replace(/\{eu\}/g, eaNomeCurto());
+}
+function eaAbrirMsgs() {
+  let ov = document.getElementById('modal-ea-msgs');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'modal-ea-msgs'; ov.className = 'modal-overlay';
+    ov.innerHTML = '<div class="modal" style="max-width:620px;width:95%;max-height:88vh;overflow-y:auto">' +
+      '<div class="modal-header"><h3>✉️ Mensagens do WhatsApp</h3><button class="modal-close" onclick="closeModal(\'modal-ea-msgs\')">✕</button></div>' +
+      '<p style="font-size:12px;color:var(--gray);margin-bottom:10px">É o texto que abre quando tu clica no botão de WhatsApp de um lead no CRM. Escolhe o interesse e escreve uma mensagem pra cada estágio. Use <b>{nome}</b> pro nome da pessoa e <b>{interesse}</b> pro produto. Deixou em branco? Vale a mensagem de “Todos os interesses”.</p>' +
+      '<div class="form-group" style="margin-bottom:10px"><label>Interesse</label><select id="ea-msgs-int" onchange="eaMsgsCarregar()"></select></div>' +
+      '<div id="ea-msgs-campos"></div>' +
+      '<div class="modal-footer" style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn btn-ghost" onclick="closeModal(\'modal-ea-msgs\')">Fechar</button><button class="btn btn-primary" onclick="eaMsgsSalvar()">💾 Salvar</button></div></div>';
+    document.body.appendChild(ov);
+  }
+  const sel = document.getElementById('ea-msgs-int');
+  sel.innerHTML = '<option value="*">Todos os interesses (padrão)</option>' + eaInteresses().map(x => '<option>' + eaEsc(x) + '</option>').join('');
+  eaMsgsCarregar();
+  openModal('modal-ea-msgs');
+}
+function eaMsgsCarregar() {
+  const int = document.getElementById('ea-msgs-int').value;
+  const m = eaWppMsgs()[int] || {};
+  document.getElementById('ea-msgs-campos').innerHTML = EA_ESTAGIOS.map((e, i) =>
+    '<div class="form-group" style="margin-bottom:8px"><label>' + eaEsc(e) + '</label><textarea id="ea-msg-' + i + '" rows="2" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit" placeholder="' + eaEsc(int === '*' ? EA_WPP_PADRAO[e] : 'Em branco = usa a mensagem padrão') + '">' + eaEsc(m[e] || '') + '</textarea></div>').join('');
+}
+function eaMsgsSalvar() {
+  const int = document.getElementById('ea-msgs-int').value;
+  const todas = eaWppMsgs(); const m = {};
+  EA_ESTAGIOS.forEach((e, i) => { const v = document.getElementById('ea-msg-' + i).value.trim(); if (v) m[e] = v; });
+  if (Object.keys(m).length) todas[int] = m; else delete todas[int];
+  EAStore.setItem('ea_wpp_msgs', JSON.stringify(todas));
+  showToast('Mensagens salvas!', 'success');
+}
+
+// ---------- Marca & Identidade: os dados do negócio (só na versão completa) ----------
+const EA_CFG_CAMPOS = [
+  ['nome', 'Teu nome (ou da empresa)', 'input', 'ex: Ana Souza'],
+  ['arroba', '@ do Instagram', 'input', 'ex: @anasouza'],
+  ['whatsapp', 'WhatsApp (vai nas propostas)', 'input', 'ex: (11) 99999-9999'],
+  ['cidade', 'Cidade', 'input', 'ex: Curitiba, PR'],
+  ['nicho', 'Nicho', 'input', 'ex: agência de marketing para restaurantes'],
+  ['descricao', 'O que tu faz (1 frase)', 'textarea', 'ex: Ajudo restaurantes a vender mais pelo Instagram com conteúdo e anúncios.'],
+  ['bio', 'Bio do Instagram', 'textarea', ''],
+  ['publico', 'Público ideal (persona)', 'textarea', 'Quem é, em que fase está, o que já tentou...'],
+  ['dores', 'Dores do público', 'textarea', ''],
+  ['desejos', 'Desejos do público', 'textarea', ''],
+  ['tom_essencia', 'Tom de voz: essência', 'textarea', 'ex: próxima, direta, bem-humorada'],
+  ['tom_sempre', 'Tom de voz: sempre', 'textarea', 'Palavras e jeitos de falar que são a tua cara'],
+  ['tom_nunca', 'Tom de voz: nunca', 'textarea', 'O que tu não fala de jeito nenhum'],
+  ['dna', 'Diferenciais / DNA da marca', 'textarea', ''],
+  ['interesses', 'Interesses do CRM (um por linha)', 'textarea', 'Os produtos e serviços que um lead pode querer. Teus serviços e infoprodutos já entram sozinhos.']
+];
+function renderMarcaCfg() {
+  const box = document.getElementById('marca-cfg-box'); if (!box) return;
+  const c = eaCfg();
+  const campo = ([k, rot, tipo, ph]) => '<div class="form-group"' + (tipo === 'textarea' ? ' style="grid-column:1/-1"' : '') + '><label>' + rot + '</label>' +
+    (tipo === 'textarea'
+      ? '<textarea id="cfg-' + k + '" rows="2" placeholder="' + eaEsc(ph) + '" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit;resize:vertical">' + eaEsc(c[k] || '') + '</textarea>'
+      : '<input type="text" id="cfg-' + k + '" value="' + eaEsc(c[k] || '') + '" placeholder="' + eaEsc(ph) + '">') + '</div>';
+  box.innerHTML = '<div class="section"><div class="section-title"><span>✨ Meu negócio</span><button class="btn btn-primary btn-sm" onclick="eaSalvarMarcaCfg()">💾 Salvar</button></div>' +
+    '<p style="font-size:12px;color:var(--gray);margin-bottom:10px">Esses dados aparecem nas propostas em PDF, no nome do escritório e nos textos gerados pela IA.</p>' +
+    '<div class="form-grid form-grid-2">' + EA_CFG_CAMPOS.map(campo).join('') + '</div></div>';
+}
+function eaSalvarMarcaCfg() {
+  const c = eaCfg();
+  EA_CFG_CAMPOS.forEach(([k]) => { const el = document.getElementById('cfg-' + k); if (el) c[k] = el.value.trim(); });
+  eaSetCfg(c); eaAplicarNome();
+  showToast('Dados do negócio salvos!', 'success');
+}
+function eaAplicarNome() {
+  if (!window.EA_GENERICO) return;
+  const p = document.getElementById('sb-nome-mes'); if (!p) return;
+  const nome = eaNome() || 'Meu negócio';
+  p.textContent = p.textContent.replace(/^.*?(·\s*\w{3}\/\d{4})$/, nome + ' $1');
+  if (!/·/.test(p.textContent)) p.textContent = nome;
+}
+
+// ---------- Processos: roteiros e checklists da aluna (versão completa) ----------
+const EA_PROC_PADRAO = [
+  { titulo: '⭐ Primeira mensagem (oi curto)', texto: 'Oii [nome]! 🤍' },
+  { titulo: 'Seguidora nova', texto: 'Oii [nome]! Vi que você chegou por aqui agora 🤍 Fiquei curiosa: o que te fez me seguir?' },
+  { titulo: 'Curtiu ou respondeu algo teu', texto: 'Oii [nome]! Vi que você curtiu o meu post sobre [tema] 🥹 Ele fez sentido pra fase que você tá vivendo agora?' },
+  { titulo: 'Lembrança (1 vez só, 3 dias depois)', texto: 'Oii [nome], passando rapidinho pra não te deixar sem resposta 🤍 Se não for o momento, tudo bem! Fico feliz de ter você por aqui.' },
+  { titulo: '✅ Checklist antes de publicar', texto: '• O gancho prende nos primeiros 3 segundos?\n• O CTA é específico (comenta, link na bio, direct)?\n• Tem pelo menos 1 prova ou exemplo real?\n• Está alinhado com o foco da semana?' }
+];
+function procGet() { try { const r = JSON.parse(EAStore.getItem('ea_processos') || 'null'); if (Array.isArray(r)) return r; } catch (e) {} return EA_PROC_PADRAO.map(x => ({ ...x })); }
+function procSet(l) { EAStore.setItem('ea_processos', JSON.stringify(l)); }
+function renderProcessos() {
+  const box = document.getElementById('proc-lista'); if (!box) return;
+  const l = procGet();
+  box.innerHTML = l.length ? l.map((p, i) => '<div class="msg-box"><div class="msg-label">' + eaEsc(p.titulo) + ' <button class="btn btn-ghost btn-sm" style="padding:1px 6px;font-size:11px" onclick="procEditar(' + i + ')">✏️</button></div><span class="msg-txt" style="white-space:pre-wrap">' + eaEsc(p.texto) + '</span><button class="copy-btn msg-copy" onclick="copyText(this,this.parentNode.querySelector(\'.msg-txt\').innerText)">📋 Copiar</button></div>').join('')
+    : '<p style="font-size:12px;color:var(--gray)">Nenhum roteiro ainda. Clica em + Roteiro.</p>';
+}
+function procEditar(i) {
+  let ov = document.getElementById('modal-ea-proc');
+  if (!ov) {
+    ov = document.createElement('div'); ov.id = 'modal-ea-proc'; ov.className = 'modal-overlay';
+    ov.innerHTML = '<div class="modal" style="max-width:560px;width:95%"><div class="modal-header"><h3 id="proc-modal-titulo">📋 Roteiro</h3><button class="modal-close" onclick="closeModal(\'modal-ea-proc\')">✕</button></div>' +
+      '<div class="form-group" style="margin-bottom:8px"><label>Título</label><input type="text" id="proc-titulo"></div>' +
+      '<div class="form-group"><label>Texto</label><textarea id="proc-texto" rows="7" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px;font-size:12px;font-family:inherit"></textarea></div>' +
+      '<div class="modal-footer" style="display:flex;gap:8px;justify-content:space-between;margin-top:12px"><button class="btn btn-ghost" id="proc-excluir" onclick="procExcluir()">🗑 Excluir</button><div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick="closeModal(\'modal-ea-proc\')">Cancelar</button><button class="btn btn-primary" onclick="procSalvar()">Salvar</button></div></div></div>';
+    document.body.appendChild(ov);
+  }
+  const p = i >= 0 ? procGet()[i] : { titulo: '', texto: '' };
+  window._procIdx = i;
+  document.getElementById('proc-titulo').value = p.titulo || '';
+  document.getElementById('proc-texto').value = p.texto || '';
+  document.getElementById('proc-excluir').style.display = i >= 0 ? '' : 'none';
+  openModal('modal-ea-proc');
+}
+function procSalvar() {
+  const t = document.getElementById('proc-titulo').value.trim(), x = document.getElementById('proc-texto').value.trim();
+  if (!t && !x) { showToast('Escreve o título ou o texto.', 'error'); return; }
+  const l = procGet(); const item = { titulo: t || 'Roteiro', texto: x };
+  if (window._procIdx >= 0) l[window._procIdx] = item; else l.push(item);
+  procSet(l); closeModal('modal-ea-proc'); renderProcessos();
+}
+async function procExcluir() {
+  if (!(window._procIdx >= 0)) return;
+  if (!(await pedirOk('Excluir esse roteiro?', 'Excluir'))) return;
+  const l = procGet(); l.splice(window._procIdx, 1); procSet(l); closeModal('modal-ea-proc'); renderProcessos();
+}
+
+// ============================================================
 // NAVIGATION
 // ============================================================
 function showPage(id, el) {
@@ -2228,17 +2484,41 @@ function showPage(id, el) {
   if (id === 'estrategia') initEstMeses();
   if (id === 'robo') renderRobo();
   if (id === 'pesquisa') renderPesquisa();
+  if (id === 'processos' && window.EA_GENERICO) renderProcessos();
 }
 
 // ============================================================
 // ROBÔ DO INSTAGRAM (painel com os números do robô na Cloudflare)
 // ============================================================
-const ROBO_URL = 'https://robo-emillyn.emillynamorim-ass.workers.dev/painel';
+let ROBO_URL = '';
+/*@P*/ if (!window.EA_GENERICO) ROBO_URL = 'https://robo-emillyn.emillynamorim-ass.workers.dev/painel'; /*@/P*/
+// Versão completa: cada aluna usa o próprio robô (endereço colado por ela) e só depois de liberado
+function roboUrl() { return window.EA_GENERICO ? String(EAStore.getItem('ea_robo_url') || '').trim() : ROBO_URL; }
+function roboLiberado() { return !window.EA_GENERICO || !!(window.__CTX && window.__CTX.perfil && window.__CTX.perfil.robo); }
+function roboTelaCompra() {
+  const passos = [
+    ['💬', 'Responde sozinho no direct', 'Quem manda a palavra-chave (ou comenta no post) recebe na hora a mensagem certa, com o link ou o próximo passo.'],
+    ['🔘', 'Conversa com botões', 'A pessoa escolhe o que quer tocando nos botões, e o robô leva ela pro produto ou serviço certo.'],
+    ['⏰', 'Lembra quem sumiu', 'Quem recebeu o link e não respondeu ganha um lembrete gentil algumas horas depois.'],
+    ['📋', 'Leva os leads pro teu CRM', 'Cada pessoa que fala com o robô entra sozinha no CRM do escritório, com o @ e o interesse.'],
+    ['📊', 'Painel aqui no escritório', 'Tu vê quantas pessoas pediram cada palavra, quem é novo, quem está quente e o próximo passo de cada uma.']
+  ];
+  return '<div class="section" style="max-width:720px">' +
+    '<div class="section-title"><span>🤖 Teu robô do Instagram, trabalhando 24h</span></div>' +
+    '<p style="font-size:13px;color:var(--brown);margin-bottom:12px">Enquanto tu atende, grava ou descansa, o robô conversa com quem chega no teu direct. Olha o que ele faz:</p>' +
+    passos.map((p, i) => '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px"><div style="font-size:20px;line-height:1">' + p[0] + '</div><div><div style="font-weight:700;font-size:13px;color:var(--brown)">' + (i + 1) + '. ' + p[1] + '</div><div style="font-size:12px;color:var(--gray)">' + p[2] + '</div></div></div>').join('') +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn btn-primary" href="https://emillynamorim-ass.github.io/meu-robo-24h/" target="_blank" rel="noopener">Quero o meu robô 24h →</a></div>' +
+    '<div style="background:#fdf6f2;border-radius:10px;padding:10px 12px;margin-top:14px;font-size:12px;color:var(--brown)">Já comprou? Avise a equipe da Emillyn para a liberação: <a href="https://wa.me/5547999323070?text=' + encodeURIComponent('Oi! Comprei o Meu Robô 24h e quero liberar no meu escritório.') + '" target="_blank" rel="noopener" style="font-weight:700;color:var(--brown)">💬 chamar no WhatsApp (47) 99932-3070</a></div>' +
+    '</div>';
+}
 const ROBO_CHAVE_KEY = 'ea_robo_chave';
-const ROBO_PRODUTOS = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'Comunidade BEST', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização',
+let ROBO_PRODUTOS = { 'BOAS-VINDAS': 'Mensagem sem palavra-chave (conversa nova)', STORY: 'Alguém te marcou no story', LEMBRETE: 'Lembrete 3 h depois do link' };
+/*@P*/ if (!window.EA_GENERICO) ROBO_PRODUTOS = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'Comunidade BEST', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização',
   'BOAS-VINDAS': 'Mensagem sem palavra-chave (conversa nova)', DIRECIONAL: 'Resposta ao teu “oii” (prospecção)',MENU: 'Menu “Vender pelo Insta”', FALAR: 'Botão “Falar contigo”', PUBLI: 'Botão “Quero uma publi sua” (marcas)',STORY: 'Alguém te marcou no story', LEMBRETE: 'Lembrete 3 h depois do link' };
+/*@/P*/
 // Palavra -> opção "Interesse" do CRM
-const ROBO_INTERESSE = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'BEST Criadora', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização', PUBLI: 'Publi (marca)' };
+let ROBO_INTERESSE = {};
+/*@P*/ if (!window.EA_GENERICO) ROBO_INTERESSE = { CAFE: 'Meu Negócio em Um Lugar', BUSSOLA: 'GPS do Perfil', GRUPO: 'Grupo gratuito', BEST: 'BEST Criadora', ESTRUTURA: 'Mentoria Estrutura', DINDIN: 'Renda Extra', MONETIZA: 'Consultoria de Monetização', CONSULTORIA: 'Consultoria de Monetização', PUBLI: 'Publi (marca)' }; /*@/P*/
 const ROBO_ORIGEM = { direct: 'direct', botao: 'direct', mensagem: 'direct', comentario: 'comentário', story: 'marcação em story', prospeccao: 'prospecção (teu oii)' };
 const ROBO_TIPOS = {
   respondeu_direct: ['💬', 'Respondeu no direct', 'badge-green'],
@@ -2275,10 +2555,12 @@ function roboQuando(iso) {
 function roboMostrarChave(mostrar, erro) {
   document.getElementById('robo-chave-box').style.display = mostrar ? '' : 'none';
   document.getElementById('robo-chave-erro').textContent = erro || '';
-  if (mostrar) { const i = document.getElementById('robo-chave-input'); i.value = ''; i.focus(); }
+  if (mostrar) { const i = document.getElementById('robo-chave-input'); i.value = ''; i.focus(); const iu = document.getElementById('robo-url-input'); if (iu) iu.value = roboUrl(); }
 }
 function roboSalvarChave() {
   const v = document.getElementById('robo-chave-input').value.trim();
+  const iu = document.getElementById('robo-url-input');
+  if (iu) { const u = iu.value.trim(); if (!/^https:\/\/\S+$/.test(u)) { roboMostrarChave(true, 'Cola o endereço do painel do teu robô (começa com https://).'); return; } EAStore.setItem('ea_robo_url', u); }
   if (!v) { roboMostrarChave(true, 'Cola a chave antes de salvar.'); return; }
   EAStore.setItem(ROBO_CHAVE_KEY, v);
   roboMostrarChave(false);
@@ -2289,8 +2571,9 @@ async function renderRobo(forcar) {
   const box = document.getElementById('robo-conteudo');
   const status = document.getElementById('robo-status');
   if (!box) return;
+  if (window.EA_GENERICO && !roboLiberado()) { status.className = 'badge badge-gray'; status.textContent = 'não liberado'; box.innerHTML = roboTelaCompra(); document.getElementById('robo-chave-box').style.display = 'none'; return; }
   const chave = EAStore.getItem(ROBO_CHAVE_KEY);
-  if (!chave) {
+  if (!chave || !roboUrl()) {
     status.className = 'badge badge-gray'; status.textContent = 'sem chave';
     box.innerHTML = '';
     roboMostrarChave(true);
@@ -2299,7 +2582,7 @@ async function renderRobo(forcar) {
   if (roboDados && !forcar) { roboDesenhar(roboDados); return; }
   status.className = 'badge badge-gray'; status.textContent = 'carregando…';
   try {
-    const r = await fetch(ROBO_URL + '?chave=' + encodeURIComponent(chave), { cache: 'no-store' });
+    const r = await fetch(roboUrl() + '?chave=' + encodeURIComponent(chave), { cache: 'no-store' });
     if (r.status === 401) {
       status.className = 'badge badge-red'; status.textContent = 'chave errada';
       box.innerHTML = '';
@@ -2351,9 +2634,10 @@ function roboSincronizarCRM(leads) {
 }
 // ---- Sub-aba "Leads": cada pessoa, o caminho dela e o próximo passo ----
 let roboFiltroLeads = 'todos';
-const ROBO_BOTAO_NOME = { SO_OI: 'Só dando um oi', MENU_VENDER: 'Vender pelo Insta',GRUPO_1: 'Grupo gratuito', FALAR_1: 'Falar contigo', PUBLI_1: 'Quero uma publi sua', GPS_1: 'Perfil que vende', GPS_2: 'Adorei! (GPS)',
+let ROBO_BOTAO_NOME = {}, ROBO_QUENTES = ['PUBLI'];
+/*@P*/ if (!window.EA_GENERICO) { ROBO_BOTAO_NOME = { SO_OI: 'Só dando um oi', MENU_VENDER: 'Vender pelo Insta',GRUPO_1: 'Grupo gratuito', FALAR_1: 'Falar contigo', PUBLI_1: 'Quero uma publi sua', GPS_1: 'Perfil que vende', GPS_2: 'Adorei! (GPS)',
   MONETIZA_1: 'Ganhar com marcas', RENDA_1: 'Renda extra', ESCRITORIO_1: 'Organizar o negócio', BEST_1: 'Criar com constância' };
-const ROBO_QUENTES = ['ESTRUTURA', 'MONETIZA', 'CONSULTORIA', 'BUSSOLA', 'PUBLI'];
+ROBO_QUENTES = ['ESTRUTURA', 'MONETIZA', 'CONSULTORIA', 'BUSSOLA', 'PUBLI']; } /*@/P*/
 function roboPalavraDe(passo) {
   if (passo === 'PUBLI_1') return 'PUBLI';
   const g = roboDados && (roboDados.palavras || []).find(p => !p.extra && (p.mensagens || []).some(m => m.passo === passo));
@@ -2373,11 +2657,14 @@ function roboProximoPasso(l) {
   const p = l.palavras || [], passos = (l.historico || []).map(h => h.p);
   if (p.includes('PUBLI')) return ['🎀', 'Marca querendo publi: confere o teu WhatsApp e responde hoje.'];
   if (passos.includes('FALAR_1')) return ['💬', 'Pediu pra falar contigo: responde no direct (ou vê se chamou no WhatsApp).'];
+  /*@P*/ if (!window.EA_GENERICO) {
   if (p.includes('ESTRUTURA')) return ['🔥', 'Quer a Mentoria Estrutura: chama hoje e marca uma conversa.'];
   if (p.includes('MONETIZA') || p.includes('CONSULTORIA')) return ['🔥', 'Quer ser paga por marcas: confere se chegou no teu WhatsApp; se não, chama no direct.'];
   if (p.includes('BUSSOLA')) return ['🔥', 'Quer o GPS do Perfil: confere se chamou no WhatsApp; se não, puxa conversa no direct.'];
   if (p.includes('DINDIN') || p.includes('CAFE') || p.includes('BEST')) return ['🛒', 'Recebeu o link de compra. Se não comprar em 2 dias, pergunta o que ela achou.'];
   if (p.includes('GRUPO')) return ['🤝', 'Vê se ela entrou no grupo e dá as boas-vindas lá.'];
+  } /*@/P*/
+  if (window.EA_GENERICO && p.length) return ['🔥', 'Pediu ' + p[p.length - 1] + ': confere se recebeu o que pediu e puxa conversa no direct.'];
   if (passos.includes('SO_OI')) return ['🤍', 'Só quis dar um oi: responde com carinho e interage nos stories dela pra criar relação.'];
   return ['🌱', 'Ainda não escolheu nada: pergunta da fase dela (roteiro em Processos).'];
 }
@@ -2433,9 +2720,9 @@ function roboAbrirCRM() {
 // Ao abrir o escritório: puxa os leads novos do robô em silêncio (se a chave já estiver salva)
 async function roboSincronizarAoAbrir() {
   const chave = EAStore.getItem(ROBO_CHAVE_KEY);
-  if (!chave) return;
+  if (!chave || !roboUrl() || !roboLiberado()) return;
   try {
-    const r = await fetch(ROBO_URL + '?chave=' + encodeURIComponent(chave), { cache: 'no-store' });
+    const r = await fetch(roboUrl() + '?chave=' + encodeURIComponent(chave), { cache: 'no-store' });
     if (!r.ok) return;
     roboDados = await r.json();
     roboDados.novosNoCRM = roboSincronizarCRM(roboDados.leads);
@@ -2444,7 +2731,9 @@ async function roboSincronizarAoAbrir() {
 
 // ---------- 🗺️ Fluxos: diagrama clicável de todas as conversas do robô ----------
 // Cópia dos fluxos do robô (usada quando o painel ainda não carregou; o painel manda a versão do robô no ar em d.fluxo)
-const ROBO_FLUXO_PADRAO = {
+let ROBO_FLUXO_PADRAO = { palavras: {}, followupDepoisDe: [], followupHoras: 3, respostaPublica: '', mensagens: {} }, ROBO_FX_NOMES = {}, ROBO_FX_LINKS = {};
+/*@P*/ if (!window.EA_GENERICO) {
+ROBO_FLUXO_PADRAO = {
   palavras: { cafe: 'ESCRITORIO_1', bussola: 'GPS_1', grupo: 'GRUPO_1', best: 'BEST_1', estrutura: 'ESTRUTURA_1', dindin: 'RENDA_1', monetiza: 'MONETIZA_1', consultoria: 'MONETIZA_1', '2027': 'PLANEJAMENTO_1' },
   followupDepoisDe: ['ESCRITORIO_1', 'RENDA_1', 'BEST_1', 'GPS_2', 'ESTRUTURA_1', 'MONETIZA_1'],
   followupHoras: 3,
@@ -2469,8 +2758,9 @@ const ROBO_FLUXO_PADRAO = {
     FOLLOWUP: { texto: 'Oii, passando rapidinho aqui 🤍 Conseguiu dar uma olhada no que eu te mandei? Se ficou alguma dúvida, é só me responder que eu mesma te ajudo.' }
   }
 };
-const ROBO_FX_NOMES = { BOAS_VINDAS: 'Boas-vindas', DIRECIONAL: 'Mensagem direcional', MENU_VENDER: 'Menu: qual a tua fase', GPS_1: 'GPS do Perfil', GPS_2: 'GPS: chama no WhatsApp', BEST_1: 'Desafio Best Criadora', PLANEJAMENTO_1: 'Planejamento 2027 (grátis)', GRUPO_1: 'Grupo gratuito', ESTRUTURA_1: 'Mentoria Estrutura', RENDA_1: 'Renda Extra (R$57)', MONETIZA_1: 'Consultoria de Monetização', ESCRITORIO_1: 'Meu Negócio em Um Lugar', PUBLI_1: 'Quero uma publi', SO_OI: 'Só dando um oi', FALAR_1: 'Falar contigo', STORY_MARCOU: 'Agradece a marcação', FOLLOWUP: 'Lembrete' };
-const ROBO_FX_LINKS = { best: 'página do Desafio Best', meuNegocio: 'página do Meu Negócio', grupo: 'link do grupo', rendaExtra: 'página do Renda Extra', planejamento2027: 'quiz Planejamento 2027' };
+ROBO_FX_NOMES = { BOAS_VINDAS: 'Boas-vindas', DIRECIONAL: 'Mensagem direcional', MENU_VENDER: 'Menu: qual a tua fase', GPS_1: 'GPS do Perfil', GPS_2: 'GPS: chama no WhatsApp', BEST_1: 'Desafio Best Criadora', PLANEJAMENTO_1: 'Planejamento 2027 (grátis)', GRUPO_1: 'Grupo gratuito', ESTRUTURA_1: 'Mentoria Estrutura', RENDA_1: 'Renda Extra (R$57)', MONETIZA_1: 'Consultoria de Monetização', ESCRITORIO_1: 'Meu Negócio em Um Lugar', PUBLI_1: 'Quero uma publi', SO_OI: 'Só dando um oi', FALAR_1: 'Falar contigo', STORY_MARCOU: 'Agradece a marcação', FOLLOWUP: 'Lembrete' };
+ROBO_FX_LINKS = { best: 'página do Desafio Best', meuNegocio: 'página do Meu Negócio', grupo: 'link do grupo', rendaExtra: 'página do Renda Extra', planejamento2027: 'quiz Planejamento 2027' };
+} /*@/P*/
 let roboFxAbertos = new Set();
 let roboFxArvore = [];
 
@@ -2650,7 +2940,7 @@ function roboDesenhar(d) {
   else {
     h += '<table><thead><tr><th>Quem</th><th>Veio por</th><th>Palavras</th><th>Conversas</th><th>Última</th></tr></thead><tbody>';
     leads.slice(0, 30).forEach(l => {
-      const quente = (l.palavras || []).some(p => ['ESTRUTURA', 'MONETIZA', 'CONSULTORIA', 'BUSSOLA', 'PUBLI'].includes(p));
+      const quente = (l.palavras || []).some(p => ROBO_QUENTES.includes(p));
       h += '<tr><td>' + (l.username ? '<a href="https://instagram.com/' + encodeURIComponent(l.username) + '" target="_blank" rel="noopener" style="color:var(--brown);font-weight:600">@' + roboEsc(l.username) + '</a>' : '<span style="color:var(--gray)">sem @</span>') +
         (l.nome ? '<div style="font-size:11px;color:var(--gray)">' + roboEsc(l.nome) + '</div>' : '') + (quente ? ' <span class="badge badge-red">🔥 quente</span>' : '') + '</td>' +
         '<td>' + roboEsc(ROBO_ORIGEM[l.origem] || l.origem || '') + '</td>' +
@@ -2922,12 +3212,15 @@ function saveCRMData() { EAStore.setItem(CRM_KEY, JSON.stringify(crmData)); }
 
 function getWPPMsg(lead) {
   const nome = lead['Nome']||''; const estagio = lead['Estágio']||''; const interesse = lead['Interesse']||'';
+  if (window.EA_GENERICO) return eaWppMsg(nome, interesse, estagio);
+  /*@P*/
   const msgs = {
     'GPS do Perfil': { 'Lead frio': `Oi ${nome}! 🤍 Aqui é a Emillyn. Vi que você se interessou pelo GPS do Perfil — análise completa do teu Instagram com plano de ação de 30 dias. Quer saber mais?`, 'Conversa iniciada': `Oi ${nome}! Aqui é a Emillyn 🤍 Passando pra ver se ficou alguma dúvida sobre o GPS. São R$497,90 e as vagas são limitadas. Posso te reservar uma?`, 'Proposta enviada': `Oi ${nome}! 🎀 Passando pra saber se você teve chance de olhar a proposta do GPS. Tenho uma janela aberta essa semana pra te atender!` },
     'BEST Criadora': { 'Lead frio': `Oi ${nome}! 🤍 Aqui é a Emillyn. Me conta: você já cria conteúdo ou tá começando do zero?`, 'Conversa iniciada': `Oi ${nome}! Aqui é a Emillyn 🎀 Passando pra ver se você já conhece a BEST Criadora — R$87,90/mês. Quer o link?`, 'Proposta enviada': `Oi ${nome}! 🤍 Emillyn aqui. Você chegou a ver o link da BEST? Essa semana ainda está com condição especial!` },
     'Consultoria Express': { 'Lead frio': `Oi ${nome}! 🤍 Aqui é a Emillyn. Vi que você se interessou pela consultoria express gratuita! Preenche esse formulário: https://forms.gle/o3bXAiRej7BFBPxz5 🎀` }
   };
   return (msgs[interesse]||{})[estagio] || `Oi ${nome}! 🤍 Aqui é a Emillyn, passando pra dar um oi!`;
+  /*@/P*/
 }
 
 function renderCRMTable() {
@@ -3019,7 +3312,8 @@ function deleteLead(i) {
 // ASSISTENTE DE VENDAS → CRM (cola o bloco "CRM-EA {...}")
 // ============================================================
 const CRM_AS_ESTAGIOS = ['Lead frio','Conversa iniciada','Proposta enviada','Fechado','Perdido'];
-const CRM_AS_INTERESSES = ['GPS do Perfil','BEST Criadora','Mentoria Estrutura','Consultoria de Monetização','Social Media','Jornada Criativa','Meu Negócio em Um Lugar','Renda Extra','Grupo gratuito','Publi (marca)','Outro'];
+let CRM_AS_INTERESSES = ['Outro'];
+/*@P*/ if (!window.EA_GENERICO) CRM_AS_INTERESSES = ['GPS do Perfil','BEST Criadora','Mentoria Estrutura','Consultoria de Monetização','Social Media','Jornada Criativa','Meu Negócio em Um Lugar','Renda Extra','Grupo gratuito','Publi (marca)','Outro']; /*@/P*/
 function crmAsEsc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function crmAsArroba(s){ s = String(s || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?#].*$/,'').replace(/^@+/,'').toLowerCase(); return s ? '@' + s : ''; }
 function crmAsDigitos(s){ let d = String(s || '').replace(/\D/g,''); if (d.length > 11 && d.startsWith('55')) d = d.slice(2); return d; }
@@ -3105,7 +3399,8 @@ function editLead(i) {
   document.getElementById('lead-nome').value = lead['Nome']||'';
   document.getElementById('lead-telefone').value = lead['Telefone']||'';
   document.getElementById('lead-canal').value = lead['Canal']||'Instagram';
-  document.getElementById('lead-interesse').value = lead['Interesse']||'GPS do Perfil';
+  if (window.EA_GENERICO) { eaPreencherSelInteresse(lead['Interesse']); document.getElementById('lead-interesse').value = lead['Interesse']||'Outro'; }
+  /*@P*/ else document.getElementById('lead-interesse').value = lead['Interesse']||'GPS do Perfil'; /*@/P*/
   document.getElementById('lead-estagio').value = lead['Estágio']||'Lead frio';
   document.getElementById('lead-data').value = lead['data']||today();
   document.getElementById('lead-valor').value = lead['Valor']||'';
@@ -3118,6 +3413,7 @@ function editLead(i) {
 }
 
 function openAddLead() {
+  if (window.EA_GENERICO) eaPreencherSelInteresse('');
   ['lead-nome','lead-telefone','lead-obs','lead-conteudo'].forEach(id => document.getElementById(id).value='');
   ['lead-origem'].forEach(id => document.getElementById(id).selectedIndex=0);
   ['lead-canal','lead-interesse','lead-estagio'].forEach(id => document.getElementById(id).selectedIndex=0);
@@ -3162,7 +3458,8 @@ function saveLead() {
 // ============================================================
 // FINANCEIRO
 // ============================================================
-const FIN_DEFAULT = {
+let FIN_DEFAULT = { meta: 5000, metas_longas: [], recompensas: [] };
+/*@P*/ if (!window.EA_GENERICO) FIN_DEFAULT = {
   meta: 6000,
   metas_longas: [
     { descricao: 'Dez/2026', valor: 6000 },
@@ -3174,7 +3471,7 @@ const FIN_DEFAULT = {
     { marco: '1a venda do GPS', recompensa: '🍣 Sushi' },
     { marco: '10 Bests novas', recompensa: '💅 Kit de unhas da Shopee' }
   ]
-};
+}; /*@/P*/
 
 let finMesAtual = new Date().toISOString().slice(0, 7);
 
@@ -3919,7 +4216,9 @@ function confirmarDeleteAppt(modo){
 }
 function badgeTipoAppt(tipo){
   const map={gps:'badge-orange',best:'badge-pink',social:'badge-green',reuniao:'badge-purple',outro:'badge-gray'};
-  const lbl={gps:'GPS do Perfil',best:'BEST Criadora',social:'Social Media',reuniao:'Reunião',outro:'Outro'};
+  const lbl={social:'Social Media',reuniao:'Reunião',outro:'Outro'};
+  /*@P*/ if(!window.EA_GENERICO){ lbl.gps='GPS do Perfil'; lbl.best='BEST Criadora'; } /*@/P*/
+  if(window.EA_GENERICO && !lbl[tipo]){ try{ const c=getCategorias().find(x=>x.id===tipo); if(c) lbl[tipo]=c.nome; }catch(e){} }
   return '<span class="badge '+(map[tipo]||'badge-gray')+'">'+(lbl[tipo]||tipo)+'</span>';
 }
 // CLIENTES
@@ -3928,11 +4227,12 @@ function getClientes(){
   try{
     const s=EAStore.getItem('ea_clientes');
     if(s) return JSON.parse(s);
-    return [
+    if(window.EA_GENERICO) return [];
+    /*@P*/ return [
       {id:'k0',nome:'Komprão',valor:'R$1.833/mês',tipo:'Contrato anual',obs:'Gerenciamento completo',cor:'var(--green)'},
       {id:'a0',nome:'Aviamentos Contes',valor:'R$600/mês',tipo:'Pacote stories',obs:'Stories semanais',cor:'var(--blue)'},
       {id:'p0',nome:'Panificadora Kelly',valor:'R$500/publi',tipo:'Publicidade',obs:'Post patrocinado mensal',cor:'var(--yellow)'},
-    ];
+    ]; /*@/P*/
   }catch{return[];}
 }
 function setClientes(c){EAStore.setItem('ea_clientes',JSON.stringify(c));}
@@ -4332,7 +4632,20 @@ function confirmarImportPDF(substituir) {
 }
 
 // GANCHOS
-const GANCHOS_BASE=[
+let GANCHOS_BASE=[
+  {id:1,pilar:'Educar',text:'"[numero] formas de [resultado] que ninguem te ensina"'},
+  {id:2,pilar:'Educar',text:'"Para de fazer [erro] se quer [resultado]"'},
+  {id:3,pilar:'Educar',text:'"Faz assim e o algoritmo para de te ignorar"'},
+  {id:4,pilar:'Educar',text:'"Se eu comecasse do zero hoje, eu faria exatamente isso"'},
+  {id:5,pilar:'Educar',text:'"COMO [resultado] sem [obstaculo]"'},
+  {id:6,pilar:'Conectar',text:'"POV: [situacao real do seu publico] e voce finalmente [acao]"'},
+  {id:7,pilar:'Conectar',text:'"Ninguem te conta que empreender e assim"'},
+  {id:8,pilar:'Conectar',text:'"Eu fui exatamente quem voce e agora"'},
+  {id:10,pilar:'Converter',text:'"A cliente que [situacao] conseguiu [resultado real]"'},
+  {id:11,pilar:'Converter',text:'"O que mudou em 30 dias com [produto ou servico]"'},
+  {id:14,pilar:'Todos',text:'"Roube as minhas ideias de [tema] para [nicho]"'},
+];
+/*@P*/ if(!window.EA_GENERICO) GANCHOS_BASE=[
   {id:1,pilar:'Educar',text:'"[numero] formas de [resultado] que ninguem te ensina"'},
   {id:2,pilar:'Educar',text:'"Para de fazer [erro] se quer [resultado]"'},
   {id:3,pilar:'Educar',text:'"Faz assim e o algoritmo para de te ignorar"'},
@@ -4348,7 +4661,7 @@ const GANCHOS_BASE=[
   {id:13,pilar:'Converter',text:'"[resultado especifico] — esse foi o resultado de uma Best depois de [tempo]"'},
   {id:14,pilar:'Todos',text:'"Roube as minhas ideias de conteudo para [nicho]"'},
   {id:15,pilar:'Todos',text:'"Meu cliente me deu a missao de conseguir [coisa inusitada] pra loja"'},
-];
+]; /*@/P*/
 let ganchoFiltro='todos';
 let ganchoServico='todos';
 
@@ -4502,6 +4815,7 @@ function getMarcaData(key,def){try{return JSON.parse(EAStore.getItem('ea_marca_'
 function setMarcaData(key,val){EAStore.setItem('ea_marca_'+key,JSON.stringify(val));}
 
 function renderMarca(){
+  if (window.EA_GENERICO) renderMarcaCfg();
   renderMarcaList('gosto','marca-gosto-list','gosto');
   renderMarcaList('naogosto','marca-naogosto-list','naogosto');
   renderInsights();
@@ -4566,15 +4880,17 @@ function parseResult(r){try{if(r&&r.structuredContent)return r.structuredContent
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function formatDate(d){if(!d)return'';try{return new Date(d+'T12:00:00').toLocaleDateString('pt-BR');}catch{return d;}}
 function badgeCanal(v){const m={Instagram:'pink',WhatsApp:'green',Formulário:'blue',Indicação:'purple','Grupo gratuito':'yellow',ManyChat:'purple','Robô do Instagram':'purple'};return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
-function badgeInteresse(v){const m={'GPS do Perfil':'orange','BEST Criadora':'pink','Social Media':'green',Mentoria:'purple',Outro:'gray'};return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
+function badgeInteresse(v){const m={'Social Media':'green',Mentoria:'purple',Outro:'gray'}; /*@P*/ if(!window.EA_GENERICO){ m['GPS do Perfil']='orange'; m['BEST Criadora']='pink'; } /*@/P*/return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
 function badgeEstagio(v){const m={'Lead frio':'gray','Conversa iniciada':'blue','Proposta enviada':'yellow',Fechado:'green',Perdido:'red'};return'<span class="badge badge-'+(m[v]||'gray')+'">'+( v||'--')+'</span>';}
 function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 
+let CARTILHA_GUIA_HTML = '';
+/*@P*/
 // ============================================================
 // CARTILHA MANOELA FLORES
 // ============================================================
-const CARTILHA_GUIA_HTML = `
+CARTILHA_GUIA_HTML = `
 <div style="max-width:640px;margin:0 auto">
   <div style="background:linear-gradient(135deg,#c8785a,#e09060);border-radius:12px;padding:20px 24px;margin-bottom:24px;color:#fff">
     <h2 style="margin:0 0 4px;font-size:20px">Meu jeito de fazer stories</h2>
@@ -4645,7 +4961,7 @@ const CARTILHA_GUIA_HTML = `
   </div>
 
 </div>
-`;
+`; /*@/P*/
 async function analisarRelatorio() {
   const sel=document.getElementById('rel-mes-sel');
   const rels=getRelatorios(); const key=sel?.value; const r=key?rels[key]:null;
@@ -4654,9 +4970,13 @@ async function analisarRelatorio() {
   document.getElementById('relatorio-resultado').innerHTML = '';
   const [y,m]=key.split('-');
   const mesLabel=MESES_LABEL[parseInt(m)-1]+' '+y;
-  const texto=`Instagram @emillyn.amorim — ${mesLabel}\nVisualizações: ${r.visualizacoes||'?'} | Visualizadores: ${r.visualizadores||'?'}\nStories: ${r.stories||'?'} | Reels: ${r.reels||'?'} | Posts: ${r.posts||'?'}\nInterações — Reels: ${r.int_reels||'?'} | Posts: ${r.int_posts||'?'} | Stories: ${r.int_stories||'?'}\nSeguidores: ${r.seguidores||'?'} | Novos: ${r.novos_seg||'?'} | Perdidos: ${r.perdidos_seg||'?'} | Líquidos: ${r.liquidos_seg||'?'}\nVisitas ao perfil: ${r.visitas_perfil||'?'} | Toques link bio: ${r.link_bio||'?'}\nOrigem novos segs: Explorar ${r.origem_explorar||'?'}, Home ${r.origem_home||'?'}, Perfil ${r.origem_perfil||'?'}\nObs: ${r.obs||''}`;
+  let quemIG = 'Instagram' + (window.EA_GENERICO && eaArroba() ? ' ' + eaArroba() : '');
+  /*@P*/ if (!window.EA_GENERICO) quemIG = 'Instagram @emillyn.amorim'; /*@/P*/
+  const texto=`${quemIG} — ${mesLabel}\nVisualizações: ${r.visualizacoes||'?'} | Visualizadores: ${r.visualizadores||'?'}\nStories: ${r.stories||'?'} | Reels: ${r.reels||'?'} | Posts: ${r.posts||'?'}\nInterações — Reels: ${r.int_reels||'?'} | Posts: ${r.int_posts||'?'} | Stories: ${r.int_stories||'?'}\nSeguidores: ${r.seguidores||'?'} | Novos: ${r.novos_seg||'?'} | Perdidos: ${r.perdidos_seg||'?'} | Líquidos: ${r.liquidos_seg||'?'}\nVisitas ao perfil: ${r.visitas_perfil||'?'} | Toques link bio: ${r.link_bio||'?'}\nOrigem novos segs: Explorar ${r.origem_explorar||'?'}, Home ${r.origem_home||'?'}, Perfil ${r.origem_perfil||'?'}\nObs: ${r.obs||''}`;
   try {
-    const prompt = 'Analise estes dados do Instagram da Emillyn Amorim (@emillyn.amorim, 25 anos, mae empreendedora, nicho: maes no digital) e gere analise direta em 4 secoes:\n1. O QUE OS NUMEROS DIZEM (interpretacao objetiva)\n2. ALERTAS (o que preocupa)\n3. OPORTUNIDADES (o que explorar)\n4. PRIORIDADES DO PROXIMO MES\n\nDados:\n'+texto+'\n\nSeja direta, sem rodeios, sem "jornada" ou "potencializar".';
+    let quemP = 'Analise estes dados do Instagram de ' + eaQuemIA();
+    /*@P*/ if (!window.EA_GENERICO) quemP = 'Analise estes dados do Instagram da Emillyn Amorim (@emillyn.amorim, 25 anos, mae empreendedora, nicho: maes no digital)'; /*@/P*/
+    const prompt = quemP + ' e gere analise direta em 4 secoes:\n1. O QUE OS NUMEROS DIZEM (interpretacao objetiva)\n2. ALERTAS (o que preocupa)\n3. OPORTUNIDADES (o que explorar)\n4. PRIORIDADES DO PROXIMO MES\n\nDados:\n'+texto+'\n\nSeja direta, sem rodeios, sem "jornada" ou "potencializar".';
     const result = await window.cowork.askClaude(prompt, []);
     const analise = result || 'Nao foi possivel gerar.';
     window._lastAnalise = { data: today(), mes: mesLabel, texto: analise };
@@ -4684,13 +5004,30 @@ function renderHistoricoAnalises() {
 function toggleEl(el) { el.style.display = el.style.display==='none'?'':'none'; }
 
 // Calendario Editorial
-const FOCO_DEFAULT = [
+let FOCO_DEFAULT = [
+  { semana:'Semana 1', periodo:'', foco:'', cta:'' },
+  { semana:'Semana 2', periodo:'', foco:'', cta:'' },
+  { semana:'Semana 3', periodo:'', foco:'', cta:'' },
+  { semana:'Semana 4', periodo:'', foco:'', cta:'' },
+];
+let SERIES_DEFAULT = [
+  { titulo:'Bastidores', desc:'Como é o dia a dia do teu trabalho. Bastidor real.', status:'producao' },
+  { titulo:'Perguntas frequentes', desc:'Uma dúvida do teu público por episódio.', status:'producao' },
+];
+let PADROES_DEFAULT = [
+  { padrao:'Conectar', objetivo:'Humanizacao - vida real', cta:'Salva e manda pra aquela amiga' },
+  { padrao:'Educar', objetivo:'Autoridade - passo a passo', cta:'Salva esse post' },
+  { padrao:'Converter', objetivo:'Prova social - caso real de cliente', cta:'O proximo caso real pode ser o teu' },
+  { padrao:'Publi', objetivo:'Parceria paga - produto/servico alinhado', cta:'Link na bio' },
+];
+/*@P*/ if (!window.EA_GENERICO) {
+FOCO_DEFAULT = [
   { semana:'Semana 1', periodo:'03-09/11', foco:'GPS do Perfil + Encher grupo', cta:'Comenta GPS' },
   { semana:'Semana 2', periodo:'10-16/11', foco:'GPS do Perfil', cta:'Comenta GPS' },
   { semana:'Semana 3', periodo:'17-23/11', foco:'BEST Criadora', cta:'Link na bio' },
   { semana:'Semana 4', periodo:'24-30/11', foco:'BEST Criadora', cta:'Link na bio' },
 ];
-const SERIES_DEFAULT = [
+SERIES_DEFAULT = [
   { titulo:'Serie - Se o Instagram fosse meu', desc:'Personagens de serie como analogia. CTA: Comenta GPS.', status:'publicando' },
   { titulo:'Roube as Ideias', desc:'Cada episodio = 1 nicho diferente.', status:'producao' },
   { titulo:'GPS ao vivo', desc:'Analise de perfil de seguidora. CTA: Comenta GPS.', status:'producao' },
@@ -4698,7 +5035,7 @@ const SERIES_DEFAULT = [
   { titulo:'Ia comprar online mas decidi apoiar o negócio local', desc:'Serie de consumo consciente e apoio a pequenos negócios.', status:'producao' },
   { titulo:'Casamento 💍', desc:'Countdown + bastidores do casamento. 16 dias de conteúdo.', status:'publicando' },
 ];
-const PADROES_DEFAULT = [
+PADROES_DEFAULT = [
   { padrao:'Roube minhas Ideias', objetivo:'Isca - captar leads', cta:'Comenta IDEIAS' },
   { padrao:'Se o Instagram fosse meu', objetivo:'Autoridade + conversao GPS', cta:'Comenta GPS' },
   { padrao:'O que mudaria nesse perfil', objetivo:'GPS ao vivo', cta:'Comenta GPS' },
@@ -4707,6 +5044,7 @@ const PADROES_DEFAULT = [
   { padrao:'Converter', objetivo:'Prova social - caso real de aluna', cta:'O proximo caso real pode ser o teu' },
   { padrao:'Publi', objetivo:'Parceria paga - produto/servico alinhado', cta:'Link na bio' },
 ];
+} /*@/P*/
 
 function getFocoSemanal() { try { return JSON.parse(EAStore.getItem('ea_foco_semanal')||JSON.stringify(FOCO_DEFAULT)); } catch { return FOCO_DEFAULT; } }
 function getSeries() { try { return JSON.parse(EAStore.getItem('ea_series')||JSON.stringify(SERIES_DEFAULT)); } catch { return SERIES_DEFAULT; } }
@@ -5109,6 +5447,7 @@ function dropPostOnDay(event, dateStr) {
   // ── Atualiza data ──
   p.data = dateStr;
 
+  /*@P*/
   // ── Recalcula regressiva do casamento ──
   // Padrão: "X dias pro meu casamento — Conteúdo"
   const countdownRe = /^(\d+) (dias? pro meu casamento)(.*)/i;
@@ -5127,6 +5466,7 @@ function dropPostOnDay(event, dateStr) {
       }
     }
   }
+  /*@/P*/
 
   setPosts(posts);
   renderPostsCalendario();
@@ -5239,6 +5579,7 @@ function savePost() {
 }
 
 function deletePost(id) { setPosts(getPosts().filter(p=>p.id!==id)); renderPosts(); showToast('Post removido','success'); }
+/*@P*/
 function importarSerieCasamento(){
   const serie=[
     {d:'2026-11-05',t:'16 dias pro meu casamento — Baby-sitter exclusiva pros meninos',o:'publi · hook: "16 dias pro meu casamento, te contando uma coisa por dia. hoje: vai ser esse"'},
@@ -5271,6 +5612,7 @@ function importarSerieCasamento(){
   renderPosts();
   showToast('Série atualizada! 16 posts do casamento importados 💍','success');
 }
+/*@/P*/
 function duplicarPost(id) {
   const posts = getPosts();
   const orig = posts.find(p=>p.id===id);
@@ -5293,9 +5635,10 @@ function getRelatorios(){ try{ return JSON.parse(EAStore.getItem('ea_rel_mensal'
 function setRelatorios(r){ EAStore.setItem('ea_rel_mensal', JSON.stringify(r)); }
 
 function initRelMeses(){
-  // pré-carregar outubro com os dados da Emillyn
   const rels = getRelatorios();
-  if(!rels['2026-10']){
+  /*@P*/
+  // pré-carregar outubro com os dados da Emillyn
+  if(!window.EA_GENERICO && !rels['2026-10']){
     rels['2026-10']={
       visualizacoes:210416,visualizadores:59446,
       stories:115000,reels:59000,posts:37000,
@@ -5307,6 +5650,7 @@ function initRelMeses(){
     };
     setRelatorios(rels);
   }
+  /*@/P*/
   const sel = document.getElementById('rel-mes-sel'); if(!sel)return;
   sel.innerHTML = Object.keys(rels).sort().reverse().map(k=>{
     const [y,m]=k.split('-');
@@ -5906,6 +6250,7 @@ function renderPostsCalendario() {
     +'</div>';
   container.innerHTML = html;
 }
+/*@P*/
 const SEQUENCES_DATA = [
   {num:'01',title:'Um dia comum por aqui',num_stories:3,parte:'Parte 1 — Não sei o que postar hoje',final:'"até o dia normal dela tem um jeito de pensar por trás."',porque:'Ela vê uma cena simples da sua rotina e fica curiosa. Aí você dá uma opinião sobre aquilo e ela percebe que tem alguém pensando ali, não só postando. Na enquete ela entra na conversa sem esforço nenhum.',quando:'Qualquer dia sem pauta. Funciona melhor quando você pega uma coisa pequena da rotina e dá opinião sobre ela.',stories:['Story 1 Foto ou vídeo da cena','Story 2 Vídeo falando','Story 3 Texto com enquete']},
   {num:'02',title:'Meu dia saiu do planejado',num_stories:4,parte:'Parte 1 — Não sei o que postar hoje',final:'"ela também tem dia ruim, e sabe resolver."',porque:'Quando você conta que algo deu errado, ela relaxa, porque vê que você é gente como ela. Logo em seguida você mostra como resolveu, e isso prova que você sabe o que faz.',quando:'No dia em que deu errado. Em vez de sumir, conta.',stories:['Story 1 Selfie com texto','Story 2 Vídeo falando','Story 3 Foto do resultado ou texto','Story 4 Caixinha']},
@@ -6023,6 +6368,7 @@ openModal = function(id) {
     switchCartilhaTab('guia');
   }
 };
+/*@/P*/
 function showToast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='toast show '+(type||'');setTimeout(()=>t.className='toast',3000);}
 function copyText(btn,text){navigator.clipboard.writeText(text).then(()=>{const o=btn.textContent;btn.textContent='ok';setTimeout(()=>btn.textContent=o,1500);});}
 
@@ -6192,7 +6538,11 @@ function renderIGCard() {
 // ============================================================
 // CALCULADORA DA META SEMANAL (Financeiro)
 // ============================================================
-const CALC_DEFAULT = {
+let CALC_DEFAULT = { meta: 5000, retirada: 0, produtos: [] };
+// Versão completa: sem produtos salvos, a calculadora usa o catálogo de serviços e infoprodutos da aluna
+function eaPrecoNum(p){ const m=String(p||'').replace(/\s/g,'').match(/(\d{1,3}(?:\.\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?)/); if(!m) return 0; let t=m[1]; if(/,/.test(t)) t=t.replace(/\./g,'').replace(',','.'); return parseFloat(t)||0; }
+function eaCalcProdutos(){ let l=[]; try{ l=getServicos().concat(getInfoprodutos()); }catch(e){} return l.filter(x=>x&&x.nome).map(x=>({ nome:x.nome, preco:eaPrecoNum(x.preco), qtd:0 })); }
+/*@P*/ if (!window.EA_GENERICO) CALC_DEFAULT = {
   meta: 5500, retirada: 4500,
   produtos: [
     { nome: 'Best Criadora', preco: 87.90, qtd: 0 },
@@ -6203,8 +6553,8 @@ const CALC_DEFAULT = {
     { nome: 'Renda Extra', preco: 57, qtd: 0 },
     { nome: 'Meu Robô 24h', preco: 67, qtd: 0 }
   ]
-};
-function calcGet(){ const d=getFinData(); const c=d.calc||{}; return { meta: c.meta!=null?c.meta:CALC_DEFAULT.meta, retirada: c.retirada!=null?c.retirada:CALC_DEFAULT.retirada, produtos: (c.produtos&&c.produtos.length)?c.produtos:JSON.parse(JSON.stringify(CALC_DEFAULT.produtos)) }; }
+}; /*@/P*/
+function calcGet(){ const d=getFinData(); const c=d.calc||{}; return { meta: c.meta!=null?c.meta:CALC_DEFAULT.meta, retirada: c.retirada!=null?c.retirada:CALC_DEFAULT.retirada, produtos: (c.produtos&&c.produtos.length)?c.produtos:(window.EA_GENERICO?eaCalcProdutos():JSON.parse(JSON.stringify(CALC_DEFAULT.produtos))) }; }
 function calcSet(c){ const d=getFinData(); d.calc=c; setFinData(d); }
 function calcSalvarMeta(){ const c=calcGet(); const m=parseFloat(document.getElementById('calc-meta').value); const r=parseFloat(document.getElementById('calc-retirada').value); if(!isNaN(m)) c.meta=m; if(!isNaN(r)) c.retirada=r; calcSet(c); renderCalcMeta(); }
 function calcSalvarProduto(i, campo, el){ const c=calcGet(); const v=parseFloat(String(el.value).replace(',','.')); if(!c.produtos[i]) return; c.produtos[i][campo]=isNaN(v)||v<0?0:v; calcSet(c); renderCalcMeta(); }
@@ -6242,7 +6592,7 @@ function renderCalcMeta(){
   const passo=(n,tit,sub)=>'<p style="font-size:11px;font-weight:700;color:var(--brown);margin-bottom:2px">'+n+' · '+tit+'</p><p style="font-size:10.5px;color:var(--gray);margin-bottom:6px;line-height:1.4">'+sub+'</p>';
   const total=(rot,val,cor)=>'<div style="display:flex;justify-content:space-between;padding:5px 0 2px;margin-top:3px;border-top:1.5px solid #f0e8e4;font-size:12.5px"><span style="font-weight:700;color:var(--brown)">'+rot+'</span><strong style="color:'+(cor||'var(--brown)')+'">'+val+'</strong></div>';
   let html='<div class="cards cards-3" style="margin-top:4px">';
-  html+='<div>'+passo('1','O que já está lançado no mês','Tudo que está em "Já entrou" e "Ainda vai entrar", inclusive as entradas fixas (Komprão, Bests, clientes).')
+  html+='<div>'+passo('1','O que já está lançado no mês','Tudo que está em "Já entrou" e "Ainda vai entrar", inclusive as entradas fixas (' + EA_PH.fixas + ').')
     +linha('Já entrou',brl(recebido))+linha('Previsto (ainda entra)',brl(previsto))+total('Entradas já lançadas',brl(garantido))+'</div>';
   if(modo==='passado'){
     html+='<div style="grid-column:span 2;font-size:12px;color:var(--gray);padding-top:4px">Mês encerrado: '+(garantido>=c.meta?'✅ bateu a meta mínima ('+brl(garantido)+').':'ficou '+brl(c.meta-garantido)+' abaixo da meta mínima.')+'</div>';
@@ -6282,7 +6632,14 @@ function renderCalcMeta(){
 }
 (function(){ const _base=renderFinanceiro; renderFinanceiro=function(){ _base.apply(this,arguments); try{ renderCalcMeta(); }catch(e){ console.warn('[calc]',e); } }; })();
 
-const CATEGORIAS_DEFAULT = [
+let CATEGORIAS_DEFAULT = [
+  {id:'cat_atend',nome:'Atendimento',cor:'#e8936a'},
+  {id:'cat_reuniao',nome:'Reunião',cor:'#818cf8'},
+  {id:'cat_conteudo',nome:'Conteúdo',cor:'#f472b6'},
+  {id:'cat_estudo',nome:'Estudo',cor:'#34d399'},
+  {id:'cat_outro',nome:'Outro',cor:'#9ca3af'},
+];
+/*@P*/ if (!window.EA_GENERICO) CATEGORIAS_DEFAULT = [
   {id:'cat_gps',nome:'GPS do Perfil',cor:'#e8936a'},
   {id:'cat_best',nome:'BEST Criadora',cor:'#c084fc'},
   {id:'cat_aula',nome:'Aula comunidade',cor:'#f472b6'},
@@ -6290,7 +6647,7 @@ const CATEGORIAS_DEFAULT = [
   {id:'cat_estudo',nome:'Estudo',cor:'#34d399'},
   {id:'cat_social',nome:'Social Media',cor:'#2a7a4f'},
   {id:'cat_outro',nome:'Outro',cor:'#9ca3af'},
-];
+]; /*@/P*/
 function getCategorias(){
   try{const c=JSON.parse(EAStore.getItem('ea_agenda_categorias')||'null');if(c&&c.length)return c;}catch(e){}
   return JSON.parse(JSON.stringify(CATEGORIAS_DEFAULT));
@@ -6335,7 +6692,9 @@ function adicionarCategoria(){
 // ============================================================
 // SERVIÇOS
 // ============================================================
-const SERVICOS_DEFAULT = [
+let SERVICOS_DEFAULT = [], INFOPRODUTOS_DEFAULT = [];
+/*@P*/ if (!window.EA_GENERICO) {
+SERVICOS_DEFAULT = [
   {id:'s1',emoji:'🎯',nome:'GPS do Perfil',preco:'R$497,90',status:'foco',
    descricao:'Análise completa do perfil do Instagram da cliente + reunião de entrega com diagnóstico, estratégia e plano de ação personalizado.',
    publico:'Criadoras de conteúdo, empreendedoras e mães que sentem que o perfil não converte — estão perdidas no que postar ou como posicionar.',
@@ -6380,7 +6739,7 @@ const SERVICOS_DEFAULT = [
    cta:'DM para proposta personalizada'}
 ];
 
-const INFOPRODUTOS_DEFAULT = [
+INFOPRODUTOS_DEFAULT = [
   {id:'i1',emoji:'💸',nome:'3 Formas de Viver do @',preco:'R$87',status:'foco',tipo:'infoproduto',
    formato:'pdf',lancamento:'🖤 Black Friday 27/nov',proximo:'Consultoria de Monetização R$747,90',
    descricao:'Permuta, parcerias e publi — 3 formas reais de viver do perfil. Scripts de negociação, como abordar marcas, cases reais.',
@@ -6414,6 +6773,7 @@ const INFOPRODUTOS_DEFAULT = [
    pitch:'E se você tivesse uma IA treinada no seu jeito de falar? Esse produto faz isso — roteiros, legendas e ganchos no seu tom.',
    cta:'DM para lista de espera'}
 ];
+} /*@/P*/
 
 function getServicos(){
   try{
@@ -6605,7 +6965,7 @@ function exportarDados() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'escritorio-emillyn-' + new Date().toISOString().split('T')[0] + '.json';
+  a.download = EA_PREFIXO_BACKUP + '-' + new Date().toISOString().split('T')[0] + '.json';
   a.click();
   URL.revokeObjectURL(url);
   showToast('Dados exportados!', 'success');
@@ -6636,9 +6996,10 @@ renderTracker();loadCRM();renderAlerta3Dias();renderHistoricoAnalises();renderIG
 (function(){ const d=EAStore.getItem('ea_ig_ultima_atualizacao'); if(d){ const el=document.getElementById('ig-ultima-atualizacao'); if(el) el.textContent='Atualizado '+d; } })();
 document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
 // Seed posts if empty
-(function seedPosts(){if(getPosts().length)return;const d=new Date();const sched=[];for(let i=1;i<=7;i++){const nd=new Date(d);nd.setDate(d.getDate()+i);if(nd.getDay()===0)continue;sched.push({id:Date.now()+i,titulo:'Post planejado — '+['Educar','Conectar','Converter','Educar','Conectar'][i%5],data:nd.toISOString().split('T')[0],tipo:'Carrossel',serie:'Outro',status:'agendado',programado:false,link:null,insights:{alcance:0,curtidas:0,salvamentos:0,comentarios:0,compartilhamentos:0,cliques:0},obs:''});}setPosts(sched);})();
+/*@P*/ (function seedPosts(){if(getPosts().length)return;const d=new Date();const sched=[];for(let i=1;i<=7;i++){const nd=new Date(d);nd.setDate(d.getDate()+i);if(nd.getDay()===0)continue;sched.push({id:Date.now()+i,titulo:'Post planejado — '+['Educar','Conectar','Converter','Educar','Conectar'][i%5],data:nd.toISOString().split('T')[0],tipo:'Carrossel',serie:'Outro',status:'agendado',programado:false,link:null,insights:{alcance:0,curtidas:0,salvamentos:0,comentarios:0,compartilhamentos:0,cliques:0},obs:''});}setPosts(sched);})(); /*@/P*/
 
 
+/*@P*/
 // FINANCEIRO NOVEMBRO 2026 — atualizado em 24/11/2026 com dados reais
 (function atualizaFinNov(){
   try {
@@ -6769,6 +7130,7 @@ document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click
     }
   } catch(e) { console.warn('[Escritório] Erro ao injetar posts IG:', e); }
 })();
+/*@/P*/
 
 // ============================================================
 // ESTRATÉGIA MENSAL
@@ -6835,7 +7197,7 @@ function renderEstSemanas(semanas) {
   cont.innerHTML = semanas.map((s, i) => `
     <div class="est-semana-card">
       <div class="est-semana-titulo">Semana ${i + 1}</div>
-      <div class="form-group"><label>Foco principal</label><input type="text" class="form-control est-s-foco" data-idx="${i}" value="${s.foco||''}" placeholder="Ex: GPS + BEST"></div>
+      <div class="form-group"><label>Foco principal</label><input type="text" class="form-control est-s-foco" data-idx="${i}" value="${s.foco||''}" placeholder="${EA_PH.estFoco}"></div>
       <div class="form-group"><label>Conteúdos planejados</label><textarea class="form-control est-s-conteudos" data-idx="${i}" rows="3" placeholder="Reels, carrosséis, stories...">${s.conteudos||''}</textarea></div>
       <div class="form-group"><label>Ações de venda</label><input type="text" class="form-control est-s-acoes" data-idx="${i}" value="${s.acoes||''}" placeholder="DMs, publi, cupom..."></div>
     </div>
@@ -6889,7 +7251,9 @@ async function gerarAnaliseEstrategia() {
   const d = data[mes] || {};
   const btn = document.getElementById('btn-gerar-analise-est');
   if (btn) { btn.disabled = true; btn.textContent = 'Analisando...'; }
-  const prompt = `Você é a assistente estratégica da Emillyn Amorim, mentora de Instagram para mães empreendedoras.
+  let quemE = 'Você é a assistente estratégica de ' + eaQuemIA() + '.';
+  /*@P*/ if (!window.EA_GENERICO) quemE = 'Você é a assistente estratégica da Emillyn Amorim, mentora de Instagram para mães empreendedoras.'; /*@/P*/
+  const prompt = quemE + `
 Analise a estratégia do mês ${mes} e dê um diagnóstico direto:
 
 META: ${d.meta || 'não definida'}
@@ -7031,6 +7395,7 @@ Retorne APENAS o JSON puro, sem markdown, sem explicações. Formato:
   }
 }
 
+/*@P*/
 (function atualizaServicos() {
   try {
     const SERVICOS_V2 = [
@@ -7098,6 +7463,7 @@ Retorne APENAS o JSON puro, sem markdown, sem explicações. Formato:
     console.log('[Escritório] ' + POSTS.length + ' posts sincronizados via Metricool ✅ — ' + new Date().toISOString());
   } catch(e) { console.warn('[Escritório] Erro ao sincronizar posts Metricool:', e); }
 })();
+/*@/P*/
 
 // ============================================================
 // PLANEJAMENTO DE CONTEÚDO
@@ -7243,7 +7609,7 @@ function _renderPlanCard(item){
 
     <div style="margin-top:12px">
       <label style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:4px">CTA</label>
-      <input type="text" value="${(item.cta||'').replace(/"/g,'&quot;')}" placeholder='ex: "Comenta GPS aqui embaixo 👇"' oninput="updatePlanField(${item.id},'cta',this.value)" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);box-sizing:border-box">
+      <input type="text" value="${(item.cta||'').replace(/"/g,'&quot;')}" placeholder='${EA_PH.planCta}' oninput="updatePlanField(${item.id},'cta',this.value)" style="width:100%;border:1.5px solid #e8ddd8;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);box-sizing:border-box">
     </div>
 
     <div style="margin-top:12px">
@@ -7334,8 +7700,12 @@ async function gerarRoteiroIA(id){
   const srv=_getSrvLabel(item.servico);
   const srvNome=srv.nome?`${srv.emoji} ${srv.nome}`:'sem serviço específico';
   const isCarrossel=item.formato==='carrossel';
+  let rotQuem = 'Você é uma assistente especializada na marca de ' + eaQuemIA() + '.';
+  let rotTom = 'Tom de voz: ' + (eaCfg().tom_essencia || 'próximo, direto e humano') + '.' + (eaCfg().tom_sempre ? ' Sempre: ' + eaCfg().tom_sempre + '.' : '');
+  let rotProva = 'exemplo real — bastidor ou resultado de cliente, 1 frase específica';
+  /*@P*/ if (!window.EA_GENERICO) { rotQuem = 'Você é uma assistente especializada na marca da Emillyn Amorim (@emillyn.amorim).'; rotTom = 'Tom: direta, amiga, profunda — como conversa com a melhor amiga. Audiência: "amigas". Clientes: "Bests".'; rotProva = 'exemplo real — bastidor da Emillyn ou resultado de aluna, 1 frase específica'; } /*@/P*/
 
-  const prompt=isCarrossel?`Você é uma assistente especializada na marca da Emillyn Amorim (@emillyn.amorim). Crie um roteiro de CARROSSEL de Instagram. Palavras PROIBIDAS: potencializar, alavancar, transformar, impulsionar, empoderar, protagonista, jornada, especialista, conteúdo de valor, desbloquear. Tom: direta, amiga, profunda — como conversa com a melhor amiga. Audiência: "amigas". Clientes: "Bests". Frases curtas, 1 ideia por slide, máx 2–3 linhas. Nada de guru ou coach de palco.
+  const prompt=isCarrossel?`${rotQuem} Crie um roteiro de CARROSSEL de Instagram. Palavras PROIBIDAS: potencializar, alavancar, transformar, impulsionar, empoderar, protagonista, jornada, especialista, conteúdo de valor, desbloquear. ${rotTom} Frases curtas, 1 ideia por slide, máx 2–3 linhas. Nada de guru ou coach de palco.
 
 DADOS:
 - Ideia/Título: ${item.titulo||'(não definido)'}
@@ -7358,7 +7728,7 @@ Frase de encerramento: (1 linha que fecha o raciocínio)
 CTA: ${item.cta||'salva esse post ✨'}
 
 Entregue APENAS o roteiro formatado, sem explicações extras.`
-  :`Você é uma assistente especializada na marca da Emillyn Amorim (@emillyn.amorim). Crie um roteiro de VÍDEO CURTO de até 1 minuto. Palavras PROIBIDAS: potencializar, alavancar, transformar, impulsionar, empoderar, protagonista, jornada, especialista, conteúdo de valor, desbloquear. Tom: direta, amiga, profunda — como conversa com a melhor amiga. Audiência: "amigas". Clientes: "Bests". Frases curtas, fala de conversa, sem rodeio.
+  :`${rotQuem} Crie um roteiro de VÍDEO CURTO de até 1 minuto. Palavras PROIBIDAS: potencializar, alavancar, transformar, impulsionar, empoderar, protagonista, jornada, especialista, conteúdo de valor, desbloquear. ${rotTom} Frases curtas, fala de conversa, sem rodeio.
 
 DADOS:
 - Ideia/Título: ${item.titulo||'(não definido)'}
@@ -7378,7 +7748,7 @@ ESTRUTURA — 5 SEGMENTOS:
 (máx 3 pontos numerados, linguagem de instrução: "faz assim", "escreve isso", "clica aqui")
 
 [50–55s | PROVA]
-(exemplo real — bastidor da Emillyn ou resultado de aluna, 1 frase específica)
+(${rotProva})
 
 [55–60s | CTA]
 (exatamente: ${item.cta||'salva esse vídeo ✨'})
@@ -7487,6 +7857,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
     if (side && /·\s*\w{3}\/\d{4}/.test(side.textContent)) side.textContent = side.textContent.replace(/·\s*\w{3}\/\d{4}/, '· ' + nomes[hoje.getMonth()].slice(0,3).replace(/^./, c=>c.toUpperCase()) + '/' + hoje.getFullYear());
   }
 
+  /*@P*/
   // ---------- 2. Infoprodutos: lançamento duplo 30/11 ----------
   function patchInfoprodutos(arr) {
     const find = (id, re) => arr.find(p => p.id === id) || arr.find(p => re.test(p.nome||''));
@@ -7496,24 +7867,26 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
     if (tres)  Object.assign(tres,  { status:'ativo', lancamento:'Data a confirmar' });
     return arr;
   }
-  try {
+  /*@/P*/
+  /*@P*/ if (!window.EA_GENERICO) try {
     patchInfoprodutos(INFOPRODUTOS_DEFAULT);
     if (!EAStore.getItem('ea_mig_v4_infoprodutos')) {
       const raw = JSON.parse(EAStore.getItem('ea_infoprodutos') || 'null');
       if (raw && raw.length) setInfoprodutos(patchInfoprodutos(raw));
       EAStore.setItem('ea_mig_v4_infoprodutos', new Date().toISOString());
     }
-  } catch(e) { console.warn('[v4] infoprodutos', e); }
+  } catch(e) { console.warn('[v4] infoprodutos', e); } /*@/P*/
 
   // ---------- 3. Lançamento: painel, registro diário, criativos ----------
-  const LANC_DEFAULT = {
+  let LANC_DEFAULT = { data: '', produtos: [ { id:'p1', nome:'Meu produto', preco:0, metaVendas:0 } ], dias: [], criativos: [] };
+  /*@P*/ if (!window.EA_GENERICO) LANC_DEFAULT = {
     data: '2026-11-30',
     produtos: [
       { id:'renda',   nome:'Renda Extra Sem Criar Nada Novo', preco:57, metaVendas:0 },
       { id:'negocio', nome:'Meu Negócio em Um Lugar',         preco:67, metaVendas:0 },
     ],
     dias: [], criativos: []
-  };
+  }; /*@/P*/
   function getLanc() { try { const v = JSON.parse(EAStore.getItem('ea_lancamento') || 'null'); if (v && v.produtos) return v; } catch(e){} return JSON.parse(JSON.stringify(LANC_DEFAULT)); }
   function setLanc(v) { EAStore.setItem('ea_lancamento', JSON.stringify(v)); }
   const prodOpts = (L, sel) => L.produtos.map(p => '<option value="'+p.id+'"'+(p.id===sel?' selected':'')+'>'+esc(p.nome)+'</option>').join('');
@@ -7672,7 +8045,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
     const blob = new Blob([JSON.stringify(dados, null, 2)], {type:'application/json'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'escritorio-emillyn-completo-' + new Date().toISOString().split('T')[0] + '.json';
+    a.href = url; a.download = EA_PREFIXO_BACKUP + '-completo-' + new Date().toISOString().split('T')[0] + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
     showToast('Dados exportados (completo)!', 'success');
@@ -7705,8 +8078,10 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
   try { renderBackupAlerta(); } catch(e) { console.warn('[v4] backup', e); }
   try { renderIGCard(); } catch(e) { console.warn('[v4] ig', e); }
   try { roboSincronizarAoAbrir(); } catch(e) { console.warn('[v4] robo', e); }
+  if (window.EA_GENERICO) { try { eaAplicarNome(); } catch(e) {} }
   console.log('[Escritório] v4 carregada ✅');
 
+  /*@P*/
   // ---------- SEED — novos leads grupo gratuito (dez/2026) ----------
   try {
     const SEED_KEY = 'ea_crm_seed_dez2026_v1';
@@ -7727,18 +8102,19 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
       console.log('[Escritório] 5 leads do grupo gratuito adicionados ao CRM ✅');
     }
   } catch(e) { console.warn('[v4] seed leads', e); }
+  /*@/P*/
 })();
 
 // ============================================================
 // PESQUISA DE PÚBLICO — respostas do Google Forms (+ leva cada pessoa pro CRM)
 // ============================================================
 const PQ_KEY = 'ea_pesquisa';
-const PQ_URL_PADRAO = 'https://docs.google.com/forms/d/1HJXVNodSgAlZSdh_P_jd2g9rmZ_5RceUCb3l1XeQ6tk/edit#responses';
-const PQ_LINK_PUBLICO = 'https://forms.gle/hM3qPHoxtj8Hku9z9';
+let PQ_URL_PADRAO = '', PQ_LINK_PUBLICO = '';
+/*@P*/ if (!window.EA_GENERICO) { PQ_URL_PADRAO = 'https://docs.google.com/forms/d/1HJXVNodSgAlZSdh_P_jd2g9rmZ_5RceUCb3l1XeQ6tk/edit#responses'; PQ_LINK_PUBLICO = 'https://forms.gle/hM3qPHoxtj8Hku9z9'; } /*@/P*/
 // coluna do forms -> campo (pelo começo do texto da pergunta, sem acento)
 const PQ_COLUNAS = [
   ['quando', /carimbo|data\/hora|timestamp/], ['nome', /seunome|^nome/], ['idade', /idade/], ['whats', /whats|telefone|celular/],
-  ['email', /email/], ['insta', /instagram/], ['nicho', /nicho|atuacao/], ['renda', /renda/],
+  ['email', /email/], ['insta', /^(?!.*(dificuldade|travar|deseja|sonho)).*instagram/], ['nicho', /nicho|atuacao/], ['renda', /renda/],
   ['dificuldade', /dificuldade/], ['rotina', /pesa|rotina/], ['desejo', /deseja|conquistar/], ['sonho', /sonho/],
   ['trava', /travar|investir/], ['conheceu', /conheceu/], ['confianca', /confianca|chegaraqui/], ['comprou', /comprou/], ['analise', /analise|participar/]
 ];
@@ -7765,7 +8141,132 @@ function pqGet(){ try { const d = JSON.parse(EAStore.getItem(PQ_KEY) || 'null');
 function pqSet(d){ EAStore.setItem(PQ_KEY, JSON.stringify(d)); }
 function pqSalvarUrl(v){ const d = pqGet(); d.url = String(v||'').trim(); pqSet(d); }
 function pqAbrirForms(){ const d = pqGet(); const u = d.url || PQ_URL_PADRAO; if (/^https:\/\//.test(u)) window.open(u, '_blank', 'noopener'); }
-function pqMostrarImport(m){ const b = document.getElementById('pq-import'); if (!b) return; b.style.display = m ? '' : 'none'; if (m){ document.getElementById('pq-url').value = pqGet().url || PQ_URL_PADRAO; document.getElementById('pq-import-msg').textContent = ''; } }
+function pqMostrarImport(m){ const b = document.getElementById('pq-import'); if (!b) return; b.style.display = m ? '' : 'none'; if (m){ document.getElementById('pq-url').value = pqGet().url || PQ_URL_PADRAO; document.getElementById('pq-import-msg').textContent = ''; pqPreencherImportGen(); } }
+// ---- Link do forms pra divulgar e importação pelo link da planilha (versão completa) ----
+function pqLinkPublico(){ const d = pqGet(); return String(d.linkPublico || PQ_LINK_PUBLICO || '').trim(); }
+function pqSalvarLinkPublico(v){ const d = pqGet(); d.linkPublico = String(v||'').trim(); pqSet(d); try { renderPesquisa(); } catch(e){} }
+function pqPreencherImportGen(){
+  if (!window.EA_GENERICO) return;
+  const d = pqGet();
+  const ip = document.getElementById('pq-planilha'); if (ip) ip.value = d.planilha || '';
+  const il = document.getElementById('pq-link-publico'); if (il) il.value = d.linkPublico || '';
+  const lc = document.getElementById('pq-colunas-lista');
+  if (lc) lc.innerHTML = 'Tem que ter: <b>Carimbo de data/hora</b> (o Forms cria sozinho) e uma pergunta que comece com <b>Seu nome</b>. As outras entram quando o texto da pergunta tiver estas palavras:<br>' +
+    [['idade','Idade'],['WhatsApp / telefone / celular','WhatsApp'],['e-mail','E-mail'],['Instagram','Instagram'],['nicho / atuação','Nicho'],['renda','Renda'],['dificuldade','Maior dificuldade'],['rotina / pesa','Rotina'],['deseja / conquistar','Desejo'],['sonho','Sonho'],['travar / investir','O que trava'],['conheceu','Como conheceu'],['confiança','Confiança'],['comprou','Já comprou'],['análise / participar','Quer participar']]
+      .map(([p, c]) => '• <b>' + c + '</b>: “' + p + '”').join('<br>');
+}
+function pqLinkCSV(u){
+  u = String(u||'').trim();
+  if (/^https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/[^/]+\/pub/.test(u)) return u.replace(/output=\w+/, 'output=csv') + (/output=/.test(u) ? '' : (u.includes('?') ? '&' : '?') + 'output=csv');
+  const m = u.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
+  if (m) { const g = u.match(/[#&?]gid=(\d+)/); return 'https://docs.google.com/spreadsheets/d/' + m[1] + '/gviz/tq?tqx=out:csv' + (g ? '&gid=' + g[1] : ''); }
+  return '';
+}
+async function pqImportarPlanilha(){
+  const msg = document.getElementById('pq-import-msg');
+  const u = (document.getElementById('pq-planilha') || {}).value || '';
+  if (/forms\.gle|docs\.google\.com\/forms/.test(u)) { msg.innerHTML = '<span style="color:#a03020">Esse é o link do formulário. Pra importar, preciso do link da <b>planilha de respostas</b> (no Forms: Respostas → Vincular ao Planilhas).</span>'; return; }
+  const csv = pqLinkCSV(u);
+  if (!csv) { msg.innerHTML = '<span style="color:#a03020">Cola o link da planilha do Google (começa com https://docs.google.com/spreadsheets/…).</span>'; return; }
+  const d = pqGet(); d.planilha = u.trim(); pqSet(d);
+  msg.textContent = 'Buscando as respostas na planilha…';
+  try {
+    const r = await fetch(csv, { cache: 'no-store' });
+    if (!r.ok) throw new Error('A planilha respondeu ' + r.status);
+    const txt = await r.text();
+    if (/^\s*</.test(txt)) throw new Error('fechada');
+    pqImportar(txt);
+  } catch(e) {
+    msg.innerHTML = '<span style="color:#a03020">Não consegui abrir a planilha. Confere se ela está em <b>Compartilhar → Qualquer pessoa com o link (leitor)</b>. Se não der, baixa o .csv e escolhe o arquivo aqui embaixo.</span>';
+  }
+}
+
+// ---- 📄 Exportar a pesquisa em PDF (resumo + respostas) ----
+function pqTiraEmoji(s){ return String(s == null ? '' : s).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}]/gu, '').replace(/\s{2,}/g, ' ').trim(); }
+async function pqExportarPDF(){
+  const d = pqGet();
+  if (!d.respostas.length) { showToast('Ainda não tem respostas pra exportar.', 'error'); return; }
+  const sel = document.getElementById('pq-rodada');
+  const atual = sel && sel.value ? sel.value : 'todas';
+  const lista = atual === 'todas' ? d.respostas : d.respostas.filter(r => r.quando.startsWith(atual));
+  const pessoas = {}; lista.forEach(r => { const k = pqPessoaChave(r); (pessoas[k] = pessoas[k] || []).push(r); });
+  const unicas = Object.values(pessoas).map(rs => rs.sort((a, b) => a.quando < b.quando ? 1 : -1)[0]);
+  const total = unicas.length;
+  try { await carregarScriptEA(JSPDF_EA, () => window.jspdf && window.jspdf.jsPDF); }
+  catch(e) { showToast(e.message || 'Não consegui carregar o gerador de PDF.', 'error'); return; }
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 18, CW = W - 2 * M;
+  const COR = [122, 74, 58], CINZA = [120, 110, 105], ROSA = [201, 101, 122];
+  let y = M;
+  const novaPag = () => { doc.addPage(); y = M; };
+  const cabe = n => { if (y + n > H - M) novaPag(); };
+  const texto = (t, tam, cor, estilo, rec) => {
+    doc.setFont('helvetica', estilo || 'normal'); doc.setFontSize(tam); doc.setTextColor(...(cor || COR));
+    const linhas = doc.splitTextToSize(pqTiraEmoji(t), CW - (rec || 0));
+    linhas.forEach(l => { cabe(tam * 0.45); doc.text(l, M + (rec || 0), y); y += tam * 0.45; });
+  };
+  const titulo = t => { y += 3; cabe(12); texto(t, 13, COR, 'bold'); doc.setDrawColor(...ROSA); doc.setLineWidth(0.4); doc.line(M, y - 2, M + CW, y - 2); y += 3; };
+  const rodada = atual === 'todas' ? 'Todas as rodadas' : 'Rodada de ' + pqMesNome(atual);
+  // capa / cabeçalho
+  doc.setFillColor(253, 246, 242); doc.rect(0, 0, W, 34, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(...COR); doc.text('Pesquisa de Público', M, 17);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...CINZA);
+  const dono = window.EA_GENERICO && typeof eaNome === 'function' && eaNome() ? eaNome() + ' · ' : '';
+  doc.text(pqTiraEmoji(dono + rodada + ' · gerado em ' + new Date().toLocaleDateString('pt-BR')), M, 25);
+  y = 44;
+  // resumo
+  const ate5 = unicas.filter(r => /at[eé]\s*r?\$?\s*2|entre\s*r?\$?\s*2\.?000\s*e\s*r?\$?\s*5/i.test(r.renda)).length;
+  const jaCompraram = unicas.filter(r => /^sim/i.test(r.comprou || '')).length;
+  const cards = [['Pessoas', String(total)], ['Respostas', String(lista.length)], ['Ganham até R$5 mil', Math.round(ate5 / Math.max(1, total) * 100) + '%'], ['Já compraram algo', String(jaCompraram)]];
+  const cw = (CW - 9) / 4;
+  cards.forEach(([rot, val], i) => {
+    const x = M + i * (cw + 3);
+    doc.setFillColor(253, 246, 242); doc.roundedRect(x, y, cw, 20, 2, 2, 'F');
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.text(rot, x + 3, y + 6);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...COR); doc.text(val, x + 3, y + 15);
+  });
+  y += 27;
+  // distribuições
+  const dist = (nome, cont) => {
+    const itens = Object.entries(cont).sort((a, b) => b[1] - a[1]); if (!itens.length) return;
+    titulo(nome);
+    const max = Math.max(1, ...itens.map(i => i[1]));
+    itens.slice(0, 12).forEach(([k, v]) => {
+      cabe(7);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...COR);
+      doc.text(doc.splitTextToSize(pqTiraEmoji(k), CW * 0.55)[0], M, y);
+      const pct = Math.round(v / Math.max(1, total) * 100);
+      doc.setFillColor(245, 236, 232); doc.rect(M + CW * 0.58, y - 3, CW * 0.3, 3.2, 'F');
+      doc.setFillColor(...ROSA); doc.rect(M + CW * 0.58, y - 3, CW * 0.3 * v / max, 3.2, 'F');
+      doc.setTextColor(...CINZA); doc.text(v + ' (' + pct + '%)', M + CW * 0.91, y);
+      y += 6;
+    });
+  };
+  dist('Idade', pqContar(unicas, 'idade'));
+  dist('Renda mensal', pqContar(unicas, 'renda'));
+  dist('Nicho / atuação', pqContar(unicas, 'nicho', true));
+  dist('Como conheceu', pqContar(unicas, 'conheceu', true));
+  // perguntas abertas
+  PQ_PERGUNTAS.forEach(([campo, rot]) => {
+    const resp = unicas.filter(r => r[campo] && r[campo].length > 2);
+    if (!resp.length) return;
+    titulo(rot + ' (' + resp.length + ')');
+    const temas = pqTemas(resp, campo).slice(0, 7);
+    if (temas.length) { texto('Temas que mais aparecem: ' + temas.map(([t, n]) => t + ' (' + n + ')').join(' · '), 9, CINZA, 'italic'); y += 2; }
+    resp.forEach(r => {
+      cabe(10);
+      texto(r.nome + (r.nicho ? ' — ' + r.nicho : ''), 9, ROSA, 'bold');
+      texto(r[campo], 9.5, COR, 'normal', 3);
+      y += 1.5;
+    });
+  });
+  // rodapé com número da página
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.text('Pesquisa de Público · ' + i + '/' + n, W - M, H - 8, { align: 'right' }); }
+  const nome = 'pesquisa-publico-' + (atual === 'todas' ? 'todas' : atual) + '.pdf';
+  await salvarArquivoEA(nome, doc.output('blob'));
+  showToast('PDF da pesquisa pronto!', 'success');
+}
 
 function pqTel(t){ let d = String(t||'').replace(/\D/g,''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2); return d; }
 function pqArroba(s){ s = String(s||'').trim(); const m = s.match(/instagram\.com\/([A-Za-z0-9._]+)/i); if (m) s = m[1]; s = s.replace(/^@+/, '').split(/\s/)[0]; return s ? '@' + s.toLowerCase() : ''; }
@@ -7827,7 +8328,7 @@ function pqImportar(txt){
   } catch(e){ if (msg) msg.innerHTML = '<span style="color:#a03020">' + pqEsc(e.message || e) + '</span>'; throw e; }
 }
 
-function pqInteresse(r){ const n = pqNorm(r.nicho); if (/clt|rendaextra/.test(n)) return 'Renda Extra'; if (/empreendedora|negocio|liberal|autonoma/.test(n)) return 'Meu Negócio em Um Lugar'; return 'BEST Criadora'; }
+function pqInteresse(r){ if (window.EA_GENERICO) return 'Outro'; /*@P*/ const n = pqNorm(r.nicho); if (/clt|rendaextra/.test(n)) return 'Renda Extra'; if (/empreendedora|negocio|liberal|autonoma/.test(n)) return 'Meu Negócio em Um Lugar'; return 'BEST Criadora'; /*@/P*/ }
 function pqResumoObs(r){
   const dt = r.quando.slice(0,10).split('-').reverse().join('/'); const corta = (s, n) => s && s.length > n ? s.slice(0, n - 1) + '…' : (s || '');
   return '📋 Pesquisa de ' + dt + ': ' + [r.idade && r.idade + ' anos', r.nicho, r.renda && 'renda ' + r.renda].filter(Boolean).join(' · ') + '.' +
@@ -7875,6 +8376,7 @@ function pqBarras(titulo, cont, total, ordem){
 function pqTemas(lista, campo){ const c = {}; lista.forEach(r => { const t = r[campo] || ''; PQ_TEMAS.forEach(([nome, re]) => { if (re.test(t)) c[nome] = (c[nome] || 0) + 1; }); }); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
 function pqFiltrarTema(campo, tema){ pqTemaAtivo = (pqTemaAtivo && pqTemaAtivo[0] === campo && pqTemaAtivo[1] === tema) ? null : [campo, tema]; renderPesquisa(); }
 
+/*@P*/
 // ===== Isca Planejamento 2027: respostas da página (Firebase, coleção leads_isca) =====
 const PQI_TXT = {
   inicio: { zero: 'Começou do zero', solto: 'Postou sem constância', cresceu: 'Cresceu mas não vendeu', vende: 'Já vende pelo Insta' },
@@ -7960,9 +8462,11 @@ function pqiRender(){
   }
   box.innerHTML = h;
 }
+/*@/P*/
 
 function renderPesquisa(){
-  if (pqiLista === null && !pqiErro) pqiCarregar(); else pqiRender();
+  if (window.EA_GENERICO) { const bi = document.getElementById('pq-isca'); if (bi) bi.style.display = 'none'; }
+  /*@P*/ else { if (pqiLista === null && !pqiErro) pqiCarregar(); else pqiRender(); } /*@/P*/
   const box = document.getElementById('pq-conteudo'); if (!box) return;
   const d = pqGet(); const sel = document.getElementById('pq-rodada');
   const meses = [...new Set(d.respostas.map(r => r.quando.slice(0,7)))].sort().reverse();
@@ -8023,12 +8527,14 @@ function pqResumoCompleto(r){ return [['Idade', r.idade], ['WhatsApp', r.whats],
 function pqVerPessoa(kEnc){ const el = document.getElementById('pq-p-' + kEnc.replace(/[^A-Za-z0-9]/g, '')); if (el) el.style.display = el.style.display === 'none' ? '' : 'none'; }
 function pqBlocoRodada(d){
   const ult = d.importadoEm ? new Date(d.importadoEm).toLocaleDateString('pt-BR') : 'nunca';
-  const texto = 'Me ajuda a te ajudar? 🤍\nTô montando os conteúdos e materiais do próximo mês e quero que sejam pra TI.\nResponde essa pesquisa rapidinha (3 min) e concorre a uma análise do teu perfil por áudio, direto comigo!\n👇 link aqui';
+  let texto = 'Me ajuda a te ajudar? 🤍\nTô preparando os conteúdos e novidades do próximo mês e quero que sejam pra TI.\nResponde essa pesquisa rapidinha (3 min)!\n👇 link aqui';
+  /*@P*/ if (!window.EA_GENERICO) texto = 'Me ajuda a te ajudar? 🤍\nTô montando os conteúdos e materiais do próximo mês e quero que sejam pra TI.\nResponde essa pesquisa rapidinha (3 min) e concorre a uma análise do teu perfil por áudio, direto comigo!\n👇 link aqui'; /*@/P*/
+  const linkPub = pqLinkPublico();
   return '<div class="section"><div class="section-title">📅 Rodada mensal nos stories</div>' +
     '<p style="font-size:12px;margin-bottom:8px">Todo dia 1º: poste o link nos stories, deixe 7 dias e importe as respostas aqui. Última importação: <b>' + ult + '</b>.</p>' +
     '<div class="msg-box" style="margin:0 0 8px;white-space:pre-wrap">' + pqEsc(texto) + '</div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="copiarTextoEA(' + pqEsc(JSON.stringify(texto)) + ')">📋 Copiar texto do story</button>' +
-    '<button class="btn btn-ghost btn-sm" onclick="copiarTextoEA(\'' + PQ_LINK_PUBLICO + '\')">🔗 Copiar link do forms</button></div></div>';
+    (linkPub ? '<button class="btn btn-ghost btn-sm" onclick="copiarTextoEA(\'' + pqEsc(linkPub) + '\')">🔗 Copiar link do forms</button>' : '<span style="font-size:12px;color:var(--gray)">Cola o link do teu forms em 📥 Importar respostas pra copiar daqui.</span>') + '</div></div>';
 }
 
 // ============================================================
@@ -8431,7 +8937,7 @@ function tipoDoTituloEA(it, cliNome){
   const m = String(it.titulo||'').match(/^\s*\[([^\]]+)\]\s*(.*)$/);
   const cap = s => s.toLowerCase().split(' ').map((w,i) => (i && ['e','de','da','do','das','dos'].includes(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   if (m) return {tipo: cap(m[1].trim()), titulo: m[2].trim() || m[1].trim()};
-  return {tipo: it.formato ? it.formato.split(/[,\n]/)[0].trim() : (/kompr/i.test(cliNome||'') ? 'Mercado' : ''), titulo: it.titulo || '(sem título)'};
+  return {tipo: it.formato ? it.formato.split(/[,\n]/)[0].trim() : (eaTipoPadraoCli(cliNome)), titulo: it.titulo || '(sem título)'};
 }
 function previewImportEA(){
   const d = _eaImp.destino, cli = d.tipo === 'cliente' ? (getClientes().find(x => x.id === d.cId) || {}) : {};
@@ -8630,7 +9136,14 @@ function enviarCalendarioEA(cId){
 // ============================================================
 // PROPOSTAS (CRM) — monta e gera o PDF pra enviar
 // ============================================================
-const WPP_EMILLYN = '(47) 99932-3070';
+let WPP_DONA = '';
+/*@P*/ if (!window.EA_GENERICO) WPP_DONA = '(47) 99932-3070'; /*@/P*/
+// Quem assina as propostas: na versão completa, os dados que a aluna cadastrou em Marca & Identidade
+function prDona(){
+  let d = { nome: eaNome(), arroba: eaArroba(), wpp: eaWhats(), voz: 'Você escreve propostas comerciais com a voz de ' + eaQuemIA() + '.', tom: 'Tom: ' + (eaCfg().tom_essencia || 'próximo, claro e profissional') + ', frases curtas. Sem emojis.', oi: eaNomeCurto() ? 'Aqui é ' + eaNomeCurto() + '. ' : '' };
+  /*@P*/ if (!window.EA_GENERICO) d = { nome: 'Emillyn Amorim', arroba: '@emillyn.amorim', wpp: WPP_DONA, voz: 'Você escreve propostas comerciais com a voz da Emillyn Amorim (@emillyn.amorim), estrategista de Instagram.', tom: 'Tom: direta, próxima, como conversa entre amigas, frases curtas. Use "teu/tua" (nunca "seu/sua"). Sem emojis.', oi: 'Aqui é a Emillyn. ' }; /*@/P*/
+  return d;
+}
 function getPropostas(){ try { return JSON.parse(EAStore.getItem('ea_propostas') || '[]'); } catch { return []; } }
 function setPropostas(a){ EAStore.setItem('ea_propostas', JSON.stringify(a)); }
 function precoNumEA(s){ const m = String(s||'').match(/(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?/); return m ? parseFloat(m[1].replace(/\./g,'') + '.' + (m[2] || '0')) : ''; }
@@ -8730,8 +9243,9 @@ async function iaPropostaEA(){
   const btn = document.getElementById('pr-btn-ia'), st = document.getElementById('pr-status');
   btn.disabled = true; st.innerHTML = '<span class="spinner"></span>Escrevendo…';
   const notas = (document.getElementById('pr-notas-lead').textContent || '').replace(/^Anotações do lead:\s*/, '');
-  const prompt = `Você escreve propostas comerciais com a voz da Emillyn Amorim (@emillyn.amorim), estrategista de Instagram.
-Tom: direta, próxima, como conversa entre amigas, frases curtas. Use "teu/tua" (nunca "seu/sua"). Sem emojis.
+  const _dona = prDona();
+  const prompt = `${_dona.voz}
+${_dona.tom}
 Palavras PROIBIDAS: potencializar, alavancar, transformar, impulsionar, empoderar, protagonista, jornada, especialista, conteúdo de valor, desbloquear.
 Não invente números, resultados garantidos, preços ou prazos que não estejam nos dados.
 
@@ -8769,7 +9283,7 @@ async function gerarPDFPropostaEA(p){
   const corpo = (tam, cor) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(tam || 10.5); doc.setTextColor(...(cor || C.texto)); };
   fundo();
   doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(...C.rose); doc.text('P R O P O S T A', M, 26);
-  doc.setFont('helvetica', 'normal'); doc.setTextColor(...C.suave); doc.text('EMILLYN AMORIM', W - M, 26, {align:'right'});
+  doc.setFont('helvetica', 'normal'); doc.setTextColor(...C.suave); doc.text(prDona().nome.toUpperCase(), W - M, 26, {align:'right'});
   y = 46;
   doc.setFont('times', 'normal'); doc.setFontSize(30); doc.setTextColor(...C.cafe);
   const tit = doc.splitTextToSize(limpa(p.titulo || p.servicoNome || 'Proposta'), CW);
@@ -8818,13 +9332,13 @@ async function gerarPDFPropostaEA(p){
     y += h + 10;
   }
   secao('Observações', p.obs);
-  secao('Próximo passo', 'Pra confirmar, é só me responder no WhatsApp ' + WPP_EMILLYN + '. Assim que o pagamento cair, eu te mando o próximo passo e a gente começa.');
+  secao('Próximo passo', (prDona().wpp ? 'Pra confirmar, é só me responder no WhatsApp ' + prDona().wpp + '.' : 'Pra confirmar, é só me responder por aqui.') + ' Assim que o pagamento cair, eu te mando o próximo passo e a gente começa.');
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++){
     doc.setPage(i);
     doc.setDrawColor(222, 210, 200); doc.setLineWidth(0.2); doc.line(M, H - 16, W - M, H - 16);
     corpo(8, C.suave);
-    doc.text('Emillyn Amorim · @emillyn.amorim · WhatsApp ' + WPP_EMILLYN, M, H - 11);
+    { const _d = prDona(); doc.text([_d.nome, _d.arroba, _d.wpp ? 'WhatsApp ' + _d.wpp : ''].filter(Boolean).join(' · '), M, H - 11); }
     if (n > 1) doc.text(i + '/' + n, W - M, H - 11, {align:'right'});
   }
   return doc.output('blob');
@@ -8855,7 +9369,7 @@ function renderPropostas(){
   if (!lista.length){ el.innerHTML = '<div class="section" style="text-align:center;color:var(--gray);padding:32px">Nenhuma proposta ainda.<br><button class="btn btn-primary btn-sm" style="margin-top:12px" onclick="abrirProposta()">📄 Montar a primeira</button></div>'; return; }
   el.innerHTML = lista.map(p => {
     const tel = String(p.contato || '').replace(/\D/g, '');
-    const wpp = tel ? 'https://wa.me/' + (tel.length <= 11 ? '55' : '') + tel + '?text=' + encodeURIComponent('Oi ' + (p.cliente || '').split(' ')[0] + '! Aqui é a Emillyn. Te mandei a proposta de ' + (p.titulo || p.servicoNome || 'trabalho') + ' em PDF. Qualquer dúvida me chama por aqui!') : '';
+    const wpp = tel ? 'https://wa.me/' + (tel.length <= 11 ? '55' : '') + tel + '?text=' + encodeURIComponent('Oi ' + (p.cliente || '').split(' ')[0] + '! ' + prDona().oi + 'Te mandei a proposta de ' + (p.titulo || p.servicoNome || 'trabalho') + ' em PDF. Qualquer dúvida me chama por aqui!') : '';
     return '<div class="section" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px">'
       + '<div style="flex:1;min-width:180px"><div style="font-weight:700;color:var(--brown)">' + eaEsc(p.cliente) + (p.empresa ? ' <span style="font-weight:400;color:var(--gray)">· ' + eaEsc(p.empresa) + '</span>' : '') + '</div>'
       + '<div style="font-size:11px;color:var(--gray);margin-top:2px">' + eaEsc(p.titulo || p.servicoNome || '—') + ' · ' + (p.valor !== '' && p.valor != null ? brlEA(p.valor) : 'sem valor') + ' · ' + formatDate(p.criadaEm) + '</div></div>'
