@@ -3,6 +3,8 @@
 <script>
 window.EA_GENERICO=true;
 window.EA_PAGINA='completo';
+/* Mesmo login aberto por mais de uma pessoa: antes de salvar, junta com o que a outra tela salvou (nada se perde) */
+window.EA_MESCLAR=true;
 /* O escritório pede o banco com claude.use('db'). Aqui ele recebe a pasta da própria aluna depois do login:
    users/{id}/em_kv. Quem é admin e abre esta página pra conferir usa outra pasta (cp_kv), pra nunca misturar dados. */
 window.claude={use:function(n){
@@ -30,6 +32,7 @@ function cpFeedback(){
   openModal('cp-fb');
 }
 document.addEventListener('DOMContentLoaded',function(){
+  var av=document.querySelector('#ea-remoto span'); if(av) av.textContent='Teve mudança salva em outro aparelho e eu já juntei com a tua. Atualiza pra ver tudo.';
   setTimeout(function(){
     var g=document.querySelectorAll('.sidebar .nav-group'); var alvo=g[g.length-1]; if(!alvo) return;
     var f=document.createElement('div'); f.className='nav-item'; f.textContent='💬 Feedback'; f.onclick=function(){ cpFeedback(); }; alvo.appendChild(f);
@@ -1267,6 +1270,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div id="pq-import-msg" style="font-size:12px;margin-top:8px"></div>
   </div>
   <div id="pq-isca" class="section" style="margin-bottom:16px"></div>
+  <div id="pq-aula" class="section" style="margin-bottom:16px"></div>
   <div id="pq-conteudo"></div>
 </div>
 
@@ -7282,7 +7286,7 @@ function pqFiltrarTema(campo, tema){ pqTemaAtivo = (pqTemaAtivo && pqTemaAtivo[0
 
 
 function renderPesquisa(){
-  if (window.EA_GENERICO) { const bi = document.getElementById('pq-isca'); if (bi) bi.style.display = 'none'; }
+  if (window.EA_GENERICO) { ['pq-isca', 'pq-aula'].forEach(id => { const bi = document.getElementById(id); if (bi) bi.style.display = 'none'; }); }
   
   const box = document.getElementById('pq-conteudo'); if (!box) return;
   const d = pqGet(); const sel = document.getElementById('pq-rodada');
@@ -8248,21 +8252,103 @@ async function apagarPropostaEA(id){
     status(sujas.size ? '☁️ Salvando…' : '☁️ Salvo na nuvem');
   }
 
+  // ---------- Junção (só onde a página liga window.EA_MESCLAR: mesmo escritório aberto por mais de uma pessoa) ----------
+  // Antes de salvar, lê o que está na nuvem e junta: o que esta tela mudou (desde o ponto de partida dela)
+  // vai por cima do que a outra pessoa salvou, em vez de apagar. Itens com id juntam por id; listas sem id juntam item a item.
+  const MESCLAR = !!window.EA_MESCLAR;
+  const pontoApp = new Map();     // chave -> texto em que o estado desta tela se baseia
+  const ehObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function mesclar(b, l, r){
+    if (igual(l, r)) return l;
+    if (igual(b, l)) return r;
+    if (igual(b, r)) return l;
+    if (ehObj(l) && ehObj(r)){
+      const bb = ehObj(b) ? b : {}, out = {};
+      new Set([...Object.keys(r), ...Object.keys(l)]).forEach(k => { const v = mesclar(bb[k], l[k], r[k]); if (v !== undefined) out[k] = v; });
+      return out;
+    }
+    if (Array.isArray(l) && Array.isArray(r)) return mesclarLista(Array.isArray(b) ? b : [], l, r);
+    return l; // o mesmo campo mudado nas duas telas: fica o desta
+  }
+  function mesclarLista(b, l, r){
+    const idDe = x => ehObj(x) && x.id != null && x.id !== '' ? 'id:' + String(x.id) : null;
+    const semRepetir = a => new Set(a.map(idDe)).size === a.length;
+    const porId = [b, l, r].every(a => a.every(idDe) && semRepetir(a)) && (l.length || r.length);
+    const chave = porId ? idDe : (x => JSON.stringify(x));
+    const out = [], usados = new Map();
+    // posição de um item que só a outra tela tem: logo depois do vizinho dele na lista dela
+    const encaixar = (v, i) => {
+      let pos = 0;
+      for (let j = i - 1; j >= 0; j--){ const p = out.findIndex(o => chave(o) === chave(r[j])); if (p >= 0){ pos = p + 1; break; } }
+      out.splice(pos, 0, v);
+    };
+    if (porId){
+      const mb = new Map(b.map(x => [idDe(x), x])), ml = new Map(l.map(x => [idDe(x), x])), mr = new Map(r.map(x => [idDe(x), x]));
+      const decide = k => mesclar(mb.get(k), ml.get(k), mr.get(k));
+      l.forEach(x => { const k = idDe(x); usados.set(k, 1); const v = decide(k); if (v !== undefined) out.push(v); });
+      r.forEach((x, i) => { const k = idDe(x); if (usados.has(k)) return; usados.set(k, 1); const v = decide(k); if (v !== undefined) encaixar(v, i); });
+      return out;
+    }
+    // sem id: conta cada item (igualzinho) nas três versões
+    const conta = a => { const m = new Map(); a.forEach(x => { const s = chave(x); m.set(s, (m.get(s) || 0) + 1); }); return m; };
+    const cb = conta(b), cl = conta(l), cr = conta(r), fim = new Map();
+    new Set([...cl.keys(), ...cr.keys(), ...cb.keys()]).forEach(s => {
+      const nb = cb.get(s) || 0, dl = (cl.get(s) || 0) - nb, dr = (cr.get(s) || 0) - nb;
+      fim.set(s, dl >= 0 && dr >= 0 ? nb + Math.max(dl, dr) : dl <= 0 && dr <= 0 ? Math.max(0, nb + Math.min(dl, dr)) : Math.max(0, nb + dl + dr));
+    });
+    l.forEach(x => { const s = chave(x), u = usados.get(s) || 0; if (u < fim.get(s)){ out.push(x); usados.set(s, u + 1); } });
+    r.forEach((x, i) => { const s = chave(x), u = usados.get(s) || 0; if (u < fim.get(s)){ encaixar(x, i); usados.set(s, u + 1); } });
+    return out;
+  }
+  function mesclarTexto(bT, lT, rT){
+    if (rT == null || rT === lT) return lT;
+    if (bT === rT) return lT;
+    if (bT === lT) return rT;
+    const ler = t => { if (t == null) return undefined; if (!/^[\[{]/.test(t)) throw 0; return JSON.parse(t); };
+    try { return JSON.stringify(mesclar(ler(bT), ler(lT), ler(rT))); }
+    catch(e){ return lT; } // texto solto (não é lista nem ficha): fica o desta tela
+  }
+  async function lerRemoto(k){
+    const id = idDoc(k), s = await db.collection(KV).doc(id).get();
+    if (!s.exists) return null;
+    const x = s.data(); if (!x) return null;
+    if (!x.n) return typeof x.v === 'string' ? x.v : null;
+    const pref = id + '~' + x.t + '~';
+    const ps = await Promise.all(Array.from({length: x.n}, (_, i) => db.collection(PARTS).doc(pref + i).get()));
+    if (ps.some(p => !p.exists)){ const e = new Error('pedaços ainda chegando'); e.code = 'unavailable'; throw e; }
+    return ps.map(p => p.data().v).join('');
+  }
+  let avisouJuncao = false;
+
   async function gravar(k){
-    const v = cache.has(k) ? cache.get(k) : null;
+    let v = cache.has(k) ? cache.get(k) : null;
     if (modo === 'local'){ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return; }
     const id = idDoc(k), ref = db.collection(KV).doc(id);
     if (v == null){ await ref.delete(); return; }
+    if (MESCLAR){
+      const remoto = await lerRemoto(k);
+      const base = pontoApp.has(k) ? pontoApp.get(k) : null;
+      const junto = mesclarTexto(base, v, remoto);
+      pontoApp.set(k, v);
+      if (junto !== v){
+        if (cache.get(k) === v) cache.set(k, junto);   // a tela passa a mostrar as duas mudanças
+        v = junto;
+        const b = document.getElementById('ea-remoto'); if (b) b.style.display = 'flex';
+        if (!avisouJuncao && typeof showToast === 'function'){ avisouJuncao = true; showToast('Juntei com o que foi salvo em outro aparelho. Nada se perdeu.', 'success'); }
+      }
+    }
     const t = Date.now(); versaoT.set(k, t);
     const antiga = versaoP.get(k);
     // Pedaços de cada versão ficam com nome próprio (id~t~i): duas abas salvando juntas nunca misturam pedaços
     const limpaAntiga = () => { if (antiga && antiga.n){ for (let i = 0; i < antiga.n; i++) db.collection(PARTS).doc(antiga.pref + i).delete().catch(() => {}); } };
-    if (v.length <= MAX){ await ref.set({k, v, t}); versaoP.delete(k); limpaAntiga(); return; }
+    if (v.length <= MAX){ await ref.set({k, v, t}); versaoP.delete(k); limpaAntiga(); return v; }
     const n = Math.ceil(v.length / MAX), pref = id + '~' + t + '~';
     for (let i = 0; i < n; i++) await db.collection(PARTS).doc(pref + i).set({k, i, t, v: v.slice(i*MAX, (i+1)*MAX)});
     await ref.set({k, n, t});
     versaoP.set(k, {pref, n});
     if (!antiga || antiga.pref !== pref) limpaAntiga();
+    return v;
   }
   function agendar(k){
     sujas.add(k); atualizaStatus();
@@ -8272,9 +8358,9 @@ async function apagarPropostaEA(id){
       fila = fila.then(async () => {
         const versao = cache.get(k);
         try {
-          await gravar(k);
+          const escrito = await gravar(k);
           erroGravacao = false;
-          if (cache.get(k) === versao && !timers.has(k)) sujas.delete(k);
+          if ((cache.get(k) === versao || (escrito != null && cache.get(k) === escrito)) && !timers.has(k)) sujas.delete(k);
         } catch(e){
           console.warn('[nuvem] erro ao salvar', k, e);
           erroGravacao = true;
@@ -8334,7 +8420,7 @@ async function apagarPropostaEA(id){
     const snap = (id, d) => ({id, exists: !!d, data: () => d, metadata: {fromCache:false, hasPendingWrites:false}});
     return { collection: col => ({
       get: async () => { const all = ler(); const docs = Object.keys(all).filter(p => p.startsWith(col + '/')).map(p => snap(p.split('/')[1], all[p])); return {docs, size: docs.length, empty: !docs.length}; },
-      doc: id => ({ set: async d => { localStorage.setItem(PFX + col + '/' + id, JSON.stringify(d)); }, delete: async () => { localStorage.removeItem(PFX + col + '/' + id); } }),
+      doc: id => ({ get: async () => snap(id, JSON.parse(localStorage.getItem(PFX + col + '/' + id) || 'null')), set: async d => { localStorage.setItem(PFX + col + '/' + id, JSON.stringify(d)); }, delete: async () => { localStorage.removeItem(PFX + col + '/' + id); } }),
       onSnapshot: () => () => {}
     })};
   }
@@ -8372,6 +8458,7 @@ async function apagarPropostaEA(id){
         }
         else if (typeof x.v === 'string') cache.set(x.k, x.v);
       });
+      if (MESCLAR) cache.forEach((v, k) => pontoApp.set(k, v));
       // Ao vivo: mudanças feitas em outro aparelho
       try {
         db.collection(KV).onSnapshot(snap => {

@@ -1581,6 +1581,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div id="pq-import-msg" style="font-size:12px;margin-top:8px"></div>
   </div>
   <div id="pq-isca" class="section" style="margin-bottom:16px"></div>
+  <div id="pq-aula" class="section" style="margin-bottom:16px"></div>
   <div id="pq-conteudo"></div>
 </div>
 
@@ -8386,17 +8387,19 @@ const PQI_TXT = {
   rotina: { maeclt: 'Mãe e trabalha fora', clt: 'CLT', mae: 'Mãe em casa', conta: 'Por conta própria' },
   tempo: { '1': '< 3h/sem', '2': '3–5h/sem', '3': '5–10h/sem', '4': '> 10h/sem' },
 };
-let pqiLista = null, pqiErro = '';
+let pqiLista = null, pqiErro = '', pqaLista = null;
 function pqiT(campo, v){ return (PQI_TXT[campo] || {})[v] || v || ''; }
 function pqiFirebaseOk(){ try { return !!(window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser); } catch(e){ return false; } }
 async function pqiCarregar(){
-  if (!pqiFirebaseOk()){ pqiErro = 'site'; pqiRender(); return; }
-  pqiErro = ''; pqiLista = null; pqiRender();
+  if (!pqiFirebaseOk()){ pqiErro = 'site'; pqiRender(); pqaRender(); return; }
+  pqiErro = ''; pqiLista = null; pqaLista = null; pqiRender(); pqaRender();
   try {
     const snap = await firebase.firestore().collection('leads_isca').get();
-    pqiLista = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
-  } catch(e){ pqiErro = e.message || String(e); pqiLista = []; }
-  pqiRender();
+    const todos = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+    pqaLista = todos.filter(l => l.isca === 'aula-permuta');
+    pqiLista = todos.filter(l => l.isca !== 'aula-permuta');
+  } catch(e){ pqiErro = e.message || String(e); pqiLista = []; pqaLista = []; }
+  pqiRender(); pqaRender();
 }
 function pqiQuando(iso){ const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); }
 function pqiWa(l){
@@ -8462,11 +8465,82 @@ function pqiRender(){
   }
   box.innerHTML = h;
 }
+
+// ===== Aula de permuta na Lucradiva (16/12): quem fez o guia (leads_isca, isca 'aula-permuta') =====
+const PQA_TXT = {
+  oferta: { servico: 'Serviço', produto: 'Produto físico', digital: 'Produto digital', criadora: 'Conteúdo/marcas' },
+  rotina: { beleza: 'Beleza', comida: 'Comida/confeitaria', moda: 'Moda', mae: 'Maternidade', saude: 'Saúde', casa: 'Casa/decoração', servicos: 'Serviços/educação', outro: 'Outro nicho' },
+  tempo: { local: 'Na cidade', online: 'Online', ambos: 'Cidade e online' },
+  inicio: { ate1k: 'até 1 mil', '1a5k': '1 a 5 mil', '5a10k': '5 a 10 mil', '10k': '+10 mil' },
+  sonho: { nunca: 'Nunca fez permuta', deucerto: 'Já fez e deu certo', arrependi: 'Já fez e se arrependeu' },
+  trava: { quem: 'Não sabe quem procurar', vergonha: 'Vergonha de pedir', oferecer: 'Não sabe o que oferecer', poucos: 'Acha que tem poucos seguidores' },
+};
+function pqaT(campo, v){ return (PQA_TXT[campo] || {})[v] || v || ''; }
+function pqaWa(l){
+  let t = String(l.whatsapp || '').replace(/\D/g, ''); if (t.length <= 11) t = '55' + t;
+  const nome = String(l.nome || '').split(' ')[0];
+  const msg = 'Oii ' + nome + '! Aqui é a Emillyn 🤍 Vi que tu fez o guia de permuta na aula da Lucradiva' +
+    (l.meta ? ' e quer conseguir "' + l.meta + '"' : '') + '. Já mandou a primeira mensagem?';
+  return 'https://wa.me/' + t + '?text=' + encodeURIComponent(msg);
+}
+function pqaParaCRM(ids){
+  let crm = []; try { crm = JSON.parse(EAStore.getItem(CRM_KEY) || '[]'); } catch(e){ return; }
+  let novos = 0;
+  (pqaLista || []).filter(l => !ids || ids.includes(l.id)).forEach(l => {
+    const k = 'isca:' + l.id, tel = pqTel(l.whatsapp), ig = l.instagram ? '@' + String(l.instagram).toLowerCase() : '';
+    const obs = '🤝 Aula de permuta Lucradiva (' + pqiQuando(l.criadoEm) + ')\nQuer conseguir: ' + (l.meta || '—') +
+      '\nVende: ' + pqaT('oferta', l.oferta) + ' · ' + pqaT('rotina', l.rotina) + ' · ' + pqaT('tempo', l.tempo) + ' · ' + pqaT('inicio', l.inicio) + ' seguidores' +
+      '\n' + pqaT('sonho', l.sonho) + ' · Trava: ' + pqaT('trava', l.trava) + ' · Pronta pra pedir: ' + l.nota + '/10';
+    let lead = crm.find(l2 => l2.pesquisaKey === k) || (tel.length >= 8 && crm.find(l2 => pqTel(l2['Telefone']).slice(-8) === tel.slice(-8))) || (ig && crm.find(l2 => l2.insta === ig));
+    if (!lead){
+      crm.push({ 'Nome': String(l.nome || '').trim() + (ig ? ' (' + ig + ')' : ''), 'Canal': 'Instagram', 'Origem': 'Aula Lucradiva 16/12', 'Conteudo': 'Aula de permuta Lucradiva',
+        'Interesse': 'Monetizando Sem Nada Novo', 'Estágio': 'Lead frio', 'Telefone': tel, 'Observações': obs, 'data': String(l.criadoEm || '').slice(0, 10), 'Followup': '', 'pesquisaKey': k, 'insta': ig });
+      novos++;
+    } else if (lead.pesquisaKey !== k){
+      lead['Observações'] = (lead['Observações'] ? lead['Observações'] + '\n\n' : '') + obs; lead.pesquisaKey = k;
+      if (!lead['Telefone'] && tel) lead['Telefone'] = tel; if (!lead.insta && ig) lead.insta = ig; novos++;
+    }
+  });
+  if (novos){ EAStore.setItem(CRM_KEY, JSON.stringify(crm)); try { crmData = crm; renderCRMTable(); renderKanban(); updateOverviewCRM(); } catch(e){} }
+  if (typeof showToast === 'function') showToast(novos ? novos + ' lead(s) no CRM 🤍' : 'Já estavam no CRM');
+  pqaRender();
+}
+function pqaRender(){
+  const box = document.getElementById('pq-aula'); if (!box) return;
+  let h = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🤝 Aula de permuta · Lucradiva <span style="font-size:11px;color:var(--gray);font-weight:400">quem fez o guia de permuta</span></span>' +
+    '<span style="display:flex;gap:6px"><a class="btn btn-ghost btn-sm" href="https://emillynamorim-ass.github.io/permuta/" target="_blank" rel="noopener">Ver página</a>' +
+    '<button class="btn btn-ghost btn-sm" onclick="pqiCarregar()">🔄 Atualizar</button>' + (pqaLista && pqaLista.length ? '<button class="btn btn-primary btn-sm" onclick="pqaParaCRM()">Mandar todas pro CRM</button>' : '') + '</span></div>';
+  if (pqiErro === 'site') h += '<p style="font-size:12px;color:var(--gray)">As respostas ficam no Firebase. Abre o escritório pelo site logada pra ver.</p>';
+  else if (pqiErro) h += '<p style="font-size:12px;color:#b3261e">Não consegui ler as respostas: ' + pqEsc(pqiErro) + '</p>';
+  else if (!pqaLista) h += '<p style="font-size:12px;color:var(--gray)">Carregando…</p>';
+  else if (!pqaLista.length) h += '<p style="font-size:12px;color:var(--gray)">Ninguém fez o guia ainda. Quando alguém responder na aula, aparece aqui.</p>';
+  else {
+    const crm = pqiNoCrm();
+    const prontas = pqaLista.filter(l => Number(l.nota) >= 7).length;
+    h += '<div class="cards cards-4" style="margin-bottom:12px">' +
+      '<div class="card"><div class="card-label">Fizeram o guia</div><div class="card-value">' + pqaLista.length + '</div></div>' +
+      '<div class="card"><div class="card-label">Prontas pra pedir</div><div class="card-value">' + prontas + '</div><div class="card-sub">nota 7 ou mais: chama primeiro</div></div>' +
+      '<div class="card"><div class="card-label">Trava mais comum</div><div class="card-value" style="font-size:15px">' + pqEsc(pqaT('trava', Object.entries(pqContar(pqaLista, 'trava')).sort((a, b) => b[1] - a[1])[0][0])) + '</div></div>' +
+      '<div class="card"><div class="card-label">No CRM</div><div class="card-value">' + pqaLista.filter(l => crm.has('isca:' + l.id)).length + '</div></div></div>';
+    h += '<div style="overflow-x:auto"><table class="crm-table" style="width:100%;font-size:12px"><thead><tr><th>Quando</th><th>Quem</th><th>Quer conseguir</th><th>Trava · Já fez</th><th>Pronta</th><th></th></tr></thead><tbody>' +
+      pqaLista.map(l => {
+        const ig = l.instagram ? '<a href="https://instagram.com/' + encodeURIComponent(l.instagram) + '" target="_blank" rel="noopener" style="color:var(--gray)">@' + pqEsc(l.instagram) + '</a>' : '';
+        const n = Number(l.nota), cor = n >= 7 ? 'background:#e1ebdf;color:#4a7a58' : n >= 4 ? 'background:#f3e9cf;color:#946f1d' : 'background:#f5dfdb;color:#a8453f';
+        return '<tr><td style="white-space:nowrap">' + pqiQuando(l.criadoEm) + '</td><td><b>' + pqEsc(l.nome) + '</b><br>' + ig + '</td>' +
+          '<td style="min-width:180px">' + pqEsc(l.meta || '—') + '<div style="color:var(--gray);font-size:11px;margin-top:2px">' + pqEsc([pqaT('oferta', l.oferta), pqaT('rotina', l.rotina), pqaT('tempo', l.tempo), pqaT('inicio', l.inicio)].join(' · ')) + '</div></td>' +
+          '<td>' + pqEsc(pqaT('trava', l.trava)) + '<br><span style="color:var(--gray)">' + pqEsc(pqaT('sonho', l.sonho)) + '</span></td>' +
+          '<td style="white-space:nowrap"><span style="' + cor + ';border-radius:99px;padding:2px 8px;font-weight:600">' + pqEsc(l.nota) + '/10</span></td>' +
+          '<td style="white-space:nowrap"><a class="btn btn-primary btn-sm" href="' + pqaWa(l) + '" target="_blank" rel="noopener">WhatsApp</a> ' +
+          (crm.has('isca:' + l.id) ? '<span style="color:var(--gray);font-size:11px">no CRM ✓</span>' : '<button class="btn btn-ghost btn-sm" onclick="pqaParaCRM([\'' + l.id + '\'])">→ CRM</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  box.innerHTML = h;
+}
 /*@/P*/
 
 function renderPesquisa(){
-  if (window.EA_GENERICO) { const bi = document.getElementById('pq-isca'); if (bi) bi.style.display = 'none'; }
-  /*@P*/ else { if (pqiLista === null && !pqiErro) pqiCarregar(); else pqiRender(); } /*@/P*/
+  if (window.EA_GENERICO) { ['pq-isca', 'pq-aula'].forEach(id => { const bi = document.getElementById(id); if (bi) bi.style.display = 'none'; }); }
+  /*@P*/ else { if (pqiLista === null && !pqiErro) pqiCarregar(); else { pqiRender(); pqaRender(); } } /*@/P*/
   const box = document.getElementById('pq-conteudo'); if (!box) return;
   const d = pqGet(); const sel = document.getElementById('pq-rodada');
   const meses = [...new Set(d.respostas.map(r => r.quando.slice(0,7)))].sort().reverse();
@@ -9431,21 +9505,103 @@ async function apagarPropostaEA(id){
     status(sujas.size ? '☁️ Salvando…' : '☁️ Salvo na nuvem');
   }
 
+  // ---------- Junção (só onde a página liga window.EA_MESCLAR: mesmo escritório aberto por mais de uma pessoa) ----------
+  // Antes de salvar, lê o que está na nuvem e junta: o que esta tela mudou (desde o ponto de partida dela)
+  // vai por cima do que a outra pessoa salvou, em vez de apagar. Itens com id juntam por id; listas sem id juntam item a item.
+  const MESCLAR = !!window.EA_MESCLAR;
+  const pontoApp = new Map();     // chave -> texto em que o estado desta tela se baseia
+  const ehObj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function mesclar(b, l, r){
+    if (igual(l, r)) return l;
+    if (igual(b, l)) return r;
+    if (igual(b, r)) return l;
+    if (ehObj(l) && ehObj(r)){
+      const bb = ehObj(b) ? b : {}, out = {};
+      new Set([...Object.keys(r), ...Object.keys(l)]).forEach(k => { const v = mesclar(bb[k], l[k], r[k]); if (v !== undefined) out[k] = v; });
+      return out;
+    }
+    if (Array.isArray(l) && Array.isArray(r)) return mesclarLista(Array.isArray(b) ? b : [], l, r);
+    return l; // o mesmo campo mudado nas duas telas: fica o desta
+  }
+  function mesclarLista(b, l, r){
+    const idDe = x => ehObj(x) && x.id != null && x.id !== '' ? 'id:' + String(x.id) : null;
+    const semRepetir = a => new Set(a.map(idDe)).size === a.length;
+    const porId = [b, l, r].every(a => a.every(idDe) && semRepetir(a)) && (l.length || r.length);
+    const chave = porId ? idDe : (x => JSON.stringify(x));
+    const out = [], usados = new Map();
+    // posição de um item que só a outra tela tem: logo depois do vizinho dele na lista dela
+    const encaixar = (v, i) => {
+      let pos = 0;
+      for (let j = i - 1; j >= 0; j--){ const p = out.findIndex(o => chave(o) === chave(r[j])); if (p >= 0){ pos = p + 1; break; } }
+      out.splice(pos, 0, v);
+    };
+    if (porId){
+      const mb = new Map(b.map(x => [idDe(x), x])), ml = new Map(l.map(x => [idDe(x), x])), mr = new Map(r.map(x => [idDe(x), x]));
+      const decide = k => mesclar(mb.get(k), ml.get(k), mr.get(k));
+      l.forEach(x => { const k = idDe(x); usados.set(k, 1); const v = decide(k); if (v !== undefined) out.push(v); });
+      r.forEach((x, i) => { const k = idDe(x); if (usados.has(k)) return; usados.set(k, 1); const v = decide(k); if (v !== undefined) encaixar(v, i); });
+      return out;
+    }
+    // sem id: conta cada item (igualzinho) nas três versões
+    const conta = a => { const m = new Map(); a.forEach(x => { const s = chave(x); m.set(s, (m.get(s) || 0) + 1); }); return m; };
+    const cb = conta(b), cl = conta(l), cr = conta(r), fim = new Map();
+    new Set([...cl.keys(), ...cr.keys(), ...cb.keys()]).forEach(s => {
+      const nb = cb.get(s) || 0, dl = (cl.get(s) || 0) - nb, dr = (cr.get(s) || 0) - nb;
+      fim.set(s, dl >= 0 && dr >= 0 ? nb + Math.max(dl, dr) : dl <= 0 && dr <= 0 ? Math.max(0, nb + Math.min(dl, dr)) : Math.max(0, nb + dl + dr));
+    });
+    l.forEach(x => { const s = chave(x), u = usados.get(s) || 0; if (u < fim.get(s)){ out.push(x); usados.set(s, u + 1); } });
+    r.forEach((x, i) => { const s = chave(x), u = usados.get(s) || 0; if (u < fim.get(s)){ encaixar(x, i); usados.set(s, u + 1); } });
+    return out;
+  }
+  function mesclarTexto(bT, lT, rT){
+    if (rT == null || rT === lT) return lT;
+    if (bT === rT) return lT;
+    if (bT === lT) return rT;
+    const ler = t => { if (t == null) return undefined; if (!/^[\[{]/.test(t)) throw 0; return JSON.parse(t); };
+    try { return JSON.stringify(mesclar(ler(bT), ler(lT), ler(rT))); }
+    catch(e){ return lT; } // texto solto (não é lista nem ficha): fica o desta tela
+  }
+  async function lerRemoto(k){
+    const id = idDoc(k), s = await db.collection(KV).doc(id).get();
+    if (!s.exists) return null;
+    const x = s.data(); if (!x) return null;
+    if (!x.n) return typeof x.v === 'string' ? x.v : null;
+    const pref = id + '~' + x.t + '~';
+    const ps = await Promise.all(Array.from({length: x.n}, (_, i) => db.collection(PARTS).doc(pref + i).get()));
+    if (ps.some(p => !p.exists)){ const e = new Error('pedaços ainda chegando'); e.code = 'unavailable'; throw e; }
+    return ps.map(p => p.data().v).join('');
+  }
+  let avisouJuncao = false;
+
   async function gravar(k){
-    const v = cache.has(k) ? cache.get(k) : null;
+    let v = cache.has(k) ? cache.get(k) : null;
     if (modo === 'local'){ v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return; }
     const id = idDoc(k), ref = db.collection(KV).doc(id);
     if (v == null){ await ref.delete(); return; }
+    if (MESCLAR){
+      const remoto = await lerRemoto(k);
+      const base = pontoApp.has(k) ? pontoApp.get(k) : null;
+      const junto = mesclarTexto(base, v, remoto);
+      pontoApp.set(k, v);
+      if (junto !== v){
+        if (cache.get(k) === v) cache.set(k, junto);   // a tela passa a mostrar as duas mudanças
+        v = junto;
+        const b = document.getElementById('ea-remoto'); if (b) b.style.display = 'flex';
+        if (!avisouJuncao && typeof showToast === 'function'){ avisouJuncao = true; showToast('Juntei com o que foi salvo em outro aparelho. Nada se perdeu.', 'success'); }
+      }
+    }
     const t = Date.now(); versaoT.set(k, t);
     const antiga = versaoP.get(k);
     // Pedaços de cada versão ficam com nome próprio (id~t~i): duas abas salvando juntas nunca misturam pedaços
     const limpaAntiga = () => { if (antiga && antiga.n){ for (let i = 0; i < antiga.n; i++) db.collection(PARTS).doc(antiga.pref + i).delete().catch(() => {}); } };
-    if (v.length <= MAX){ await ref.set({k, v, t}); versaoP.delete(k); limpaAntiga(); return; }
+    if (v.length <= MAX){ await ref.set({k, v, t}); versaoP.delete(k); limpaAntiga(); return v; }
     const n = Math.ceil(v.length / MAX), pref = id + '~' + t + '~';
     for (let i = 0; i < n; i++) await db.collection(PARTS).doc(pref + i).set({k, i, t, v: v.slice(i*MAX, (i+1)*MAX)});
     await ref.set({k, n, t});
     versaoP.set(k, {pref, n});
     if (!antiga || antiga.pref !== pref) limpaAntiga();
+    return v;
   }
   function agendar(k){
     sujas.add(k); atualizaStatus();
@@ -9455,9 +9611,9 @@ async function apagarPropostaEA(id){
       fila = fila.then(async () => {
         const versao = cache.get(k);
         try {
-          await gravar(k);
+          const escrito = await gravar(k);
           erroGravacao = false;
-          if (cache.get(k) === versao && !timers.has(k)) sujas.delete(k);
+          if ((cache.get(k) === versao || (escrito != null && cache.get(k) === escrito)) && !timers.has(k)) sujas.delete(k);
         } catch(e){
           console.warn('[nuvem] erro ao salvar', k, e);
           erroGravacao = true;
@@ -9517,7 +9673,7 @@ async function apagarPropostaEA(id){
     const snap = (id, d) => ({id, exists: !!d, data: () => d, metadata: {fromCache:false, hasPendingWrites:false}});
     return { collection: col => ({
       get: async () => { const all = ler(); const docs = Object.keys(all).filter(p => p.startsWith(col + '/')).map(p => snap(p.split('/')[1], all[p])); return {docs, size: docs.length, empty: !docs.length}; },
-      doc: id => ({ set: async d => { localStorage.setItem(PFX + col + '/' + id, JSON.stringify(d)); }, delete: async () => { localStorage.removeItem(PFX + col + '/' + id); } }),
+      doc: id => ({ get: async () => snap(id, JSON.parse(localStorage.getItem(PFX + col + '/' + id) || 'null')), set: async d => { localStorage.setItem(PFX + col + '/' + id, JSON.stringify(d)); }, delete: async () => { localStorage.removeItem(PFX + col + '/' + id); } }),
       onSnapshot: () => () => {}
     })};
   }
@@ -9555,6 +9711,7 @@ async function apagarPropostaEA(id){
         }
         else if (typeof x.v === 'string') cache.set(x.k, x.v);
       });
+      if (MESCLAR) cache.forEach((v, k) => pontoApp.set(k, v));
       // Ao vivo: mudanças feitas em outro aparelho
       try {
         db.collection(KV).onSnapshot(snap => {
