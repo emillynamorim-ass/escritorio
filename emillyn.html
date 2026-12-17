@@ -8103,6 +8103,36 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
   const _renderFinOrig = renderFinanceiro;
   renderFinanceiro = function(){ _renderFinOrig.apply(this, arguments); try { renderFinV4(); } catch(e) { console.warn('[v4] fin', e); } try { renderFinOrigem(); } catch(e) { console.warn('[fin] origem', e); } try { renderOvMes(); } catch(e) { console.warn('[ov] mes', e); } };
 
+  /*@P*/
+  // Taxa da Kiwify automática: toda receita com canal "Kiwify" ganha, no mesmo mês, uma conta a pagar
+  // "Taxa Kiwify — <fonte>" (categoria Taxas) de 8,99% + R$2,49. Atualiza se o valor mudar e some se a receita sair.
+  const FIN_TAXA_KIWIFY = { pct: 0.0899, fixo: 2.49 };
+  window.finTaxaKiwify = v => Math.round((Number(v || 0) * FIN_TAXA_KIWIFY.pct + FIN_TAXA_KIWIFY.fixo) * 100) / 100;
+  window.finSyncTaxas = function(d) {
+    if (!d || !d.meses) return d;
+    Object.keys(d.meses).forEach(k => {
+      const mes = d.meses[k]; if (!mes) return;
+      const receitas = [...(mes.recebido || []), ...(mes.pendente || [])].filter(i => i.canal === 'Kiwify' && Number(i.valor) > 0);
+      const ids = new Set(receitas.map(i => String(i.id)));
+      if (mes.apagar) mes.apagar = mes.apagar.filter(t => !t.taxaDe || ids.has(String(t.taxaDe)));
+      receitas.forEach(r => {
+        if (!mes.apagar) mes.apagar = [];
+        const valor = finTaxaKiwify(r.valor), previsao = r.data || r.previsao || '';
+        let t = [...mes.apagar, ...(mes.pagos || [])].find(x => String(x.taxaDe) === String(r.id));
+        if (!t) { // adota uma taxa lançada à mão com o mesmo valor
+          t = mes.apagar.find(x => !x.taxaDe && x.categoria === 'Taxas' && /^Taxa Kiwify/i.test(x.fonte || '') && Math.abs(Number(x.valor) - valor) < 0.01);
+          if (t) t.taxaDe = String(r.id);
+        }
+        if (t) { if (mes.apagar.includes(t)) { t.valor = valor; if (previsao) t.previsao = previsao; } return; }
+        mes.apagar.push({ id: 'tx' + r.id, taxaDe: String(r.id), fonte: 'Taxa Kiwify — ' + r.fonte, valor, previsao, categoria: 'Taxas', recorrente: false });
+      });
+    });
+    return d;
+  };
+  const _setFinDataSemTaxa = setFinData;
+  setFinData = function(d) { try { finSyncTaxas(d); } catch (e) { console.warn('[fin] taxas', e); } return _setFinDataSemTaxa.call(this, d); };
+  /*@/P*/
+
   // Visão Geral sempre no mês de hoje + como fechou o mês anterior
   function renderOvMes() {
     const hoje = new Date(); const ym = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
