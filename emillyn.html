@@ -892,11 +892,13 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
         <button onclick="setPlanFilter('postado',this)" style="padding:4px 12px;border-radius:20px;border:1.5px solid #e8ddd8;font-size:11px;font-weight:700;cursor:pointer;background:white;color:var(--gray)">✨ Postado</button>
       </div>
       <div style="display:flex;gap:8px">
+        <!--@P--><button class="btn btn-ghost btn-sm" id="plan-vista-btn" onclick="planTrocarVista()">📋 Lista</button><!--@/P-->
         <button class="btn btn-ghost btn-sm" onclick="abrirImportNotion({tipo:'plan'})">📄 Importar do Notion</button>
         <button class="btn btn-primary btn-sm" onclick="novaPlanIdeia()">+ Nova Ideia</button>
       </div>
     </div>
     <div id="plan-cards"></div>
+    <!--@P--><div id="plan-quadro" style="display:none"></div><div id="plan-detalhe-fundo" style="display:none" onclick="planFecharDetalhe()"></div><!--@/P-->
   </div>
 </div>
 
@@ -7714,6 +7716,132 @@ async function deletePlan(id){
   renderPlanejamento();
   showToast('Ideia removida','success');
 }
+
+/*@P*/
+// ===== Planejamento em quadro semanal, estilo Trello (só no escritório da Emillyn) =====
+let _planVista = EAStore.getItem('plan_vista_local') || 'quadro';
+let _planSemOff = 0;
+let _planArrastando = null;
+(function(){
+  if (document.getElementById('plan-k-css')) return;
+  const s = document.createElement('style'); s.id = 'plan-k-css';
+  s.textContent = [
+    '.plan-k-topo{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}',
+    '.plan-k-grade{display:grid;grid-template-columns:repeat(8,minmax(150px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px;align-items:start}',
+    '.plan-k-col{background:var(--white,#fff);border-radius:10px;padding:10px;box-shadow:var(--shadow);min-height:160px;border:2px solid transparent;transition:.15s}',
+    '.plan-k-col.hoje{border-color:var(--pink)}',
+    '.plan-k-col.semdata{background:#faf6f2}',
+    '.plan-k-col.sobre{border-color:var(--brown);background:#fdf3ea}',
+    '.plan-k-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px;font-weight:700;color:var(--brown)}',
+    '.plan-k-card{background:#fff;border:1.5px solid #f0e8e4;border-radius:8px;padding:8px 9px;margin-bottom:7px;cursor:pointer;box-shadow:0 1px 2px rgba(87,65,53,.06)}',
+    '.plan-k-card:hover{box-shadow:0 3px 10px rgba(87,65,53,.12)}',
+    '.plan-k-tag{background:#fdf3ea;color:var(--brown);border-radius:20px;padding:1px 7px;font-size:10px;font-weight:600}',
+    '.plan-k-vazio{font-size:10px;color:#c4b5ab;text-align:center;padding:14px 0;border:1.5px dashed #eadfd8;border-radius:8px;margin-bottom:7px}',
+    '.plan-k-add{width:100%;background:none;border:none;color:var(--gray);font-size:11px;cursor:pointer;padding:4px;border-radius:6px}',
+    '.plan-k-add:hover{background:#f6eee8;color:var(--brown)}',
+    '#plan-detalhe-fundo{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow-y:auto}',
+    '.plan-k-modal{width:640px;max-width:100%}'
+  ].join('\n');
+  document.head.appendChild(s);
+})();
+const _renderPlanLista = renderPlanejamento;
+renderPlanejamento = function(){
+  const lista = document.getElementById('plan-cards'), quadro = document.getElementById('plan-quadro'), btn = document.getElementById('plan-vista-btn');
+  if (!lista || !quadro) return _renderPlanLista();
+  const q = _planVista === 'quadro';
+  lista.style.display = q ? 'none' : '';
+  quadro.style.display = q ? '' : 'none';
+  if (btn) btn.textContent = q ? '📋 Lista' : '🗂️ Quadro';
+  if (!q) { planFecharDetalhe(true); quadro.innerHTML = ''; return _renderPlanLista(); }
+  lista.innerHTML = '';
+  planRenderQuadro();
+  planRenderDetalhe();
+};
+function planTrocarVista(){
+  _planVista = _planVista === 'quadro' ? 'lista' : 'quadro';
+  EAStore.setItem('plan_vista_local', _planVista);
+  _planExpandido = null;
+  renderPlanejamento();
+}
+function planSemana(n){ _planSemOff = n === 0 ? 0 : _planSemOff + n; renderPlanejamento(); }
+function planCartaoHtml(it){
+  const st = PLAN_STATUS[it.status] || PLAN_STATUS.ideia;
+  const fmt = it.formato === 'carrossel' ? '🎠 Carrossel' : '🎬 Vídeo';
+  return '<div class="plan-k-card" draggable="true" ondragstart="planArrastar(event,' + it.id + ')" onclick="planAbrir(' + it.id + ')" style="border-left:4px solid ' + st.color + '">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:5px"><span class="plan-k-tag">' + fmt + '</span>'
+    + (it.data ? '<span style="font-size:10px;color:var(--gray)">' + formatDate(it.data).slice(0,5) + '</span>' : '') + '</div>'
+    + '<div style="font-size:12px;font-weight:600;color:var(--brown);line-height:1.35">' + (it.titulo ? eaEsc(it.titulo) : '<em style="font-weight:400;color:var(--gray)">(sem título)</em>') + '</div>'
+    + (it.cta ? '<div style="font-size:10.5px;color:var(--gray);margin-top:5px;line-height:1.3">👉 ' + eaEsc(it.cta) + '</div>' : '')
+    + '<div style="margin-top:6px"><span style="background:' + st.bg + ';color:' + st.color + ';border-radius:20px;padding:1px 8px;font-size:9.5px;font-weight:700">' + st.label + '</span></div>'
+    + '</div>';
+}
+function planRenderQuadro(){
+  const el = document.getElementById('plan-quadro'); if (!el) return;
+  let items = getPlanejamento();
+  if (_planFiltro !== 'todos') items = items.filter(i => i.status === _planFiltro);
+  const ordem = ['ideia','rascunho','pronto','criando','programado','postado'];
+  items.sort((a,b) => ordem.indexOf(a.status) - ordem.indexOf(b.status));
+  const seg = getMonday(new Date()); seg.setDate(seg.getDate() + _planSemOff * 7);
+  const dias = []; for (let i = 0; i < 7; i++) { const d = new Date(seg); d.setDate(seg.getDate() + i); dias.push(ymdLocal(d)); }
+  const hoje = ymdLocal(new Date());
+  const nomes = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  const semData = items.filter(i => !i.data);
+  const cols = [{ chave:'', titulo:'💡 Sem data', sub:String(semData.length), itens:semData, semdata:true }]
+    .concat(dias.map((d,i) => ({ chave:d, titulo:nomes[i], sub:formatDate(d).slice(0,5), hoje:d === hoje, itens:items.filter(x => x.data === d) })));
+  const naSemana = items.filter(x => x.data && x.data >= dias[0] && x.data <= dias[6]).length;
+  let h = '<div class="plan-k-topo">'
+    + '<button class="btn btn-ghost btn-sm" onclick="planSemana(-1)">← Semana</button>'
+    + '<span style="font-size:13px;color:var(--brown);font-weight:700">' + formatDate(dias[0]).slice(0,5) + ' a ' + formatDate(dias[6]).slice(0,5) + '</span>'
+    + '<button class="btn btn-ghost btn-sm" onclick="planSemana(1)">Semana →</button>'
+    + (_planSemOff !== 0 ? '<button class="btn btn-ghost btn-sm" onclick="planSemana(0)">Esta semana</button>' : '')
+    + '<span style="font-size:11px;color:var(--gray);margin-left:auto">' + naSemana + ' post(s) nesta semana · arrasta o cartão pra mudar o dia</span>'
+    + '</div><div class="plan-k-grade">';
+  cols.forEach(c => {
+    h += '<div class="plan-k-col' + (c.hoje ? ' hoje' : '') + (c.semdata ? ' semdata' : '') + '" ondragover="event.preventDefault();this.classList.add(\'sobre\')" ondragleave="this.classList.remove(\'sobre\')" ondrop="planSoltar(event,\'' + c.chave + '\')">'
+      + '<div class="plan-k-head"><span>' + c.titulo + (c.hoje ? ' <span class="today-marker">HOJE</span>' : '') + '</span><span class="day-date">' + c.sub + '</span></div>'
+      + (c.itens.length ? c.itens.map(planCartaoHtml).join('') : '<div class="plan-k-vazio">' + (c.semdata ? 'nenhuma ideia solta' : 'arrasta pra cá') + '</div>')
+      + '<button class="plan-k-add" onclick="planNovaNoDia(\'' + c.chave + '\')">+ ideia</button>'
+      + '</div>';
+  });
+  el.innerHTML = h + '</div>';
+}
+function planArrastar(ev, id){ _planArrastando = id; try { ev.dataTransfer.setData('text/plain', String(id)); ev.dataTransfer.effectAllowed = 'move'; } catch(e) {} }
+function planSoltar(ev, data){
+  ev.preventDefault();
+  const id = _planArrastando || Number((ev.dataTransfer && ev.dataTransfer.getData('text/plain')) || 0);
+  _planArrastando = null;
+  if (!id) return;
+  const it = getPlanejamento().find(x => x.id === id);
+  if (!it || (it.data || '') === data) { renderPlanejamento(); return; }
+  updatePlanField(id, 'data', data);
+  renderPlanejamento();
+  showToast(data ? '📅 Movido pra ' + formatDate(data).slice(0,5) : '💡 Voltou pra Sem data', 'success');
+}
+function planAbrir(id){ _planExpandido = id; renderPlanejamento(); }
+function planNovaNoDia(data){
+  novaPlanIdeia();
+  if (data) { const its = getPlanejamento(); if (its[0]) updatePlanField(its[0].id, 'data', data); renderPlanejamento(); }
+}
+function planRenderDetalhe(){
+  const f = document.getElementById('plan-detalhe-fundo'); if (!f) return;
+  const it = _planExpandido != null && getPlanejamento().find(x => x.id === _planExpandido);
+  if (!it) { f.style.display = 'none'; f.innerHTML = ''; return; }
+  const rol = f.scrollTop;
+  f.innerHTML = '<div class="plan-k-modal" onclick="event.stopPropagation()">' + _renderPlanCard(it) + '</div>';
+  f.style.display = 'flex';
+  f.scrollTop = rol;
+}
+function planFecharDetalhe(semRender){
+  _planExpandido = null;
+  const f = document.getElementById('plan-detalhe-fundo');
+  if (f) { f.style.display = 'none'; f.innerHTML = ''; }
+  if (!semRender) renderPlanejamento();
+}
+document.addEventListener('keydown', e => {
+  const f = document.getElementById('plan-detalhe-fundo');
+  if (e.key === 'Escape' && f && f.style.display !== 'none' && !document.querySelector('.modal-overlay.open')) planFecharDetalhe();
+});
+/*@/P*/
 
 async function gerarRoteiroIA(id){
   const items=getPlanejamento();
