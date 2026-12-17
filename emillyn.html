@@ -2729,7 +2729,7 @@ function roboProximoPasso(l) {
   if (p.includes('ESTRUTURA')) return ['🔥', 'Quer a Mentoria Estrutura: chama hoje e marca uma conversa.'];
   if (p.includes('MONETIZA') || p.includes('CONSULTORIA')) return ['🔥', 'Quer ser paga por marcas: confere se chegou no teu WhatsApp; se não, chama no direct.'];
   if (p.includes('BUSSOLA')) return ['🔥', 'Quer o GPS do Perfil: confere se chamou no WhatsApp; se não, puxa conversa no direct.'];
-  if (p.includes('DINDIN') || p.includes('CAFE') || p.includes('BEST')) return ['🛒', 'Recebeu o link de compra. Se não comprar em 2 dias, pergunta o que ela achou.'];
+  if (['DINDIN', 'CAFE', 'BEST', 'LINK', 'PERMUTA', 'PUBLIPAGA'].some(x => p.includes(x))) return ['🛒', 'Recebeu o link de compra. Se não comprar em 2 dias, pergunta o que ela achou.'];
   if (p.includes('GRUPO')) return ['🤝', 'Vê se ela entrou no grupo e dá as boas-vindas lá.'];
   } /*@/P*/
   if (window.EA_GENERICO && p.length) return ['🔥', 'Pediu ' + p[p.length - 1] + ': confere se recebeu o que pediu e puxa conversa no direct.'];
@@ -2802,8 +2802,8 @@ async function roboSincronizarAoAbrir() {
 let ROBO_FLUXO_PADRAO = { palavras: {}, followupDepoisDe: [], followupHoras: 3, respostaPublica: '', mensagens: {} }, ROBO_FX_NOMES = {}, ROBO_FX_LINKS = {};
 /*@P*/ if (!window.EA_GENERICO) {
 ROBO_FLUXO_PADRAO = {
-  palavras: { cafe: 'ESCRITORIO_1', bussola: 'GPS_1', grupo: 'GRUPO_1', best: 'BEST_1', estrutura: 'ESTRUTURA_1', dindin: 'RENDA_1', monetiza: 'MONETIZA_1', consultoria: 'MONETIZA_1', '2027': 'PLANEJAMENTO_1' },
-  followupDepoisDe: ['ESCRITORIO_1', 'RENDA_1', 'BEST_1', 'GPS_2', 'ESTRUTURA_1', 'MONETIZA_1'],
+  palavras: { cafe: 'ESCRITORIO_1', bussola: 'GPS_1', grupo: 'GRUPO_1', best: 'BEST_1', estrutura: 'ESTRUTURA_1', dindin: 'RENDA_1', monetiza: 'MONETIZA_1', consultoria: 'MONETIZA_1', '2027': 'PLANEJAMENTO_1', link: 'LINK_1', permuta: 'PERMUTA_1', publi: 'CARTPUBLI_1' },
+  followupDepoisDe: ['ESCRITORIO_1', 'RENDA_1', 'BEST_1', 'GPS_2', 'ESTRUTURA_1', 'MONETIZA_1', 'LINK_1', 'PERMUTA_1', 'CARTPUBLI_1'],
   followupHoras: 3,
   respostaPublica: 'Te chamei no direct! 🤍',
   mensagens: {
@@ -2816,6 +2816,9 @@ ROBO_FLUXO_PADRAO = {
     RENDA_1: { texto: 'Oii! 🔥 O Renda Extra Sem Criar Nada Novo é a minha cartilha pra tu criar uma nova fonte de renda com o que tu já tem, além do teu serviço ou produto, sem precisar de mais seguidores. Vem com o passo a passo de 7 dias pra começar. São R$57.\n\nTudo aqui: {rendaExtra}' },
     MONETIZA_1: { texto: 'Oii! A Consultoria de Monetização é pra quem já tem audiência e quer começar a ser paga pelas marcas: permuta, publi, mídia kit e negociação. Me chama no WhatsApp que eu te explico como funciona:\n\n{wa:Oi Emillyn! Vim pelo Instagram e quero saber da Consultoria de Monetização}' },
     ESCRITORIO_1: { texto: 'Oii! O Meu Negócio em Um Lugar é o meu escritório no Notion: conteúdo, clientes, financeiro e metas numa página só, pra tu saber por onde começar o dia antes do café esfriar ☕\n\nTudo aqui: {meuNegocio}' },
+    LINK_1: { texto: 'Oii! 🛒 O Ganhe Por Tua Indicação é a minha cartilha de afiliação: como escolher o que indicar, o passo a passo da Shopee e do Mercado Livre com print, frases prontas pros stories e o que fazer pra comissão contar. São R$57.\n\nTudo aqui: {cartilhaAfiliacao}' },
+    PERMUTA_1: { texto: 'Oii! 🤝 A Permuta Que Vale a Pena é a minha cartilha pra tu trocar teu conteúdo ou serviço pelo que tu ia pagar: com quem trocar, as mensagens prontas, o combinado por escrito e como mostrar sem parecer anúncio. São R$57.\n\nTudo aqui: {cartilhaPermuta}' },
+    CARTPUBLI_1: { texto: 'Oii! 💸 A Minha Primeira Publi Paga é a minha cartilha pra tu começar a cobrar das marcas: teus números, quanto cobrar, mídia kit, as mensagens do primeiro oi até o pagamento e como entregar pra marca voltar. São R$57.\n\nTudo aqui: {cartilhaPubli}' },
     BOAS_VINDAS: { texto: 'Oii, que bom te ver por aqui! 🤍 Me conta: o que tu tá buscando agora?', botoes: [{ titulo: 'Vender pelo Insta', vai_para: 'MENU_VENDER' }, { titulo: 'Grupo gratuito', vai_para: 'GRUPO_1' }, { titulo: 'Falar contigo', vai_para: 'FALAR_1' }, { titulo: 'Quero uma publi sua', vai_para: 'PUBLI_1' }] },
     PUBLI_1: { texto: 'Que demais! 🤍 Me chama no WhatsApp por aqui que a gente conversa sobre a publi:\n\n{wa:Oii, quero uma publi sua}' },
     DIRECIONAL: { texto: 'Aaah que bom que tu respondeu! 🤍 Eu adoro conhecer quem chega por aqui. Me conta: em qual dessas tu tá agora?', botoes: [{ titulo: 'Vender pelo Insta', vai_para: 'MENU_VENDER' }, { titulo: 'Grupo gratuito', vai_para: 'GRUPO_1' }, { titulo: 'Quero uma publi sua', vai_para: 'PUBLI_1' }, { titulo: 'Só dando um oi 🤍', vai_para: 'SO_OI' }] },
@@ -2826,8 +2829,8 @@ ROBO_FLUXO_PADRAO = {
     FOLLOWUP: { texto: 'Oii, passando rapidinho aqui 🤍 Conseguiu dar uma olhada no que eu te mandei? Se ficou alguma dúvida, é só me responder que eu mesma te ajudo.' }
   }
 };
-ROBO_FX_NOMES = { BOAS_VINDAS: 'Boas-vindas', DIRECIONAL: 'Mensagem direcional', MENU_VENDER: 'Menu: qual a tua fase', GPS_1: 'GPS do Perfil', GPS_2: 'GPS: chama no WhatsApp', BEST_1: 'Desafio Best Criadora', PLANEJAMENTO_1: 'Planejamento 2027 (grátis)', GRUPO_1: 'Grupo gratuito', ESTRUTURA_1: 'Mentoria Estrutura', RENDA_1: 'Renda Extra (R$57)', MONETIZA_1: 'Consultoria de Monetização', ESCRITORIO_1: 'Meu Negócio em Um Lugar', PUBLI_1: 'Quero uma publi', SO_OI: 'Só dando um oi', FALAR_1: 'Falar contigo', STORY_MARCOU: 'Agradece a marcação', FOLLOWUP: 'Lembrete' };
-ROBO_FX_LINKS = { best: 'página do Desafio Best', meuNegocio: 'página do Meu Negócio', grupo: 'link do grupo', rendaExtra: 'página do Renda Extra', planejamento2027: 'quiz Planejamento 2027' };
+ROBO_FX_NOMES = { BOAS_VINDAS: 'Boas-vindas', DIRECIONAL: 'Mensagem direcional', MENU_VENDER: 'Menu: qual a tua fase', GPS_1: 'GPS do Perfil', GPS_2: 'GPS: chama no WhatsApp', BEST_1: 'Desafio Best Criadora', PLANEJAMENTO_1: 'Planejamento 2027 (grátis)', GRUPO_1: 'Grupo gratuito', ESTRUTURA_1: 'Mentoria Estrutura', RENDA_1: 'Renda Extra (R$57)', MONETIZA_1: 'Consultoria de Monetização', ESCRITORIO_1: 'Meu Negócio em Um Lugar', LINK_1: 'Cartilha afiliação (R$57)', PERMUTA_1: 'Cartilha permuta (R$57)', CARTPUBLI_1: 'Cartilha publi paga (R$57)', PUBLI_1: 'Quero uma publi', SO_OI: 'Só dando um oi', FALAR_1: 'Falar contigo', STORY_MARCOU: 'Agradece a marcação', FOLLOWUP: 'Lembrete' };
+ROBO_FX_LINKS = { best: 'página do Desafio Best', meuNegocio: 'página do Meu Negócio', grupo: 'link do grupo', rendaExtra: 'página do Renda Extra', planejamento2027: 'quiz Planejamento 2027', cartilhaAfiliacao: 'página da cartilha de afiliação', cartilhaPermuta: 'página da cartilha de permuta', cartilhaPubli: 'página da cartilha de publi' };
 } /*@/P*/
 let roboFxAbertos = new Set();
 let roboFxArvore = [];
