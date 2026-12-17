@@ -186,6 +186,29 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
   function telaPausado(){ tela(`<h2>Seu acesso está pausado</h2><p style="font-size:13px">Fale com a Emillyn pelo WhatsApp (47) 99932-3070 para reativar. Seus dados continuam guardados.</p><button class="au-btn" id="l-sair">Sair</button>`); B.querySelector('#l-sair').onclick=()=>auth.signOut(); }
   async function criarPerfil(u,c){ const agora=hojeISO(); let plano='mentoria', versao='padrao'; try{ const cv=await fdb.doc('convites/'+c.convite).get(); if(!cv.exists||!cv.data().ativo){ const e=new Error('convite'); e.code='permission-denied'; throw e; } plano=cv.data().plano||'mentoria'; versao=cv.data().versao==='completo'?'completo':'padrao'; }catch(x){ if(x.code==='permission-denied') throw x; } const p={nome:c.nome.slice(0,80),whatsapp:c.whatsapp.slice(0,25),convite:c.convite,ativo:true,criadoEm:agora,ultimoAcesso:agora,plano}; if(versao==='completo') p.versao='completo'; await fdb.doc('perfis/'+u.uid).set(p); LS.del(PEND); }
 
+  /* Código de convite de uma conta criada pela Emillyn: derivado do e-mail, sem mostrar o e-mail */
+  async function idContaEmail(email){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('esc-conta:'+String(email||'').trim().toLowerCase())); return 'CONTA-'+[...new Uint8Array(b)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(); }
+  /* A Emillyn cria a conta direto: senha aleatória que ninguém vê + e-mail do Google pra pessoa criar a senha dela */
+  async function criarContaAdmin(d){
+    const u=auth.currentUser; if(!isAdmin(u)) throw new Error('Só a Emillyn cria contas.');
+    const email=String(d.email||'').trim().toLowerCase();
+    const id=await idContaEmail(email);
+    await fdb.doc('convites/'+id).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(d.plano)?d.plano:'mentoria',versao:d.versao==='completo'?'completo':'padrao',nome:String(d.nome||'').trim().slice(0,80),whatsapp:String(d.whatsapp||'').trim().slice(0,25),email,robo:!!d.robo,conta:true});
+    let jaExistia=false;
+    const sec=firebase.apps.find(a=>a.name==='criador')||firebase.initializeApp(window.FB_CONFIG,'criador');
+    const sa=sec.auth(); try{ await sa.setPersistence(firebase.auth.Auth.Persistence.NONE); }catch(x){}
+    try{
+      const al='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r=crypto.getRandomValues(new Uint32Array(24));
+      const senha=[...r].map(n=>al[n%al.length]).join('')+'9a';
+      const cr=await sa.createUserWithEmailAndPassword(email,senha);
+      try{ await cr.user.updateProfile({displayName:String(d.nome||'').trim().slice(0,80)}); }catch(x){}
+    }catch(x){ if(x.code==='auth/email-already-in-use') jaExistia=true; else throw x; }
+    finally{ try{ await sa.signOut(); }catch(x){} }
+    const volta=location.origin+location.pathname.replace(/[^/]*$/,'');
+    try{ await auth.sendPasswordResetEmail(email,{url:volta}); }catch(x){ await auth.sendPasswordResetEmail(email); }
+    return {id,jaExistia,site:volta};
+  }
+
   let iniciado=false;
   async function fluxo(u){
     if(!u){ if(iniciado){ location.reload(); return; } telaEntrar(); return; }
@@ -195,6 +218,10 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     try{ const s=await fdb.doc('perfis/'+u.uid).get(); perfil=s.exists?s.data():null; }catch(x){ console.warn(x); }
     if(!perfil&&!adm){
       let pend=null; try{ pend=JSON.parse(LS.get(PEND)||'null'); }catch(x){}
+      if(!pend){ /* conta criada pela Emillyn: o convite fica ligado ao e-mail */
+        try{ const id=await idContaEmail(u.email); const cv=await fdb.doc('convites/'+id).get(); if(cv.exists&&cv.data().ativo) pend={nome:cv.data().nome||u.displayName||'',whatsapp:cv.data().whatsapp||'',convite:id}; }catch(x){ console.warn(x); }
+        if(pend&&(!pend.nome||String(pend.whatsapp).replace(/\D/g,'').length<10)){ telaCompletar(u); const cc=B.querySelector('#cc'); if(cc) cc.value=pend.convite; if(pend.nome) B.querySelector('#cn').value=pend.nome; return; }
+      }
       if(pend){ try{ await criarPerfil(u,pend); perfil=(await fdb.doc('perfis/'+u.uid).get()).data(); }catch(x){ LS.del(PEND); telaCompletar(u,msgErr(x)); return; } }
       else { telaCompletar(u); return; }
     }
@@ -216,6 +243,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     convites:async()=>(await fdb.collection('convites').get()).docs.map(d=>({id:d.id,...d.data()})),
     setAtivo:(uid,v)=>fdb.doc('perfis/'+uid).update({ativo:!!v}),
     criarConvite:(c,plano,versao)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(plano)?plano:'mentoria',versao:versao==='completo'?'completo':'padrao'}),
+    criarConta:d=>criarContaAdmin(d),
     setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:['escritorio','comunidade'].includes(p)?p:'mentoria'}),
     setVersao:(uid,v)=>fdb.doc('perfis/'+uid).update({versao:v==='completo'?'completo':'padrao'}),
     setRobo:(uid,v)=>fdb.doc('perfis/'+uid).update({robo:!!v}),

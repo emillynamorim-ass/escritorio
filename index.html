@@ -534,6 +534,29 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
   function telaPausado(){ tela(`<h2>Seu acesso está pausado</h2><p style="font-size:13px">Fale com a Emillyn pelo WhatsApp (47) 99932-3070 para reativar. Seus dados continuam guardados.</p><button class="au-btn" id="l-sair">Sair</button>`); B.querySelector('#l-sair').onclick=()=>auth.signOut(); }
   async function criarPerfil(u,c){ const agora=hojeISO(); let plano='mentoria', versao='padrao'; try{ const cv=await fdb.doc('convites/'+c.convite).get(); if(!cv.exists||!cv.data().ativo){ const e=new Error('convite'); e.code='permission-denied'; throw e; } plano=cv.data().plano||'mentoria'; versao=cv.data().versao==='completo'?'completo':'padrao'; }catch(x){ if(x.code==='permission-denied') throw x; } const p={nome:c.nome.slice(0,80),whatsapp:c.whatsapp.slice(0,25),convite:c.convite,ativo:true,criadoEm:agora,ultimoAcesso:agora,plano}; if(versao==='completo') p.versao='completo'; await fdb.doc('perfis/'+u.uid).set(p); LS.del(PEND); }
 
+  /* Código de convite de uma conta criada pela Emillyn: derivado do e-mail, sem mostrar o e-mail */
+  async function idContaEmail(email){ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('esc-conta:'+String(email||'').trim().toLowerCase())); return 'CONTA-'+[...new Uint8Array(b)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(); }
+  /* A Emillyn cria a conta direto: senha aleatória que ninguém vê + e-mail do Google pra pessoa criar a senha dela */
+  async function criarContaAdmin(d){
+    const u=auth.currentUser; if(!isAdmin(u)) throw new Error('Só a Emillyn cria contas.');
+    const email=String(d.email||'').trim().toLowerCase();
+    const id=await idContaEmail(email);
+    await fdb.doc('convites/'+id).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(d.plano)?d.plano:'mentoria',versao:d.versao==='completo'?'completo':'padrao',nome:String(d.nome||'').trim().slice(0,80),whatsapp:String(d.whatsapp||'').trim().slice(0,25),email,robo:!!d.robo,conta:true});
+    let jaExistia=false;
+    const sec=firebase.apps.find(a=>a.name==='criador')||firebase.initializeApp(window.FB_CONFIG,'criador');
+    const sa=sec.auth(); try{ await sa.setPersistence(firebase.auth.Auth.Persistence.NONE); }catch(x){}
+    try{
+      const al='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', r=crypto.getRandomValues(new Uint32Array(24));
+      const senha=[...r].map(n=>al[n%al.length]).join('')+'9a';
+      const cr=await sa.createUserWithEmailAndPassword(email,senha);
+      try{ await cr.user.updateProfile({displayName:String(d.nome||'').trim().slice(0,80)}); }catch(x){}
+    }catch(x){ if(x.code==='auth/email-already-in-use') jaExistia=true; else throw x; }
+    finally{ try{ await sa.signOut(); }catch(x){} }
+    const volta=location.origin+location.pathname.replace(/[^/]*$/,'');
+    try{ await auth.sendPasswordResetEmail(email,{url:volta}); }catch(x){ await auth.sendPasswordResetEmail(email); }
+    return {id,jaExistia,site:volta};
+  }
+
   let iniciado=false;
   async function fluxo(u){
     if(!u){ if(iniciado){ location.reload(); return; } telaEntrar(); return; }
@@ -543,6 +566,10 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     try{ const s=await fdb.doc('perfis/'+u.uid).get(); perfil=s.exists?s.data():null; }catch(x){ console.warn(x); }
     if(!perfil&&!adm){
       let pend=null; try{ pend=JSON.parse(LS.get(PEND)||'null'); }catch(x){}
+      if(!pend){ /* conta criada pela Emillyn: o convite fica ligado ao e-mail */
+        try{ const id=await idContaEmail(u.email); const cv=await fdb.doc('convites/'+id).get(); if(cv.exists&&cv.data().ativo) pend={nome:cv.data().nome||u.displayName||'',whatsapp:cv.data().whatsapp||'',convite:id}; }catch(x){ console.warn(x); }
+        if(pend&&(!pend.nome||String(pend.whatsapp).replace(/\D/g,'').length<10)){ telaCompletar(u); const cc=B.querySelector('#cc'); if(cc) cc.value=pend.convite; if(pend.nome) B.querySelector('#cn').value=pend.nome; return; }
+      }
       if(pend){ try{ await criarPerfil(u,pend); perfil=(await fdb.doc('perfis/'+u.uid).get()).data(); }catch(x){ LS.del(PEND); telaCompletar(u,msgErr(x)); return; } }
       else { telaCompletar(u); return; }
     }
@@ -564,6 +591,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     convites:async()=>(await fdb.collection('convites').get()).docs.map(d=>({id:d.id,...d.data()})),
     setAtivo:(uid,v)=>fdb.doc('perfis/'+uid).update({ativo:!!v}),
     criarConvite:(c,plano,versao)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(plano)?plano:'mentoria',versao:versao==='completo'?'completo':'padrao'}),
+    criarConta:d=>criarContaAdmin(d),
     setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:['escritorio','comunidade'].includes(p)?p:'mentoria'}),
     setVersao:(uid,v)=>fdb.doc('perfis/'+uid).update({versao:v==='completo'?'completo':'padrao'}),
     setRobo:(uid,v)=>fdb.doc('perfis/'+uid).update({robo:!!v}),
@@ -1845,16 +1873,41 @@ PAGES.alunas=()=>{
   const uso={}; P.forEach(p=>{ uso[p.convite]=(uso[p.convite]||0)+1; });
   const site=location.origin+location.pathname;
   return head('👑 Minhas alunas','Você vê só o nome e o WhatsApp de cada cadastro. Os dados do negócio de cada aluna ficam só com ela.',`<button class="btn btn-ghost btn-sm" onclick="admCarregar()">↻ Atualizar</button>`)+
-  `<div class="grid g3" style="margin-bottom:14px">${kpi('Alunas ativas',ativas,'','green')}${kpi('Pausadas',P.length-ativas,'sem acesso ao escritório','red')}${kpi('Códigos de convite',C.filter(c=>c.ativo).length+' ativo(s)',C.length+' no total','blue')}</div>
+  `<div class="grid g3" style="margin-bottom:14px">${kpi('Alunas ativas',ativas,'','green')}${kpi('Pausadas',P.length-ativas,'sem acesso ao escritório','red')}${kpi('Códigos de convite',C.filter(c=>c.ativo&&!c.conta).length+' ativo(s)',C.filter(c=>!c.conta).length+' no total','blue')}</div>
+  <div class="section"><div class="section-title"><span>➕ Criar conta direto</span></div>
+    <p class="small muted" style="margin-top:-6px">Você cria a conta aqui e o Google manda um e-mail pra pessoa criar a senha dela. Ninguém digita nem vê senha. No primeiro acesso ela já cai no escritório certo, sem código de convite.</p>
+    <form class="row" style="margin-bottom:6px;flex-wrap:wrap" onsubmit="event.preventDefault();admCriarConta()"><input class="inp" id="nc-nome" placeholder="Nome (ex: Ninho Lab)" maxlength="80" style="flex:1;min-width:150px"><input class="inp" id="nc-wpp" placeholder="WhatsApp com DDD" maxlength="25" style="width:160px"><input class="inp" id="nc-email" type="email" placeholder="E-mail da conta" style="flex:1;min-width:190px"></form>
+    <div class="row" style="margin-bottom:10px;flex-wrap:wrap"><select class="inp" id="nc-plano" aria-label="Plano"><option value="escritorio">Escritório avulso (sem a Central)</option><option value="comunidade">BEST + Escritório (com a Central)</option><option value="mentoria">Mentoria (com a Central)</option></select><select class="inp" id="nc-versao" aria-label="Versão"><option value="completo">Versão completa</option><option value="padrao">Versão padrão</option></select><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="nc-robo"> Liberar o robô</label><button class="btn btn-primary btn-sm" id="nc-btn" onclick="admCriarConta()">Criar conta</button></div>
+    <div id="nc-res"></div>
+  </div>
   <div class="section"><div class="section-title"><span>Cadastros</span></div>${P.length?`<div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>WhatsApp</th><th>Plano</th><th>Versão</th><th>Robô</th><th>Desde</th><th>Último acesso</th><th>Convite</th><th>Acesso</th></tr></thead><tbody>${P.sort((a,b)=>String(b.criadoEm).localeCompare(String(a.criadoEm))).map(p=>`<tr class="${p.ativo?'':'faded'}"><td><b>${esc(p.nome)}</b></td><td>${esc(p.whatsapp)} ${wppBtn(p.whatsapp,'','Chamar')}</td><td><select class="inp" style="padding:4px 8px;font-size:12px" onchange="admPlano('${esc(p.id)}',this.value)"><option value="mentoria" ${(p.plano||'mentoria')==='mentoria'?'selected':''}>Mentoria</option><option value="comunidade" ${p.plano==='comunidade'?'selected':''}>BEST + Escritório</option><option value="escritorio" ${p.plano==='escritorio'?'selected':''}>Escritório avulso</option></select></td><td><select class="inp" style="padding:4px 8px;font-size:12px" onchange="admVersao('${esc(p.id)}',this.value)" title="Versão do escritório"><option value="padrao" ${p.versao!=='completo'?'selected':''}>Padrão</option><option value="completo" ${p.versao==='completo'?'selected':''}>Completo</option></select></td><td><button class="btn btn-sm ${p.robo?'btn-primary':'btn-ghost'}" onclick="admRobo('${esc(p.id)}',${!p.robo})" title="${p.robo?'Robô liberado. Clique para bloquear':'Liberar o painel do robô (quem comprou o Meu Robô 24h)'}">${p.robo?'🤖 Liberado':'Liberar robô'}</button></td><td>${p.criadoEm?fData(String(p.criadoEm).slice(0,10)):'—'}</td><td>${p.ultimoAcesso?fData(String(p.ultimoAcesso).slice(0,10))+` <span class="small muted">(${quando(diasAte(String(p.ultimoAcesso).slice(0,10)))})</span>`:'—'}</td><td><span class="badge b-gray">${esc(p.convite||'')}</span></td><td><button class="btn btn-sm ${p.ativo?'btn-ghost':'btn-primary'}" onclick="admAtivo('${esc(p.id)}',${!p.ativo})">${p.ativo?'Pausar':'Reativar'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma aluna cadastrada ainda. Crie um código de convite abaixo e mande para ela.</div>'}</div>
   <div class="section"><div class="section-title"><span>Códigos de convite</span></div>
     <p class="small muted" style="margin-top:-6px">Só cria conta quem tem um código ativo. Cada código tem um plano: <b>Mentoria</b> (Escritório Mentoria Estrutura + Central), <b>BEST + Escritório</b> (Escritório Digital + Central) ou <b>Escritório avulso</b> (Escritório Digital, sem a Central). Cada código também tem uma versão: <b>Padrão</b> (o escritório de sempre) ou <b>Completo</b> (o escritório completo, igual ao seu, vazio para a aluna preencher). Desativar um código não tira o acesso de quem já entrou.</p>
     <form class="row" style="margin-bottom:10px" onsubmit="event.preventDefault();admNovoConvite()"><select class="inp" id="cv-plano" aria-label="Plano do código"><option value="mentoria">Mentoria (com a Central)</option><option value="comunidade">BEST + Escritório (com a Central)</option><option value="escritorio">Escritório avulso (sem a Central)</option></select><select class="inp" id="cv-versao" aria-label="Versão do escritório"><option value="padrao">Versão padrão</option><option value="completo">Versão completa</option></select><input class="inp" id="cv-novo" placeholder="ex: ESTRUTURA2027" style="flex:1;min-width:160px;text-transform:uppercase"><button type="button" class="btn btn-ghost btn-sm" onclick="$('#cv-novo').value='EST-'+Math.random().toString(36).slice(2,8).toUpperCase()">Gerar</button><button class="btn btn-primary btn-sm">Criar código</button></form>
-    ${C.length?C.map(c=>`<div class="li"><div class="grow"><b style="font-family:monospace;font-size:13px">${esc(c.id)}</b> <span class="badge ${c.plano==='escritorio'?'b-blue':c.plano==='comunidade'?'b-purple':'b-pink'}">${NOME_PLANO[c.plano||'mentoria']}</span> <span class="badge ${c.versao==='completo'?'b-green':'b-gray'}">${c.versao==='completo'?'Completo':'Padrão'}</span> <span class="small muted">· ${uso[c.id]||0} cadastro(s)</span></div><span class="badge ${c.ativo?'b-green':'b-gray'}">${c.ativo?'ativo':'desativado'}</span><button class="btn btn-wpp btn-sm" onclick="copiar(${esc(JSON.stringify((c.versao==='completo'?'Oi! Seu Escritório Digital completo está liberado 💛\nVendas, clientes, financeiro, conteúdo, propostas e pesquisa de público do seu negócio num lugar só.':c.plano==='mentoria'||!c.plano?'Oi! Seu Escritório Mentoria Estrutura está pronto 💛':c.plano==='comunidade'?'Oi! Seu Escritório Digital está liberado 💛\nVendas, clientes, financeiro e conteúdo do seu negócio num lugar só, e a Central das Bests para trocar com as outras alunas.':'Oi! Seu Escritório Digital está liberado 💛\nVendas, clientes, financeiro e conteúdo do seu negócio num lugar só.')+'\n\n1. Entre em '+site+'\n2. Clique em "Criar conta" (ou entre com o Google, que é mais seguro)\n3. Use o código de convite: '+c.id+'\n\nQualquer dúvida, é só me chamar.'))})">Copiar mensagem</button><button class="btn btn-ghost btn-sm" onclick="admConvite('${esc(c.id)}',${!c.ativo})">${c.ativo?'Desativar':'Ativar'}</button></div>`).join(''):'<div class="empty">Nenhum código ainda.</div>'}
+    ${C.filter(c=>c.conta&&!uso[c.id]).map(c=>`<div class="li"><div class="grow">⏳ <b>${esc(c.nome||c.email)}</b> <span class="small muted">${esc(c.email||'')} · conta criada, esperando o primeiro acesso</span></div><span class="badge ${c.versao==='completo'?'b-green':'b-gray'}">${c.versao==='completo'?'Completo':'Padrão'}</span></div>`).join('')}${C.filter(c=>!c.conta).length?C.filter(c=>!c.conta).map(c=>`<div class="li"><div class="grow"><b style="font-family:monospace;font-size:13px">${esc(c.id)}</b> <span class="badge ${c.plano==='escritorio'?'b-blue':c.plano==='comunidade'?'b-purple':'b-pink'}">${NOME_PLANO[c.plano||'mentoria']}</span> <span class="badge ${c.versao==='completo'?'b-green':'b-gray'}">${c.versao==='completo'?'Completo':'Padrão'}</span> <span class="small muted">· ${uso[c.id]||0} cadastro(s)</span></div><span class="badge ${c.ativo?'b-green':'b-gray'}">${c.ativo?'ativo':'desativado'}</span><button class="btn btn-wpp btn-sm" onclick="copiar(${esc(JSON.stringify((c.versao==='completo'?'Oi! Seu Escritório Digital completo está liberado 💛\nVendas, clientes, financeiro, conteúdo, propostas e pesquisa de público do seu negócio num lugar só.':c.plano==='mentoria'||!c.plano?'Oi! Seu Escritório Mentoria Estrutura está pronto 💛':c.plano==='comunidade'?'Oi! Seu Escritório Digital está liberado 💛\nVendas, clientes, financeiro e conteúdo do seu negócio num lugar só, e a Central das Bests para trocar com as outras alunas.':'Oi! Seu Escritório Digital está liberado 💛\nVendas, clientes, financeiro e conteúdo do seu negócio num lugar só.')+'\n\n1. Entre em '+site+'\n2. Clique em "Criar conta" (ou entre com o Google, que é mais seguro)\n3. Use o código de convite: '+c.id+'\n\nQualquer dúvida, é só me chamar.'))})">Copiar mensagem</button><button class="btn btn-ghost btn-sm" onclick="admConvite('${esc(c.id)}',${!c.ativo})">${c.ativo?'Desativar':'Ativar'}</button></div>`).join(''):'<div class="empty">Nenhum código ainda.</div>'}
   </div>`;
 };
 AFTER.alunas=()=>{ if(!ADM.perfis&&!ADM.erro) admCarregar(); };
-async function admCarregar(){ try{ const [p,c]=await Promise.all([window.__FB.perfis(),window.__FB.convites()]); ADM.perfis=p; ADM.convites=c; ADM.erro=''; }catch(e){ ADM.erro='Não consegui buscar os cadastros. Confira se as regras do Firebase foram publicadas.'; console.error(e); } if(PAGE==='alunas') render(); }
+async function admCriarConta(){
+  const d={nome:$('#nc-nome').value.trim(),whatsapp:$('#nc-wpp').value.trim(),email:$('#nc-email').value.trim(),plano:$('#nc-plano').value,versao:$('#nc-versao').value,robo:$('#nc-robo').checked};
+  if(!d.nome){ toast('Coloque o nome'); return; }
+  if(d.whatsapp.replace(/\D/g,'').length<10){ toast('Coloque o WhatsApp com DDD'); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)){ toast('Esse e-mail não parece certo'); return; }
+  const b=$('#nc-btn'); b.disabled=true; b.textContent='Criando…';
+  try{
+    const r=await window.__FB.criarConta(d);
+    const site=r.site+(d.versao==='completo'?'completo.html':'');
+    const msg='Oi! '+(d.versao==='completo'?'Seu Escritório Digital completo':'Seu escritório')+' está pronto 💛\n\n1. Abra o e-mail que o Google mandou para '+d.email+' (olhe também o spam) e clique no link para criar a sua senha.\n2. Depois entre em '+site+' com esse e-mail e a senha que você criou.\n\nQualquer dúvida, é só me chamar.';
+    $('#nc-res').innerHTML=`<div class="li" style="background:var(--green-l,#eaf6ee)"><div class="grow"><b>${r.jaExistia?'Esse e-mail já tinha conta: liguei ela ao escritório e mandei o link de senha.':'Conta criada!'}</b><div class="small muted">O e-mail pra criar a senha foi pra ${esc(d.email)}. Manda a mensagem abaixo pra pessoa.</div></div><button class="btn btn-wpp btn-sm" onclick="copiar(${esc(JSON.stringify(msg))})">Copiar mensagem</button></div>`;
+    ['#nc-nome','#nc-wpp','#nc-email'].forEach(s=>$(s).value=''); $('#nc-robo').checked=false;
+    toast('Conta criada!');
+    const res=$('#nc-res').innerHTML; await admCarregar(); const el=$('#nc-res'); if(el) el.innerHTML=res;
+  }catch(e){ console.error(e); toast(e&&e.code==='auth/invalid-email'?'Esse e-mail não parece certo':e&&e.code==='auth/operation-not-allowed'?'Ative o login por e-mail e senha no Firebase.':'Não consegui criar a conta.'); }
+  const b2=$('#nc-btn'); if(b2){ b2.disabled=false; b2.textContent='Criar conta'; }
+}
+async function admCarregar(){ try{ const [p,c]=await Promise.all([window.__FB.perfis(),window.__FB.convites()]); ADM.perfis=p; ADM.convites=c; ADM.erro='';
+    /* robô marcado na criação da conta: libera assim que o cadastro aparece */
+    const cm={}; c.forEach(x=>cm[x.id]=x); for(const pf of p){ const cv=cm[pf.convite]; if(cv&&cv.conta&&cv.robo&&!pf.robo){ try{ await window.__FB.setRobo(pf.id,true); pf.robo=true; }catch(e){} } } }catch(e){ ADM.erro='Não consegui buscar os cadastros. Confira se as regras do Firebase foram publicadas.'; console.error(e); } if(PAGE==='alunas') render(); }
 async function admAtivo(uid,v){ try{ await window.__FB.setAtivo(uid,v); toast(v?'Acesso reativado':'Acesso pausado'); }catch(e){ toast('Não consegui mudar o acesso.'); } admCarregar(); }
 async function admNovoConvite(){ const c=$('#cv-novo').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,''); if(c.length<4){ toast('Use pelo menos 4 letras ou números'); return; } try{ await window.__FB.criarConvite(c,$('#cv-plano').value,$('#cv-versao').value); toast('Código criado!'); }catch(e){ toast('Não consegui criar o código.'); } admCarregar(); }
 async function admPlano(uid,p){ try{ await window.__FB.setPlano(uid,p); toast('Agora no plano '+NOME_PLANO[p]); }catch(e){ toast('Não consegui mudar o plano.'); } admCarregar(); }
