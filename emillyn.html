@@ -729,6 +729,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <button class="tab-btn" onclick="switchTab('agenda','calendario',this);renderCalendario()">📅 Semana</button>
     <button class="tab-btn" onclick="switchTab('agenda','pendentes',this);renderAgendaPendentes()">⏳ Não feitas <span id="ag-pend-count" style="background:#fef2f2;color:#b03030;border-radius:10px;padding:0 7px;font-size:11px;font-weight:700"></span></button>
   </div>
+  <div id="ag-filtro" style="margin:0 0 14px"></div>
   <div id="agenda-pendentes" class="tab-content"><div id="agenda-pendentes-view"></div></div>
   <div id="agenda-hoje" class="tab-content active"><div id="agenda-hoje-view"></div></div>
   <div id="agenda-proximos" class="tab-content"><div id="agenda-list-proximos"></div></div>
@@ -3960,6 +3961,71 @@ function toggleTarefaAgenda(id){
   showToast(a.feito?'Tarefa feita! ✓':'Tarefa reaberta','success');
 }
 
+// ===================== FILTRO POR CATEGORIA + BUSCA =====================
+// Preferência de visualização (categorias marcadas e fim de semana). Vale pra Hoje, Semana, Próximos e Todos.
+var _agF=(function(){try{const o=JSON.parse(EAStore.getItem('agFiltroUI')||'{}');return {cats:Array.isArray(o.cats)?o.cats:[],q:'',fds:!!o.fds};}catch(e){return {cats:[],q:'',fds:false};}})();
+function agFSalvar(){try{EAStore.setItem('agFiltroUI',JSON.stringify({cats:_agF.cats,fds:_agF.fds}));}catch(e){}}
+function agNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+function agCatKey(a){const c=agCat(a);return c?String(c.id):'__sem';}
+function agFiltrar(lista){
+  const cats=_agF.cats, q=agNorm((_agF.q||'').trim());
+  if(!cats.length&&!q) return lista;
+  return lista.filter(a=>{
+    if(cats.length&&!cats.includes(agCatKey(a))) return false;
+    if(q&&!agNorm((a.titulo||'')+' '+(a.obs||'')+' '+agCatNome(a)).includes(q)) return false;
+    return true;
+  });
+}
+function renderAgFiltro(){
+  const el=document.getElementById('ag-filtro'); if(!el) return;
+  if(!el._montado){
+    el._montado=true;
+    el.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+      +'<div id="ag-filtro-chips" style="display:flex;gap:6px;flex-wrap:wrap;flex:1 1 320px;min-width:0"></div>'
+      +'<input id="ag-busca" type="search" placeholder="🔎 Buscar evento..." oninput="agBuscar(this.value)" style="flex:0 1 220px;min-width:160px;padding:7px 12px;border:1.5px solid #e8ddd8;border-radius:20px;font-size:12px;outline:none;font-family:inherit">'
+      +'</div><div id="ag-filtro-res"></div>';
+  }
+  const cats=getCategorias(), sel=_agF.cats;
+  const chip=(id,nome,cor,on)=>'<button onclick="agToggleCat(\''+id+'\')" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;border:1.5px solid '+(on?(cor||'var(--brown)'):'#eadfd9')+';background:'+(on?(cor?agTint(cor,22):'#f3ebe6'):'#fff')+';color:'+(on&&cor?agForte(cor):'var(--brown)')+'">'
+    +(cor?'<span style="width:9px;height:9px;border-radius:50%;background:'+cor+'"></span>':'')+escMetaEA(nome)+'</button>';
+  document.getElementById('ag-filtro-chips').innerHTML=chip('','Todas',null,!sel.length)+cats.map(c=>chip(String(c.id),c.nome,c.cor,sel.includes(String(c.id)))).join('');
+  // Resultados da busca: todos os dias, os próximos primeiro
+  const res=document.getElementById('ag-filtro-res'), q=(_agF.q||'').trim();
+  if(!q){ res.innerHTML=''; return; }
+  const hoje=today(), achados=agFiltrar(getAppts());
+  const fut=achados.filter(a=>a.data>=hoje).sort((x,y)=>(x.data+(x.hora||'')).localeCompare(y.data+(y.hora||'')));
+  const pas=achados.filter(a=>a.data<hoje).sort((x,y)=>(y.data+(y.hora||'')).localeCompare(x.data+(x.hora||'')));
+  const lista=fut.concat(pas).slice(0,25);
+  res.innerHTML='<div style="margin-top:10px;background:#fff;border:1.5px solid #f0e4de;border-radius:12px;padding:10px 12px">'
+    +'<div style="font-size:11px;font-weight:700;color:var(--gray);margin-bottom:6px">'+achados.length+' resultado'+(achados.length!==1?'s':'')+' pra "'+escMetaEA(q)+'"'+(achados.length>25?' · mostrando 25':'')+'</div>'
+    +(lista.length?lista.map(a=>{const cor=agCor(a);return '<div onclick="editAppt('+a.id+')" style="display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:8px;cursor:pointer;font-size:12px;'+(a.data<hoje?'opacity:.6':'')+'" onmouseover="this.style.background=\'#faf5f2\'" onmouseout="this.style.background=\'\'">'
+      +'<span style="width:4px;align-self:stretch;border-radius:4px;background:'+cor+'"></span>'
+      +'<span style="min-width:92px;color:var(--gray)">'+formatDate(a.data)+(a.hora?' · '+a.hora.slice(0,5):'')+'</span>'
+      +'<span style="flex:1;color:var(--brown);font-weight:600;'+(a.feito?'text-decoration:line-through':'')+'">'+(agEhTarefa(a)?'☐ ':'')+escMetaEA(a.titulo)+'</span>'
+      +'<span style="font-size:10px;color:'+agForte(cor)+'">'+escMetaEA(agCatNome(a))+'</span></div>';}).join(''):'<div style="font-size:12px;color:var(--gray)">Nada encontrado.</div>')
+    +'</div>';
+}
+function agToggleCat(id){
+  if(!id) _agF.cats=[];
+  else { const i=_agF.cats.indexOf(id); if(i<0) _agF.cats.push(id); else _agF.cats.splice(i,1); }
+  agFSalvar(); agReRender();
+}
+function agBuscar(v){ _agF.q=v; clearTimeout(window._agBuscaT); window._agBuscaT=setTimeout(agReRender,200); }
+function agReRender(){ renderAgFiltro(); try{renderAgenda();}catch(e){} try{renderCalendario();}catch(e){} }
+
+// Mover tarefa pra hoje / amanhã (dias = 0 hoje, 1 amanhã)
+function agDataMais(dias){const d=new Date();d.setDate(d.getDate()+dias);return ymdLocal(d);}
+function agMoverTarefa(fonte,id,dias){
+  const alvo=agDataMais(dias);
+  if(fonte==='ag'){ const appts=getAppts(), a=appts.find(x=>x.id===id); if(!a) return; a.data=alvo; setAppts(appts); }
+  else { const items=getItems('tasks'), t=items.find(x=>x.id===id); if(!t) return; t.date=alvo; setItems('tasks',items); }
+  try{renderAgenda();}catch(e){} try{renderCalendario();}catch(e){} try{renderAgendaPendentes();}catch(e){}
+  showToast(dias?'Passou pra amanhã':'Passou pra hoje','success');
+}
+function agBtnMover(fonte,id,dias,txt){
+  return '<button onclick="event.stopPropagation();agMoverTarefa(\''+fonte+'\','+id+','+dias+')" title="'+(dias?'Passar pra amanhã':'Passar pra hoje')+'" style="border:1px solid #eadfd9;background:#fff;color:var(--gray);border-radius:14px;padding:2px 8px;font-size:10px;cursor:pointer;font-family:inherit;white-space:nowrap">'+txt+'</button>';
+}
+
 // ===================== NÃO FEITAS =====================
 // Junta as tarefas da agenda (tipo_item 'tarefa') e as tarefas rápidas do "Hoje" que já passaram do dia ou são de hoje e não foram marcadas.
 function agPendentesLista(){
@@ -3986,11 +4052,11 @@ function renderAgendaPendentes(){
       +'<div style="flex:1;min-width:0"><div style="font-size:13px;color:var(--brown);font-weight:600">'+escMetaEA(t.texto)+'</div>'
       +'<div style="font-size:11px;color:var(--gray)">'+formatDate(t.data)+(t.hora?' · '+t.hora.slice(0,5):'')+(t.cat?' · '+escMetaEA(t.cat):'')
       +(atraso?' · <span style="color:#b03030;font-weight:600">'+atraso+' dia'+(atraso>1?'s':'')+' atrás</span>':'')+'</div></div>'
-      +(t.data<hoje?'<button class="btn btn-ghost btn-sm" onclick="agPendHoje(\''+t.fonte+'\','+t.id+')" title="Passa a tarefa pra hoje">→ Hoje</button>':'')
+      +'<div style="display:flex;gap:4px">'+(t.data<hoje?agBtnMover(t.fonte,t.id,0,'→ Hoje'):'')+agBtnMover(t.fonte,t.id,1,'↷ Amanhã')+'</div>'
       +'</div>';
   };
-  let html='<p style="font-size:12px;color:var(--gray);margin-bottom:12px">Tarefas de hoje e dos dias anteriores que ainda não foram marcadas como feitas. Marca a caixinha quando fizer, ou passa pra hoje.</p>';
-  if(atrasadas.length) html+='<div class="section-title" style="margin:6px 0 8px"><span>⚠️ Atrasadas ('+atrasadas.length+')</span></div>'+atrasadas.map(item).join('');
+  let html='<p style="font-size:12px;color:var(--gray);margin-bottom:12px">Tarefas de hoje e dos dias anteriores que ainda não foram marcadas como feitas. Marca a caixinha quando fizer, ou passa pra hoje ou amanhã.</p>';
+  if(atrasadas.length) html+='<div class="section-title" style="margin:6px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span>⚠️ Atrasadas ('+atrasadas.length+')</span><span style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="agPendTodas(0)">Todas pra hoje</button><button class="btn btn-ghost btn-sm" onclick="agPendTodas(1)">Todas pra amanhã</button></span></div>'+atrasadas.map(item).join('');
   if(deHoje.length) html+='<div class="section-title" style="margin:16px 0 8px"><span>📋 De hoje ('+deHoje.length+')</span></div>'+deHoje.map(item).join('');
   el.innerHTML=html;
 }
@@ -3999,6 +4065,15 @@ function agPendMarcar(fonte,id){
   const items=getItems('tasks'), t=items.find(x=>x.id===id); if(!t) return;
   t.done=true; setItems('tasks',items);
   try{renderAgendaHoje();}catch(e){} renderAgendaPendentes(); showToast('Tarefa feita! ✓','success');
+}
+function agPendTodas(dias){
+  const hoje=today(), alvo=agDataMais(dias), atrasadas=agPendentesLista().filter(t=>t.data<hoje);
+  if(!atrasadas.length) return;
+  const idsAg=atrasadas.filter(t=>t.fonte==='ag').map(t=>t.id), idsT=atrasadas.filter(t=>t.fonte==='tasks').map(t=>t.id);
+  if(idsAg.length){ const appts=getAppts(); appts.forEach(a=>{ if(idsAg.includes(a.id)) a.data=alvo; }); setAppts(appts); }
+  if(idsT.length){ const items=getItems('tasks'); items.forEach(t=>{ if(idsT.includes(t.id)) t.date=alvo; }); setItems('tasks',items); }
+  try{renderAgenda();}catch(e){} try{renderCalendario();}catch(e){} renderAgendaPendentes();
+  showToast(atrasadas.length+' tarefa'+(atrasadas.length>1?'s':'')+' pra '+(dias?'amanhã':'hoje'),'success');
 }
 function agPendHoje(fonte,id){
   const hoje=today();
@@ -4022,31 +4097,53 @@ function getWeekDates(offset){
 }
 function renderCalendario(){
   const el=document.getElementById('agenda-cal-week');if(!el)return;
+  renderAgFiltro();
   const weekDates=getWeekDates(_calWeekOffset);
   const nowStr=today(); const agora=new Date(); const nowMin=agora.getHours()*60+agora.getMinutes();
-  const doSemana=getAppts().filter(a=>a.data>=weekDates[0]&&a.data<=weekDates[6]);
+  const doSemana=agFiltrar(getAppts().filter(a=>a.data>=weekDates[0]&&a.data<=weekDates[6]));
+  // Fim de semana: some quando está vazio (a não ser que ela peça pra mostrar)
+  const ehFds=d=>{const w=new Date(d+'T12:00:00').getDay();return w===0||w===6;};
+  const dias=weekDates.filter(d=>!ehFds(d)||_agF.fds||d===nowStr||doSemana.some(a=>a.data===d));
+  const fdsEscondido=dias.length<7;
+  const COLS='44px repeat('+dias.length+',1fr)';
   // Faixa de horas: 7h–23h, ampliando se a semana tiver algo fora disso
   let H_START=7,H_END=23;
   doSemana.forEach(a=>{const s=agMin(a.hora);if(s==null)return;const e=agMin(a.horafim);H_START=Math.min(H_START,Math.floor(s/60));H_END=Math.max(H_END,Math.min(24,Math.ceil(((e!=null&&e>s)?e:s+30)/60)));});
-  const H_HEIGHT=56, TAREFA_H=20;
+  const H_HEIGHT=56;
   const dayNames=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
   const monthNames=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
   const fd=new Date(weekDates[0]+'T12:00:00'),ld=new Date(weekDates[6]+'T12:00:00');
   const weekLabel=fd.getDate()+' '+monthNames[fd.getMonth()]+' – '+ld.getDate()+' '+monthNames[ld.getMonth()]+' '+ld.getFullYear();
   const tarefas=doSemana.filter(agEhTarefa), feitas=tarefas.filter(a=>a.feito).length;
 
+  // Cada tarefa com horário vai pra dentro do bloco em que ela cai; as que não caem em bloco ficam na faixa "tarefas" do dia
+  const blocosDia={}, soltas={};
+  dias.forEach(d=>{
+    const doDia=doSemana.filter(a=>a.data===d&&a.hora);
+    const bl=doDia.filter(a=>!agEhTarefa(a)).map(a=>{const s=agMin(a.hora);let e=agMin(a.horafim);if(e==null||e<=s)e=s+60;return {a,s,e,tarefas:[]};}).sort((x,y)=>x.s-y.s||y.e-x.e);
+    soltas[d]=doSemana.filter(a=>a.data===d&&!a.hora);
+    doDia.filter(agEhTarefa).sort((x,y)=>agMin(x.hora)-agMin(y.hora)).forEach(t=>{
+      const s=agMin(t.hora);
+      const dentro=bl.filter(b=>s>=b.s&&s<b.e).sort((x,y)=>(x.e-x.s)-(y.e-y.s))[0];
+      if(dentro) dentro.tarefas.push(t); else soltas[d].push(t);
+    });
+    blocosDia[d]=bl;
+  });
+
   let html='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap">'
     +'<div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="_calWeekOffset--;renderCalendario()">‹ Anterior</button>'
     +(_calWeekOffset!==0?'<button class="btn btn-ghost btn-sm" onclick="_calWeekOffset=0;renderCalendario()">Hoje</button>':'')
     +'<button class="btn btn-ghost btn-sm" onclick="_calWeekOffset++;renderCalendario()">Próxima ›</button></div>'
     +'<span style="font-size:13px;font-weight:600;color:var(--brown)">'+weekLabel+'</span>'
-    +(tarefas.length?'<span style="font-size:12px;color:var(--gray)">✓ '+feitas+' de '+tarefas.length+' tarefas feitas</span>':'<span></span>')
-    +'</div>';
+    +'<span style="display:flex;gap:10px;align-items:center">'
+    +(tarefas.length?'<span style="font-size:12px;color:var(--gray)">✓ '+feitas+' de '+tarefas.length+' tarefas feitas</span>':'')
+    +((fdsEscondido||_agF.fds)?'<button class="btn btn-ghost btn-sm" onclick="_agF.fds=!_agF.fds;agFSalvar();renderCalendario()">'+(_agF.fds?'Esconder fim de semana':'Mostrar fim de semana')+'</button>':'')
+    +'</span></div>';
   html+='<div style="background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden">';
   // Cabeçalho dos dias
-  html+='<div style="display:grid;grid-template-columns:44px repeat(7,1fr);border-bottom:1.5px solid #f0e8e4">';
+  html+='<div style="display:grid;grid-template-columns:'+COLS+';border-bottom:1.5px solid #f0e8e4">';
   html+='<div></div>';
-  weekDates.forEach(function(d){
+  dias.forEach(function(d){
     const dObj=new Date(d+'T12:00:00');const isToday=d===nowStr;
     const tDia=doSemana.filter(a=>a.data===d&&agEhTarefa(a));const fDia=tDia.filter(a=>a.feito).length;
     html+='<div style="padding:8px 4px;text-align:center;border-left:1px solid #f0e8e4;'+(isToday?'background:#fdf3ef':'')+'">'
@@ -4056,18 +4153,21 @@ function renderCalendario(){
       +'</div>';
   });
   html+='</div>';
-  // Linha "dia todo" (feriados e itens sem horário)
-  const semHora=doSemana.filter(a=>!a.hora);
-  if(semHora.length){
-    html+='<div style="display:grid;grid-template-columns:44px repeat(7,1fr);border-bottom:1.5px solid #f0e8e4">';
-    html+='<div style="font-size:8px;color:var(--gray);text-align:right;padding:6px 4px 0 0;line-height:1.1">dia<br>todo</div>';
-    weekDates.forEach(function(d){
-      html+='<div style="border-left:1px solid #f0e8e4;padding:3px;display:flex;flex-direction:column;gap:2px;min-height:22px">';
-      semHora.filter(a=>a.data===d).forEach(a=>{
+  // Faixa de cima: itens sem horário + tarefas que não caem dentro de nenhum bloco
+  const linhaTarefa=(a,tam)=>{
+    const feito=!!a.feito;
+    return '<div class="ag-tline" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+(a.hora?' · '+a.hora:'')+'" style="display:flex;gap:4px;align-items:center;min-width:0;font-size:'+(tam||10)+'px;line-height:1.35;cursor:pointer;color:'+(feito?'#4d7a63':'var(--brown)')+'">'
+      +agCaixinha(a,11)+'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'+(feito?'text-decoration:line-through;opacity:.8':'')+'">'+(a.hora?'<b style="font-weight:600;opacity:.7">'+a.hora.slice(0,5)+'</b> ':'')+escMetaEA(a.titulo)+'</span></div>';
+  };
+  if(dias.some(d=>soltas[d].length)){
+    html+='<div style="display:grid;grid-template-columns:'+COLS+';border-bottom:1.5px solid #f0e8e4;background:#fffdfb">';
+    html+='<div style="font-size:8px;color:var(--gray);text-align:right;padding:6px 4px 0 0;line-height:1.1">tarefas<br>e dia todo</div>';
+    dias.forEach(function(d){
+      html+='<div style="border-left:1px solid #f0e8e4;padding:4px 5px;display:flex;flex-direction:column;gap:3px;min-height:24px;min-width:0">';
+      soltas[d].forEach(a=>{
         const cor=agCor(a);
-        html+=agEhTarefa(a)
-          ? '<div onclick="editAppt('+a.id+')" title="'+escMetaEA(a.titulo)+'" style="display:flex;gap:4px;align-items:center;background:'+(a.feito?AG_FEITO:'#fff')+';border:1px solid '+(a.feito?AG_FEITO:agTint(cor,80))+';border-radius:5px;padding:1px 4px;font-size:9.5px;cursor:pointer;color:'+(a.feito?'#fff':'var(--brown)')+'">'+agCaixinha(a,11)+'<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'+(a.feito?'text-decoration:line-through':'')+'">'+escMetaEA(a.titulo)+'</span></div>'
-          : '<div onclick="editAppt('+a.id+')" title="'+escMetaEA(a.titulo)+'" style="background:'+agTint(cor,45)+';border-left:3px solid '+cor+';border-radius:4px;padding:1px 5px;font-size:9.5px;font-weight:600;color:'+agForte(cor)+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer">'+escMetaEA(a.titulo)+'</div>';
+        html+=agEhTarefa(a)? linhaTarefa(a)
+          : '<div class="ag-tline" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+'" style="background:'+agTint(cor,20)+';border-left:3px solid '+cor+';border-radius:4px;padding:1px 5px;font-size:9.5px;font-weight:600;color:'+agForte(cor)+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer">'+escMetaEA(a.titulo)+'</div>';
       });
       html+='</div>';
     });
@@ -4076,21 +4176,20 @@ function renderCalendario(){
   // Grade de horas
   const totalH=(H_END-H_START)*H_HEIGHT;
   const px=m=>(m/60-H_START)*H_HEIGHT;
-  html+='<div style="display:grid;grid-template-columns:44px repeat(7,1fr);position:relative">';
+  html+='<div style="display:grid;grid-template-columns:'+COLS+';position:relative">';
   html+='<div style="position:relative;height:'+totalH+'px">';
   for(let h=H_START;h<H_END;h++){
     html+='<div style="position:absolute;top:'+((h-H_START)*H_HEIGHT)+'px;right:4px;font-size:9px;color:var(--gray);transform:translateY(-50%);line-height:1">'+String(h).padStart(2,'0')+'h</div>';
   }
   html+='</div>';
-  weekDates.forEach(function(d){
+  dias.forEach(function(d){
     const isToday=d===nowStr;
     html+='<div class="ag-col" data-dia="'+d+'" style="position:relative;border-left:1px solid #f0e8e4;height:'+totalH+'px;'+(isToday?'background:#fffaf7':'')+'">';
     for(let h=H_START;h<=H_END;h++){
       html+='<div style="position:absolute;top:'+((h-H_START)*H_HEIGHT)+'px;left:0;right:0;border-top:1px solid #f5f0ec;pointer-events:none"></div>';
     }
-    const doDia=doSemana.filter(a=>a.data===d&&a.hora);
-    // Blocos: lado a lado quando se sobrepõem
-    const blocos=doDia.filter(a=>!agEhTarefa(a)).map(a=>{const s=agMin(a.hora);let e=agMin(a.horafim);if(e==null||e<=s)e=s+60;return {a,s,e};}).sort((x,y)=>x.s-y.s||y.e-x.e);
+    // Blocos: lado a lado quando se sobrepõem; as tarefas do horário aparecem dentro, como checklist
+    const blocos=blocosDia[d];
     let grupo=[],fimGrupo=-1;
     const fecha=()=>{const fins=[];grupo.forEach(it=>{let l=fins.findIndex(f=>f<=it.s);if(l<0){l=fins.length;fins.push(0);}fins[l]=it.e;it.lane=l;});grupo.forEach(it=>it.n=fins.length);grupo=[];};
     blocos.forEach(it=>{if(it.s>=fimGrupo)fecha();grupo.push(it);fimGrupo=Math.max(fimGrupo,it.e);});fecha();
@@ -4098,30 +4197,17 @@ function renderCalendario(){
       const a=it.a,cor=agCor(a),forte=agForte(cor);
       const top=px(it.s),alt=Math.max(px(it.e)-top-2,18);
       const largura=100/it.n, esq=it.lane*largura;
-      html+='<div class="ag-item" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+' · '+a.hora+(a.horafim?'–'+a.horafim:'')+' — arraste pra mudar o horário" style="position:absolute;top:'+top+'px;left:calc('+esq+'% + 2px);width:calc('+largura+'% - 4px);height:'+alt+'px;background:'+agTint(cor,55)+';border-left:3px solid '+cor+';color:'+forte+';border-radius:6px;padding:3px 5px;font-size:10px;overflow:hidden;cursor:grab;z-index:1">'
-        +'<div style="font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escMetaEA(a.titulo)+'</div>'
-        +(alt>28?'<div class="ag-hora" style="opacity:.85;font-size:9px">'+a.hora+(a.horafim?' – '+a.horafim:'')+'</div>':'')
+      const agoraAqui=isToday&&nowMin>=it.s&&nowMin<it.e;
+      const tf=it.tarefas, fT=tf.filter(t=>t.feito).length;
+      const cabem=Math.max(0,Math.floor((alt-(alt>28?30:18))/15));
+      const mostra=tf.length>cabem?tf.slice(0,Math.max(0,cabem-1)):tf;
+      html+='<div class="ag-item" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+' · '+a.hora+(a.horafim?'–'+a.horafim:'')+' — arraste pra mudar o horário" style="position:absolute;top:'+top+'px;left:calc('+esq+'% + 2px);width:calc('+largura+'% - 4px);height:'+alt+'px;background:'+agTint(cor,18)+';border:1px solid '+agTint(cor,45)+';border-left:4px solid '+cor+';color:'+forte+';border-radius:7px;padding:3px 5px;font-size:10px;overflow:hidden;cursor:grab;z-index:1;display:flex;flex-direction:column;gap:2px;'+(agoraAqui?'box-shadow:0 0 0 2px '+cor+';':'')+'">'
+        +'<div style="display:flex;gap:4px;align-items:baseline;min-width:0"><span style="flex:1;min-width:0;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+escMetaEA(a.titulo)+'</span>'
+        +(tf.length?'<span style="font-size:9px;font-weight:700;color:'+(fT===tf.length?AG_FEITO:forte)+';opacity:.85">'+fT+'/'+tf.length+'</span>':'')+'</div>'
+        +(alt>28?'<div class="ag-hora" style="opacity:.75;font-size:9px;margin-top:-2px">'+a.hora+(a.horafim?' – '+a.horafim:'')+'</div>':'')
+        +mostra.map(t=>linhaTarefa(t,9.5)).join('')
+        +(tf.length>mostra.length?'<div style="font-size:9px;font-weight:600;opacity:.8">+'+(tf.length-mostra.length)+' tarefa'+(tf.length-mostra.length>1?'s':'')+'</div>':'')
         +'<div class="ag-resize" title="Puxe pra mudar a duração" style="position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize"></div>'
-        +'</div>';
-    });
-    // Tarefas: por cima dos blocos e com a altura do horário (início → fim).
-    // Quando cai em cima de um bloco, ocupa a metade da direita pra o bloco continuar visível.
-    const minTarefa=TAREFA_H/H_HEIGHT*60;
-    const tarefas=doDia.filter(agEhTarefa).map(a=>{const s=agMin(a.hora);let e=agMin(a.horafim);const temFim=e!=null&&e>s;if(!temFim)e=s+minTarefa;return {a,s,e,temFim};}).sort((x,y)=>x.s-y.s||y.e-x.e);
-    let gT=[],fimT=-1;
-    const fechaT=()=>{const fins=[];gT.forEach(it=>{let l=fins.findIndex(f=>f<=it.s);if(l<0){l=fins.length;fins.push(0);}fins[l]=it.e;it.lane=l;});gT.forEach(it=>it.n=fins.length);gT=[];};
-    tarefas.forEach(it=>{if(it.s>=fimT)fechaT();gT.push(it);fimT=Math.max(fimT,it.e);});fechaT();
-    tarefas.forEach(it=>{
-      const a=it.a,cor=agCor(a),feito=!!a.feito;
-      const sobreBloco=blocos.some(b=>b.s<it.e&&b.e>it.s);
-      const iniArea=sobreBloco?42:0, areaW=100-iniArea, largura=areaW/it.n, esq=iniArea+it.lane*largura;
-      const top=px(it.s), alt=Math.max(px(it.e)-top-2,TAREFA_H);
-      const alta=it.temFim&&alt>=TAREFA_H+14;
-      html+='<div class="ag-item" data-id="'+a.id+'" title="'+escMetaEA(a.titulo)+' · '+a.hora+(a.horafim?'–'+a.horafim:'')+(feito?' · feita':'')+' — arraste pra mudar o horário" style="position:absolute;top:'+top+'px;left:calc('+esq+'% + '+(sobreBloco?2:8)+'px);width:calc('+largura+'% - '+(sobreBloco?5:11)+'px);height:'+alt+'px;display:flex;flex-direction:column;gap:1px;background:'+(feito?AG_FEITO:'#fff')+';border:1.5px '+(alta&&!feito?'dashed':'solid')+' '+(feito?AG_FEITO:cor)+';border-radius:6px;padding:'+(alta?'3px 4px':'0 4px')+';justify-content:'+(alta?'flex-start':'center')+';font-size:9.5px;cursor:grab;z-index:5;box-shadow:0 1px 4px rgba(58,42,34,.18);color:'+(feito?'#fff':'var(--brown)')+';overflow:hidden">'
-        +'<div style="display:flex;align-items:center;gap:4px;min-width:0">'+agCaixinha(a,12)
-        +'<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;'+(feito?'text-decoration:line-through;opacity:.9':'')+'">'+escMetaEA(a.titulo)+'</span></div>'
-        +(alta?'<div class="ag-hora" style="opacity:.75;font-size:9px;padding-left:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+a.hora+' – '+a.horafim+'</div>':'')
-        +(it.temFim?'<div class="ag-resize" title="Puxe pra mudar a duração" style="position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize"></div>':'')
         +'</div>';
     });
     // Linha do "agora"
@@ -4132,10 +4218,8 @@ function renderCalendario(){
   });
   html+='</div></div>';
   // Legenda
-  const catsUsadas={};doSemana.forEach(a=>{const n=agCatNome(a);if(n&&!catsUsadas[n])catsUsadas[n]=agCor(a);});
   html+='<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:11px;color:var(--gray)">'
-    +Object.keys(catsUsadas).map(n=>'<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:12px;height:12px;border-radius:3px;background:'+agTint(catsUsadas[n],55)+';border-left:3px solid '+catsUsadas[n]+'"></span>'+escMetaEA(n)+'</span>').join('')
-    +'<span style="margin-left:auto;display:inline-flex;gap:10px"><span>✋ arraste pra mudar o horário · puxe a borda de baixo pra mudar a duração</span><span>▭ bloco</span><span>☐ tarefa</span><span style="color:'+AG_FEITO+';font-weight:600">✓ feita</span></span>'
+    +'<span>✋ arraste o bloco pra mudar o horário (as tarefas dele vão junto) · puxe a borda de baixo pra mudar a duração · clique numa tarefa pra editar</span>'
     +'</div>';
   el.innerHTML=html;
   el.dataset.hstart=H_START; el.dataset.hend=H_END; el.dataset.hh=H_HEIGHT;
@@ -4146,6 +4230,7 @@ function renderCalendario(){
     el.addEventListener('click', e=>{
       if(el._agSemClique) return;
       if(e.target.closest('button')) return;
+      const tl=e.target.closest('.ag-tline'); if(tl){ editAppt(+tl.dataset.id); return; }
       const it=e.target.closest('.ag-item'); if(it) editAppt(+it.dataset.id);
     });
   }
@@ -4156,6 +4241,7 @@ function agFmt(m){m=Math.max(0,Math.min(24*60-1,Math.round(m)));return String(Ma
 function agPointerDown(ev){
   if(ev.button!==0||ev.pointerType==='touch') return;   // no celular: toque abre a edição
   if(ev.target.closest('button')) return;                // caixinha da tarefa
+  if(ev.target.closest('.ag-tline')) return;             // tarefa dentro do bloco: clique abre a edição
   const item=ev.target.closest('.ag-item'); if(!item) return;
   const wrap=document.getElementById('agenda-cal-week');
   const HS=+wrap.dataset.hstart, HE=+wrap.dataset.hend, HH=+wrap.dataset.hh;
@@ -4233,6 +4319,14 @@ async function agAplicarMudanca(id,novo){
   const dS=agMin(novo.hora)-agMin(a.hora);
   const dE=(novo.horafim&&a.horafim)?agMin(novo.horafim)-agMin(a.horafim):dS;
   const alvo=modo==='todos'?serie:modo==='proximos'?serie.filter(x=>x.data>=a.data):[a];
+  // Bloco que muda de lugar leva junto as tarefas que estão dentro dele (só desse dia)
+  if(!agEhTarefa(a)&&(dDias||dS)&&a.hora){
+    const s0=agMin(a.hora); let e0=agMin(a.horafim); if(e0==null||e0<=s0) e0=s0+60;
+    appts.filter(x=>!alvo.includes(x)&&agEhTarefa(x)&&x.data===a.data&&x.hora&&agMin(x.hora)>=s0&&agMin(x.hora)<e0).forEach(x=>{
+      if(dDias){ const d=new Date(x.data+'T12:00:00'); d.setDate(d.getDate()+dDias); x.data=ymdLocal(d); }
+      x.hora=agFmt(agMin(x.hora)+dS); if(x.horafim) x.horafim=agFmt(agMin(x.horafim)+dS);
+    });
+  }
   alvo.forEach(x=>{
     if(x===a){ x.data=novo.data; x.hora=novo.hora; x.horafim=novo.horafim; return; }
     if(dDias){ const d=new Date(x.data+'T12:00:00'); d.setDate(d.getDate()+dDias); x.data=ymdLocal(d); }
@@ -4275,11 +4369,11 @@ function renderApptList(cId,appts,now){
         +'<span style="font-size:10px;color:'+(feito?'#4d7a63':forte)+';white-space:nowrap">'+(a.hora||'')+' · '+(feito?'feita':'tarefa')+'</span>'
         +delBtn+'</div>';
     } else {
-      html+='<div onclick="editAppt('+a.id+')" style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:10px 12px;margin-bottom:6px;border-radius:12px;background:'+agTint(cor,26)+';border:1.5px solid '+agTint(cor,70)+';'+(isPast?'opacity:.75':'')+'">'
+      html+='<div onclick="editAppt('+a.id+')" style="display:flex;align-items:center;gap:12px;cursor:pointer;padding:10px 12px;margin-bottom:6px;border-radius:12px;background:'+agTint(cor,14)+';border:1.5px solid '+agTint(cor,40)+';'+(isPast?'opacity:.75':'')+'">'
         +'<div style="min-width:62px;font-size:12px;font-weight:700;color:'+forte+'">'+hora+'</div>'
         +'<div style="width:4px;align-self:stretch;border-radius:4px;background:'+cor+'"></div>'
         +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--brown)">'+escMetaEA(a.titulo)+extras+'</div>'+(sub?'<div style="font-size:11px;color:#6b5a52">'+sub+'</div>':'')+'</div>'
-        +(catNome?'<span style="font-size:10px;background:'+cor+';color:'+forte+';padding:2px 8px;border-radius:20px;font-weight:700;white-space:nowrap">'+escMetaEA(catNome)+'</span>':'')
+        +(catNome?'<span style="font-size:10px;background:'+agTint(cor,30)+';color:'+forte+';padding:2px 8px;border-radius:20px;font-weight:700;white-space:nowrap">'+escMetaEA(catNome)+'</span>':'')
         +delBtn+'</div>';
     }
   });
@@ -5402,7 +5496,8 @@ function saveAppt(){
 }
 var _calWeekOffset=0;
 function renderAgenda(){
-  const appts=getAppts().sort((a,b)=>a.data+a.hora<b.data+b.hora?-1:1);const now=today();
+  renderAgFiltro();
+  const appts=agFiltrar(getAppts()).sort((a,b)=>a.data+a.hora<b.data+b.hora?-1:1);const now=today();
   renderApptList('agenda-list-proximos',appts.filter(a=>a.data>=now),now);
   renderApptList('agenda-list-todos',appts,now);
   renderAgendaHoje();
@@ -5421,7 +5516,8 @@ function renderAgendaHoje(){
   const horaAtual=now.getHours()+now.getMinutes()/60;
 
   // Dados do dia
-  const appts=getAppts().filter(a=>{
+  renderAgFiltro();
+  const apptsDia=getAppts().filter(a=>{
     if(a.recorrente&&a.freqDias){
       // compromissos recorrentes: checar se hoje cai na recorrência
       const inicio=new Date(a.data+'T00:00:00');const fim=a.dataFim?new Date(a.dataFim+'T00:00:00'):null;
@@ -5430,7 +5526,8 @@ function renderAgendaHoje(){
       return diff%a.freqDias===0;
     }
     return a.data===todayStr;
-  }).sort((a,b)=>a.hora<b.hora?-1:1);
+  }).sort((a,b)=>(a.hora||'')<(b.hora||'')?-1:1);
+  const appts=agFiltrar(apptsDia);
 
   const tasks=getItems('tasks').filter(t=>t.date===todayStr);
   const posts=getPosts().filter(p=>p.data===todayStr);
@@ -5449,6 +5546,36 @@ function renderAgendaHoje(){
     <div style="font-size:12px;color:var(--gray);margin-top:2px">${_nBlocos} bloco${_nBlocos!==1?'s':''} · ${_tarTot} tarefa${_tarTot!==1?'s':''}${_tarTot?' ('+_tarFeitas+' feita'+(_tarFeitas!==1?'s':'')+')':''}</div>
     ${_tarTot?`<div style="display:flex;align-items:center;gap:8px;margin-top:8px;max-width:360px"><div style="flex:1;height:6px;background:#efe6e1;border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.round(_tarFeitas/_tarTot*100)}%;background:${AG_FEITO};transition:width .3s"></div></div><span style="font-size:11px;font-weight:700;color:${_tarFeitas===_tarTot?AG_FEITO:'var(--gray)'}">${_tarFeitas===_tarTot?'Tudo feito! 🎉':Math.round(_tarFeitas/_tarTot*100)+'%'}</span></div>`:''}
   </div>`;
+
+  // Agora / a seguir: pra ela sempre saber onde está no dia
+  {
+    const nM=now.getHours()*60+now.getMinutes();
+    const bl=appts.filter(a=>!agEhTarefa(a)&&a.hora).map(a=>{const s=agMin(a.hora);let e=agMin(a.horafim);if(e==null||e<=s)e=s+60;return {a,s,e};}).sort((x,y)=>x.s-y.s);
+    const atual=bl.filter(b=>nM>=b.s&&nM<b.e).sort((x,y)=>(x.e-x.s)-(y.e-y.s))[0];
+    const prox=bl.find(b=>b.s>nM);
+    const dur=m=>m>=60?Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):''):m+' min';
+    if(atual||prox){
+      html+='<div style="display:grid;grid-template-columns:'+(atual&&prox?'2fr 1fr':'1fr')+';gap:10px;margin-bottom:16px">';
+      if(atual){
+        const a=atual.a,cor=agCor(a),forte=agForte(cor);
+        const dentro=appts.filter(t=>agEhTarefa(t)&&t.hora&&agMin(t.hora)>=atual.s&&agMin(t.hora)<atual.e);
+        const falta=dentro.filter(t=>!t.feito);
+        html+='<div onclick="editAppt('+a.id+')" style="cursor:pointer;padding:14px 16px;border-radius:14px;background:'+agTint(cor,16)+';border:2px solid '+cor+'">'
+          +'<div style="font-size:10px;font-weight:800;letter-spacing:.8px;color:'+forte+'">AGORA · '+a.hora.slice(0,5)+(a.horafim?'–'+a.horafim.slice(0,5):'')+' · faltam '+dur(atual.e-nM)+'</div>'
+          +'<div style="font-size:18px;font-weight:700;color:var(--brown);margin:2px 0 4px">'+escMetaEA(a.titulo)+'</div>'
+          +(dentro.length?(falta.length?'<div style="font-size:12px;color:#6b5a52">Próxima tarefa: <b>'+escMetaEA(falta[0].titulo)+'</b>'+(falta.length>1?' (+'+(falta.length-1)+')':'')+'</div>':'<div style="font-size:12px;color:'+AG_FEITO+';font-weight:700">Tarefas desse bloco feitas 🎉</div>'):'<div style="font-size:12px;color:var(--gray)">Sem tarefas marcadas nesse bloco.</div>')
+          +'</div>';
+      }
+      if(prox){
+        const a=prox.a,cor=agCor(a);
+        html+='<div onclick="editAppt('+a.id+')" style="cursor:pointer;padding:14px 16px;border-radius:14px;background:#fff;border:1.5px solid #efe4de;border-left:5px solid '+cor+'">'
+          +'<div style="font-size:10px;font-weight:800;letter-spacing:.8px;color:var(--gray)">A SEGUIR · em '+dur(prox.s-nM)+'</div>'
+          +'<div style="font-size:15px;font-weight:700;color:var(--brown);margin-top:2px">'+escMetaEA(a.titulo)+'</div>'
+          +'<div style="font-size:12px;color:var(--gray)">'+a.hora.slice(0,5)+(a.horafim?' – '+a.horafim.slice(0,5):'')+'</div></div>';
+      }
+      html+='</div>';
+    }
+  }
 
   // Posts do dia
   if(posts.length){
@@ -5471,7 +5598,8 @@ function renderAgendaHoje(){
       <div style="display:flex;flex-direction:column;gap:6px">
       ${tasks.map(t=>`<div style="display:flex;align-items:center;gap:8px">
         <input type="checkbox" ${t.done?'checked':''} onchange="toggleItem('tasks',${t.id})" style="width:16px;height:16px;accent-color:#7c5cbf;cursor:pointer">
-        <span style="font-size:13px;color:var(--brown);${t.done?'text-decoration:line-through;color:var(--gray)':''};flex:1">${t.text}</span>
+        <span style="font-size:13px;color:var(--brown);${t.done?'text-decoration:line-through;color:var(--gray)':''};flex:1">${escMetaEA(t.text)}</span>
+        ${t.done?'':agBtnMover('tasks',t.id,1,'↷ amanhã')}
       </div>`).join('')}
       </div>
     </div>`;
@@ -5483,42 +5611,51 @@ function renderAgendaHoje(){
     <button class="btn btn-ghost btn-sm" onclick="addTaskHoje()">+</button>
   </div>`;
 
-  // Linha do tempo de compromissos
+  // Linha do tempo: cada bloco com as tarefas do horário dele dentro, como checklist
+  const nowHHMM=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+  const nowM=agMin(nowHHMM);
+  const blocosH=appts.filter(a=>!agEhTarefa(a)&&a.hora).map(a=>{const s=agMin(a.hora);let e=agMin(a.horafim);if(e==null||e<=s)e=s+60;return {a,s,e,tarefas:[]};});
+  const soltasH=[];
+  appts.filter(agEhTarefa).forEach(t=>{
+    const s=agMin(t.hora);
+    const b=s==null?null:blocosH.filter(b=>s>=b.s&&s<b.e).sort((x,y)=>(x.e-x.s)-(y.e-y.s))[0];
+    if(b) b.tarefas.push(t); else soltasH.push(t);
+  });
+  const linhaT=t=>{
+    const feito=!!t.feito;
+    return '<div onclick="event.stopPropagation();editAppt('+t.id+')" style="display:flex;gap:10px;align-items:center;cursor:pointer;padding:6px 8px;border-radius:8px;background:'+(feito?agTint(AG_FEITO,16):'rgba(255,255,255,.75)')+'">'
+      +agCaixinha(t,18)
+      +'<div style="flex:1;min-width:0;font-size:13px;color:'+(feito?'#4d7a63':'var(--brown)')+';'+(feito?'text-decoration:line-through;':'')+'">'+escMetaEA(t.titulo)+(t.obs?'<div style="font-size:11px;color:var(--gray);text-decoration:none">'+escMetaEA(t.obs)+'</div>':'')+'</div>'
+      +(t.hora?'<span style="font-size:10px;color:var(--gray)">'+t.hora.slice(0,5)+'</span>':'')
+      +(feito?'':agBtnMover('ag',t.id,1,'↷ amanhã'))
+      +'</div>';
+  };
+  const cartaoBloco=b=>{
+    const a=b.a, cor=agCor(a), forte=agForte(cor), catNome=agCatNome(a);
+    const isNow=nowM>=b.s&&nowM<b.e, isPast=nowM>=b.e;
+    const fT=b.tarefas.filter(t=>t.feito).length;
+    return '<div onclick="editAppt('+a.id+')" style="cursor:pointer;padding:10px 12px;border-radius:12px;background:'+agTint(cor,14)+';border:1.5px solid '+agTint(cor,40)+';border-left:5px solid '+cor+';'+(isPast?'opacity:.7;':'')+(isNow?'box-shadow:0 0 0 2px '+cor+';':'')+'">'
+      +'<div style="display:flex;gap:12px;align-items:flex-start">'
+      +'<div style="min-width:46px"><div style="font-size:14px;font-weight:700;color:'+forte+'">'+a.hora.slice(0,5)+'</div>'+(a.horafim?'<div style="font-size:10px;color:'+forte+';opacity:.8">'+a.horafim.slice(0,5)+'</div>':'')+'</div>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:var(--brown)">'+escMetaEA(a.titulo)+'</div>'+(a.obs?'<div style="font-size:11px;color:#6b5a52;margin-top:2px">'+escMetaEA(a.obs)+'</div>':'')
+      +(b.tarefas.length?'<div style="font-size:11px;color:'+(fT===b.tarefas.length?AG_FEITO:'var(--gray)')+';font-weight:600;margin-top:2px">'+fT+' de '+b.tarefas.length+' tarefas feitas</div>':'')+'</div>'
+      +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">'
+      +(catNome?'<span style="font-size:10px;background:'+agTint(cor,30)+';color:'+forte+';padding:2px 8px;border-radius:20px;font-weight:700;white-space:nowrap">'+escMetaEA(catNome)+'</span>':'')
+      +(isNow?'<span style="font-size:10px;background:'+forte+';color:white;padding:2px 8px;border-radius:20px;font-weight:700">agora</span>':'')
+      +'</div></div>'
+      +(b.tarefas.length?'<div style="display:flex;flex-direction:column;gap:4px;margin:8px 0 0 58px">'+b.tarefas.map(linhaT).join('')+'</div>':'')
+      +'</div>';
+  };
+  // Itens de dia todo (sem horário) que não são tarefa
+  const diaTodo=appts.filter(a=>!agEhTarefa(a)&&!a.hora);
   if(appts.length){
     html+=`<div style="font-size:11px;font-weight:700;color:var(--brown);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">🗓 Agenda do dia</div>`;
     html+=`<div style="display:flex;flex-direction:column;gap:8px">`;
-
-    const nowHHMM=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
-
-    appts.forEach(a=>{
-      const cor=getColor(a.categoria_id,a);
-      const catNome=getCatNome(a.categoria_id,a);
-      const isPast=a.hora&&(a.horafim||a.hora)<nowHHMM;
-      const isNow=a.hora&&a.hora<=nowHHMM&&(a.horafim?a.horafim>nowHHMM:true);
-      const hora=a.hora?a.hora.slice(0,5):'dia todo';
-      const horaFim=a.horafim?a.horafim.slice(0,5):'';
-      const fundo='color-mix(in srgb, '+cor+' 26%, white)';
-      const borda='color-mix(in srgb, '+cor+' 70%, white)';
-      const forte='color-mix(in srgb, '+cor+' 55%, #3a2a22)';
-      if(a.tipo_item==='tarefa'){
-        // Tarefa: cartão branco com caixinha pra marcar como feita (o bloco é que vem pintado)
-        const feito=!!a.feito;
-        html+='<div onclick="editAppt('+a.id+')" style="display:flex;gap:12px;align-items:center;cursor:pointer;padding:8px 12px;margin-left:58px;border-radius:12px;background:'+(feito?agTint(AG_FEITO,18):'#fff')+';border:1.5px '+(feito?'solid '+agTint(AG_FEITO,60):'dashed '+borda)+';box-shadow:0 1px 4px rgba(58,42,34,.06)">'
-          +agCaixinha(a,20)
-          +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500;color:'+(feito?'#4d7a63':'var(--brown)')+';'+(feito?'text-decoration:line-through;':'')+'">'+escMetaEA(a.titulo)+'</div>'+(a.obs?'<div style="font-size:11px;color:var(--gray);margin-top:2px">'+escMetaEA(a.obs)+'</div>':'')+'</div>'
-          +'<span style="font-size:10px;color:'+(feito?'#4d7a63':forte)+';white-space:nowrap;font-weight:'+(feito?'700':'400')+'">'+(a.hora?a.hora.slice(0,5)+' · ':'')+(feito?'feita ✓':'tarefa')+'</span>'
-          +'</div>';
-        return;
-      }
-      html+='<div onclick="editAppt('+a.id+')" style="display:flex;gap:12px;align-items:flex-start;cursor:pointer;padding:10px 12px;border-radius:12px;background:'+fundo+';border:1.5px solid '+borda+';'+(isPast&&!isNow?'opacity:.8;':'')+(isNow?'box-shadow:0 0 0 2px '+cor+';':'')+'">'
-        +'<div style="text-align:center;min-width:46px"><div style="font-size:'+(a.hora?'14px':'11px')+';font-weight:700;color:'+forte+'">'+hora+'</div>'+(horaFim?'<div style="font-size:10px;color:'+forte+';opacity:.8">'+horaFim+'</div>':'')+'</div>'
-        +'<div style="width:5px;border-radius:4px;background:'+cor+';min-height:36px;flex-shrink:0"></div>'
-        +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:var(--brown)">'+escMetaEA(a.titulo)+'</div>'+(a.obs?'<div style="font-size:11px;color:#6b5a52;margin-top:2px">'+escMetaEA(a.obs)+'</div>':'')+'</div>'
-        +'<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">'
-        +(catNome?'<span style="font-size:10px;background:'+cor+';color:'+forte+';padding:2px 8px;border-radius:20px;font-weight:700;white-space:nowrap">'+catNome+'</span>':'')
-        +(isNow?'<span style="font-size:10px;background:'+forte+';color:white;padding:2px 8px;border-radius:20px;font-weight:700">agora</span>':'')
-        +'</div></div>';
-    });
+    diaTodo.forEach(a=>{const cor=agCor(a);html+='<div onclick="editAppt('+a.id+')" style="cursor:pointer;padding:8px 12px;border-radius:10px;background:'+agTint(cor,14)+';border-left:5px solid '+cor+';font-size:13px;font-weight:600;color:var(--brown)">'+escMetaEA(a.titulo)+' <span style="font-size:10px;color:var(--gray);font-weight:400">· dia todo</span></div>';});
+    const semHoraT=soltasH.filter(t=>!t.hora);
+    if(semHoraT.length) html+='<div style="padding:8px 10px;border-radius:12px;border:1.5px dashed #e8d8d0;background:#fff"><div style="font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Tarefas sem horário</div><div style="display:flex;flex-direction:column;gap:4px">'+semHoraT.map(linhaT).join('')+'</div></div>';
+    const linha=blocosH.map(b=>({m:b.s,h:cartaoBloco(b)})).concat(soltasH.filter(t=>t.hora).map(t=>({m:agMin(t.hora),h:'<div style="margin-left:58px;border:1.5px dashed #e8d8d0;border-radius:12px;background:#fff;padding:2px 4px">'+linhaT(t)+'</div>'})));
+    linha.sort((x,y)=>x.m-y.m).forEach(x=>{html+=x.h;});
     html+='</div>';
   } else if(!tasks.length&&!posts.length){
     html+='<div style="text-align:center;padding:32px 0;color:var(--gray);font-size:13px"><div style="font-size:28px;margin-bottom:8px">✨</div>Dia livre! Aproveita ou adiciona compromissos com + Agendar.</div>';
