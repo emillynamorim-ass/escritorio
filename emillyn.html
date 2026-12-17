@@ -8107,6 +8107,8 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
   // Taxa da Kiwify automática: toda receita com canal "Kiwify" ganha, no mesmo mês, uma conta a pagar
   // "Taxa Kiwify — <fonte>" (categoria Taxas) de 8,99% + R$2,49. Atualiza se o valor mudar e some se a receita sair.
   const FIN_TAXA_KIWIFY = { pct: 0.0899, fixo: 2.49 };
+  // Só receitas lançadas depois de 17/12/2026 ~16h (id = Date.now()): as antigas já foram lançadas, algumas pelo valor líquido
+  const FIN_TAXA_DESDE_ID = 1797529000000;
   window.finTaxaKiwify = v => Math.round((Number(v || 0) * FIN_TAXA_KIWIFY.pct + FIN_TAXA_KIWIFY.fixo) * 100) / 100;
   window.finSyncTaxas = function(d) {
     if (!d || !d.meses) return d;
@@ -8124,6 +8126,7 @@ Entregue APENAS o roteiro formatado, sem explicações extras.`;
           if (t) t.taxaDe = String(r.id);
         }
         if (t) { if (mes.apagar.includes(t)) { t.valor = valor; if (previsao) t.previsao = previsao; } return; }
+        if (!(Number(r.id) >= FIN_TAXA_DESDE_ID)) return; // receita antiga sem taxa: não mexe
         mes.apagar.push({ id: 'tx' + r.id, taxaDe: String(r.id), fonte: 'Taxa Kiwify — ' + r.fonte, valor, previsao, categoria: 'Taxas', recorrente: false });
       });
     });
