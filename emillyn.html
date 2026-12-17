@@ -2137,7 +2137,7 @@ Carrossel · 12/11/2026
     <div class="form-grid">
       <div class="form-grid form-grid-2" style="align-items:end">
         <div class="form-group"><label>Fonte *</label><!--@P--><input type="text" id="fin-fonte" placeholder="ex: Komprão, BEST — Nome"><!--@/P--><!--@G<input type="text" id="fin-fonte" placeholder="ex: Cliente ou produto — Nome">@G--></div>
-        <div class="form-group"><label>Categoria</label><select id="fin-categoria" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><!--@P--><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Renda Extra</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><!--@/P--><!--@G<optgroup label="Produtos"><option>Infoproduto</option><option>Assinatura</option><option>Low ticket</option></optgroup><optgroup label="Serviços 1:1"><option>Serviço</option><option>Consultoria</option><option>Mentoria</option></optgroup>@G--><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><optgroup label="Saídas da PJ"><option>Retirada PF</option><option>Impostos</option><option>Ferramentas</option><option>Contabilidade</option><option>Taxas</option></optgroup><option>Outro</option></select></div>
+        <div class="form-group"><label>Categoria</label><select id="fin-categoria" onchange="finCatMudou(this)" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- selecione --</option><!--@P--><optgroup label="Produtos"><option>Best Criadora</option><option>Low ticket · Meu Negócio em Um Lugar</option><option>Low ticket · Meu Robô 24h</option><option>Low ticket · Monetizando Sem Nada Novo</option><option>Low ticket · Permuta Que Vale a Pena</option><option>Low ticket · Ganhe Por Tua Indicação</option><option>Low ticket · Minha Primeira Publi Paga</option><option>Escritório digital</option></optgroup><optgroup label="Serviços 1:1"><option>GPS do Perfil</option><option>Consultoria de Monetização</option><option>Mentoria Estrutura</option></optgroup><!--@/P--><!--@G<optgroup label="Produtos"><option>Infoproduto</option><option>Assinatura</option><option>Low ticket</option></optgroup><optgroup label="Serviços 1:1"><option>Serviço</option><option>Consultoria</option><option>Mentoria</option></optgroup>@G--><optgroup label="Clientes e marcas"><option>Social media</option><option>Design</option><option>Publi</option></optgroup><optgroup label="Saídas da PJ"><option>Retirada PF</option><option>Impostos</option><option>Ferramentas</option><option>Contabilidade</option><option>Taxas</option></optgroup><option>Outro</option><option value="__nova">+ Criar nova categoria</option></select><div id="fin-cat-nova" style="display:none;margin-top:6px;gap:6px;align-items:center"><input type="text" id="fin-cat-nova-nome" placeholder="Nome da categoria" onkeydown="if(event.key==='Enter'){event.preventDefault();finCatCriar();}" style="flex:1;min-width:0"><button type="button" class="btn btn-primary btn-sm" onclick="finCatCriar()">Criar</button><button type="button" class="btn btn-ghost btn-sm" onclick="finCatFechar()">✕</button></div></div>
       </div>
       <div class="form-grid form-grid-2" id="fin-venda-campos">
         <div class="form-group"><label>Canal da venda</label><select id="fin-canal" style="width:100%;border:1px solid #e8d8d0;border-radius:8px;padding:8px 10px;font-size:13px;color:var(--brown);background:#fff"><option value="">-- onde vendeu --</option><option>Kiwify</option><option>Direct do Instagram</option><option>WhatsApp</option><option>Pix / transferência direta</option><option>Contrato com marca</option><option>Presencial</option><option>Outro</option></select></div>
@@ -3721,7 +3721,32 @@ function openEditFin(tipo, id) {
 }
 
 // Categorias antigas (ex.: Alunas, Mentoria) continuam aparecendo ao editar, pra não se perderem
-function finSetCategoria(valor){ finSetSelect('fin-categoria', valor); }
+function finSetCategoria(valor){ finMontarCatsExtras(); finCatFechar(); finSetSelect('fin-categoria', valor); }
+// Categorias criadas por ela ficam salvas no financeiro (categoriasExtras) e aparecem em "Minhas categorias"
+function finMontarCatsExtras(){
+  const sel=document.getElementById('fin-categoria'); if(!sel) return;
+  const cats=getFinData().categoriasExtras||[];
+  let g=document.getElementById('fin-cat-extras');
+  if(!cats.length){ if(g) g.remove(); return; }
+  if(!g){ g=document.createElement('optgroup'); g.id='fin-cat-extras'; g.label='Minhas categorias'; sel.insertBefore(g, [...sel.children].find(o=>o.value==='Outro')||null); }
+  g.innerHTML=''; cats.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; g.appendChild(o); });
+}
+function finCatMudou(sel){
+  if(sel.value!=='__nova') return;
+  sel.value='';
+  const box=document.getElementById('fin-cat-nova'); if(!box) return;
+  box.style.display='flex'; const inp=document.getElementById('fin-cat-nova-nome'); inp.value=''; inp.focus();
+}
+function finCatFechar(){ const box=document.getElementById('fin-cat-nova'); if(box) box.style.display='none'; }
+function finCatCriar(){
+  const inp=document.getElementById('fin-cat-nova-nome'); const nome=(inp?.value||'').trim();
+  if(!nome){ showToast('Escreve o nome da categoria','error'); return; }
+  const sel=document.getElementById('fin-categoria');
+  const existe=[...sel.options].find(o=>o.value!=='__nova' && o.value.toLowerCase()===nome.toLowerCase());
+  if(existe){ sel.value=existe.value; finCatFechar(); showToast('Essa categoria já existe, selecionei pra ti','success'); return; }
+  const d=getFinData(); d.categoriasExtras=[...(d.categoriasExtras||[]), nome]; setFinData(d);
+  finMontarCatsExtras(); sel.value=nome; finCatFechar(); showToast('Categoria criada!','success');
+}
 // Canal e modelo da venda só fazem sentido em receitas (não em contas a pagar)
 function finVendaCampos(tipo){ const b=document.getElementById('fin-venda-campos'); if(b) b.style.display = tipo==='apagar' ? 'none' : ''; }
 function finSetSelect(id, valor){
@@ -5971,7 +5996,32 @@ function openEditFin(tipo, id) {
 }
 
 // Categorias antigas (ex.: Alunas, Mentoria) continuam aparecendo ao editar, pra não se perderem
-function finSetCategoria(valor){ finSetSelect('fin-categoria', valor); }
+function finSetCategoria(valor){ finMontarCatsExtras(); finCatFechar(); finSetSelect('fin-categoria', valor); }
+// Categorias criadas por ela ficam salvas no financeiro (categoriasExtras) e aparecem em "Minhas categorias"
+function finMontarCatsExtras(){
+  const sel=document.getElementById('fin-categoria'); if(!sel) return;
+  const cats=getFinData().categoriasExtras||[];
+  let g=document.getElementById('fin-cat-extras');
+  if(!cats.length){ if(g) g.remove(); return; }
+  if(!g){ g=document.createElement('optgroup'); g.id='fin-cat-extras'; g.label='Minhas categorias'; sel.insertBefore(g, [...sel.children].find(o=>o.value==='Outro')||null); }
+  g.innerHTML=''; cats.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c; g.appendChild(o); });
+}
+function finCatMudou(sel){
+  if(sel.value!=='__nova') return;
+  sel.value='';
+  const box=document.getElementById('fin-cat-nova'); if(!box) return;
+  box.style.display='flex'; const inp=document.getElementById('fin-cat-nova-nome'); inp.value=''; inp.focus();
+}
+function finCatFechar(){ const box=document.getElementById('fin-cat-nova'); if(box) box.style.display='none'; }
+function finCatCriar(){
+  const inp=document.getElementById('fin-cat-nova-nome'); const nome=(inp?.value||'').trim();
+  if(!nome){ showToast('Escreve o nome da categoria','error'); return; }
+  const sel=document.getElementById('fin-categoria');
+  const existe=[...sel.options].find(o=>o.value!=='__nova' && o.value.toLowerCase()===nome.toLowerCase());
+  if(existe){ sel.value=existe.value; finCatFechar(); showToast('Essa categoria já existe, selecionei pra ti','success'); return; }
+  const d=getFinData(); d.categoriasExtras=[...(d.categoriasExtras||[]), nome]; setFinData(d);
+  finMontarCatsExtras(); sel.value=nome; finCatFechar(); showToast('Categoria criada!','success');
+}
 // Canal e modelo da venda só fazem sentido em receitas (não em contas a pagar)
 function finVendaCampos(tipo){ const b=document.getElementById('fin-venda-campos'); if(b) b.style.display = tipo==='apagar' ? 'none' : ''; }
 function finSetSelect(id, valor){
