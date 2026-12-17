@@ -7727,7 +7727,7 @@ let _planArrastando = null;
   const s = document.createElement('style'); s.id = 'plan-k-css';
   s.textContent = [
     '.plan-k-topo{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}',
-    '.plan-k-grade{display:grid;grid-template-columns:repeat(8,minmax(150px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px;align-items:start}',
+    '.plan-k-grade{display:grid;grid-template-columns:repeat(8,minmax(128px,1fr));gap:8px;overflow-x:auto;padding-bottom:8px;align-items:start}',
     '.plan-k-col{background:var(--white,#fff);border-radius:10px;padding:10px;box-shadow:var(--shadow);min-height:160px;border:2px solid transparent;transition:.15s}',
     '.plan-k-col.hoje{border-color:var(--pink)}',
     '.plan-k-col.semdata{background:#faf6f2}',
@@ -7740,9 +7740,27 @@ let _planArrastando = null;
     '.plan-k-add{width:100%;background:none;border:none;color:var(--gray);font-size:11px;cursor:pointer;padding:4px;border-radius:6px}',
     '.plan-k-add:hover{background:#f6eee8;color:var(--brown)}',
     '#plan-detalhe-fundo{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow-y:auto}',
-    '.plan-k-modal{width:640px;max-width:100%}'
+    '.plan-k-modal{width:640px;max-width:100%}',
+    'main{min-width:0}',
+    '#plan-quadro{max-width:100%;overflow:hidden}',
+    '.plan-k-card .plan-k-tag{background:rgba(255,255,255,.75)}',
+    '#menu-recolher{position:fixed;top:14px;left:222px;z-index:150;width:28px;height:28px;border-radius:50%;border:1px solid #e8ddd8;background:#fff;color:var(--brown);font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(87,65,53,.12);transition:left .22s}',
+    '#menu-recolher:hover{background:#fdf3ea}',
+    '.sidebar{transition:transform .22s}',
+    'body.menu-recolhido .sidebar{transform:translateX(-100%)}',
+    'body.menu-recolhido main{margin-left:0!important;padding-left:58px!important}',
+    'body.menu-recolhido #menu-recolher{left:12px}',
+    '@media (max-width:760px){#menu-recolher{display:none}body.menu-recolhido .sidebar{transform:translateX(-105%)}}'
   ].join('\n');
   document.head.appendChild(s);
+  // Botão pra recolher o menu lateral (computador)
+  const b = document.createElement('button');
+  b.id = 'menu-recolher';
+  const marcar = () => { const r = document.body.classList.contains('menu-recolhido'); b.textContent = r ? '☰' : '«'; b.title = r ? 'Mostrar o menu' : 'Recolher o menu'; };
+  b.onclick = () => { document.body.classList.toggle('menu-recolhido'); EAStore.setItem('menu_recolhido_local', document.body.classList.contains('menu-recolhido') ? '1' : ''); marcar(); };
+  if (EAStore.getItem('menu_recolhido_local') === '1') document.body.classList.add('menu-recolhido');
+  marcar();
+  document.body.appendChild(b);
 })();
 const _renderPlanLista = renderPlanejamento;
 renderPlanejamento = function(){
@@ -7767,7 +7785,7 @@ function planSemana(n){ _planSemOff = n === 0 ? 0 : _planSemOff + n; renderPlane
 function planCartaoHtml(it){
   const st = PLAN_STATUS[it.status] || PLAN_STATUS.ideia;
   const fmt = it.formato === 'carrossel' ? '🎠 Carrossel' : '🎬 Vídeo';
-  return '<div class="plan-k-card" draggable="true" ondragstart="planArrastar(event,' + it.id + ')" onclick="planAbrir(' + it.id + ')" style="border-left:4px solid ' + st.color + '">'
+  return '<div class="plan-k-card" draggable="true" ondragstart="planArrastar(event,' + it.id + ')" onclick="planAbrir(' + it.id + ')" style="background:' + st.bg + ';border-color:' + st.color + '33;border-left:4px solid ' + st.color + '">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:5px"><span class="plan-k-tag">' + fmt + '</span>'
     + (it.data ? '<span style="font-size:10px;color:var(--gray)">' + formatDate(it.data).slice(0,5) + '</span>' : '') + '</div>'
     + '<div style="font-size:12px;font-weight:600;color:var(--brown);line-height:1.35">' + (it.titulo ? eaEsc(it.titulo) : '<em style="font-weight:400;color:var(--gray)">(sem título)</em>') + '</div>'
