@@ -3914,6 +3914,7 @@ function renderClientes(){
           +'<div style="display:flex;gap:4px;margin-top:4px;justify-content:flex-end">'
             +'<button class="btn btn-ghost btn-sm" style="color:var(--blue);font-size:10px;padding:2px 6px" onclick="abrirImportNotion({tipo:\'cliente\',cId:\''+c.id+'\'})" title="Importar o planejamento do Notion (PDF ou CSV)">📄 Importar do Notion</button>'
             +'<button class="btn btn-ghost btn-sm" style="color:#1da851;font-size:10px;padding:2px 6px" onclick="abrirCalendarioCliente(\''+c.id+'\')" title="Monta a mensagem do mês com datas e links do Drive">📲 Calendário pro cliente</button>'
+            +'<button class="btn btn-ghost btn-sm" style="color:var(--pink);font-size:10px;padding:2px 6px" onclick="abrirAprovacaoCliente(\''+c.id+'\')" title="PDF com os conteúdos do mês pro cliente aprovar">✅ Aprovação (PDF)</button>'
             +'<button class="btn btn-ghost btn-sm" style="font-size:10px;padding:2px 6px;color:var(--gray)" onclick="openDeleteCliente(\''+c.id+'\')">✕</button>'
           +'</div>'
         +'</div>'
@@ -7952,6 +7953,146 @@ function enviarCalendarioEA(cId){
   const cl = getClientes(); const c = cl.find(x => String(x.id) === String(cId));
   if (c && (c.whatsapp || '') !== tel) { c.whatsapp = tel; setClientes(cl); }
   window.open('https://wa.me/' + (num || '') + '?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+}
+
+// ============================================================
+// APROVAÇÃO DO CLIENTE — PDF com os conteúdos do mês pra aprovar
+// ============================================================
+function diasUteisEA(n){ const d = new Date(); let c = 0; while (c < n){ d.setDate(d.getDate() + 1); const w = d.getDay(); if (w !== 0 && w !== 6) c++; } return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function aprovCfgEA(){ try { return Object.assign({uteis: 3, tacita: false, soPendentes: true, legendas: true, obs: ''}, JSON.parse(EAStore.getItem('ea_aprov_cfg') || '{}')); } catch { return {uteis: 3, tacita: false, soPendentes: true, legendas: true, obs: ''}; } }
+function itensAprovacaoEA(cId, mes, soPendentes){
+  const md = getCliMes(cId, mes);
+  const ord = e => /^\d{4}-\d{2}-\d{2}$/.test(e.prazo || '') ? e.prazo : '9999';
+  return (md.entregas || []).filter(e => !ehPlaceholderEA(e) && (!soPendentes || (e.status || 'pendente') !== 'publicado')).slice().sort((a,b) => ord(a).localeCompare(ord(b)));
+}
+function abrirAprovacaoCliente(cId){
+  const c = getClientes().find(x => String(x.id) === String(cId)); if (!c) return;
+  const cfg = aprovCfgEA(), mes = _cliMesAtivo;
+  let m = document.getElementById('modal-aprov-cliente');
+  if (!m){ m = document.createElement('div'); m.id = 'modal-aprov-cliente'; m.className = 'modal-overlay'; document.body.appendChild(m); }
+  const nomes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const md = getCliMes(c.id, mes), ap = md.aprovacao || {};
+  m.innerHTML = '<div class="modal" style="max-width:560px;width:95%">'
+    + '<div class="modal-header"><h3>✅ Aprovação do cliente · ' + eaEsc(c.nome) + '</h3><button class="modal-close" onclick="closeModal(\'modal-aprov-cliente\')">✕</button></div>'
+    + '<div class="form-grid">'
+    + '<div style="font-size:12px;color:var(--gray)">Gera um PDF com os conteúdos de <b>' + nomes[Number(mes.slice(5,7)) - 1] + '</b>: data, formato, título, roteiro, legenda e link do Drive, com espaço pro cliente marcar "aprovado" ou pedir ajuste.' + (ap.enviadoEm ? '<br><b>Último envio:</b> ' + formatDate(ap.enviadoEm) + (ap.prazo ? ' · retorno até ' + formatDate(ap.prazo) : '') : '') + '</div>'
+    + '<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="apv-pend"' + (cfg.soPendentes ? ' checked' : '') + '> Só o que ainda não foi publicado</label>'
+    + '<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="apv-leg"' + (cfg.legendas ? ' checked' : '') + '> Incluir as legendas</label>'
+    + '<div class="form-grid-2"><div class="form-group"><label>Prazo pra retorno</label><input type="date" id="apv-prazo" value="' + diasUteisEA(Number(cfg.uteis) || 3) + '"></div>'
+    + '<div class="form-group"><label>Dias úteis (padrão)</label><input type="number" id="apv-uteis" min="1" max="15" value="' + (Number(cfg.uteis) || 3) + '" onchange="document.getElementById(\'apv-prazo\').value=diasUteisEA(Number(this.value)||3)"></div></div>'
+    + '<label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="apv-tacita"' + (cfg.tacita ? ' checked' : '') + '> Sem retorno no prazo, considerar aprovado (conforme contrato)</label>'
+    + '<div class="form-group"><label>Recado no PDF (opcional)</label><textarea id="apv-obs" rows="3" placeholder="Ex: até 3 ajustes por conteúdo estão inclusos.">' + eaEsc(cfg.obs || '') + '</textarea></div>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">'
+    + '<button class="btn btn-ghost" onclick="copiarTextoEA(textoAprovacaoEA(\'' + c.id + '\'))">📋 Copiar mensagem</button>'
+    + '<button class="btn btn-primary" id="apv-gerar" onclick="gerarAprovacaoEA(\'' + c.id + '\')">📄 Gerar PDF</button>'
+    + '</div></div></div>';
+  openModal('modal-aprov-cliente');
+}
+function lerAprovFormEA(){
+  const cfg = {
+    soPendentes: document.getElementById('apv-pend').checked,
+    legendas: document.getElementById('apv-leg').checked,
+    uteis: Number(document.getElementById('apv-uteis').value) || 3,
+    tacita: document.getElementById('apv-tacita').checked,
+    obs: document.getElementById('apv-obs').value.trim()
+  };
+  EAStore.setItem('ea_aprov_cfg', JSON.stringify(cfg));
+  return Object.assign({prazo: document.getElementById('apv-prazo').value || diasUteisEA(cfg.uteis)}, cfg);
+}
+function textoAprovacaoEA(cId){
+  const c = getClientes().find(x => String(x.id) === String(cId)) || {nome:''};
+  const o = lerAprovFormEA();
+  const nomes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const n = itensAprovacaoEA(cId, _cliMesAtivo, o.soPendentes).length;
+  return 'Oi! Segue o PDF com os ' + n + ' conteúdos de ' + nomes[Number(_cliMesAtivo.slice(5,7)) - 1] + ' pra tua aprovação.\n\n'
+    + 'É só responder aqui com "aprovado" ou com o número do conteúdo e o ajuste que tu quer. Retorno até ' + formatDate(o.prazo) + '.'
+    + (o.tacita ? ' Sem retorno até essa data, os conteúdos ficam aprovados, conforme o contrato.' : '');
+}
+async function gerarAprovacaoEA(cId){
+  const c = getClientes().find(x => String(x.id) === String(cId)); if (!c) return;
+  const o = lerAprovFormEA(), mes = _cliMesAtivo;
+  const itens = itensAprovacaoEA(cId, mes, o.soPendentes);
+  if (!itens.length){ showToast(o.soPendentes ? 'Não tem conteúdo pendente nesse mês' : 'Esse mês ainda não tem entregas', 'error'); return; }
+  const btn = document.getElementById('apv-gerar'); if (btn){ btn.disabled = true; btn.textContent = 'Montando…'; }
+  try {
+    await carregarScriptEA(JSPDF_EA, () => window.jspdf && window.jspdf.jsPDF);
+    const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'});
+    const W = 210, H = 297, M = 18, CW = W - 2*M;
+    const C = {creme:[243,238,230], papel:[251,248,243], cafe:[35,26,23], rose:[180,86,106], texto:[70,58,53], suave:[138,122,114], linha:[222,210,200]};
+    const limpa = s => String(s == null ? '' : s).replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/[^\x00-\xFF–—‘’“”•…\n]/g, '').replace(/[ \t]+/g, ' ').trim();
+    const nomes = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    const dona = prDona();
+    let y = 0;
+    const fundo = () => { doc.setFillColor(...C.creme); doc.rect(0, 0, W, H, 'F'); };
+    const precisa = h => { if (y + h > H - 22){ doc.addPage(); fundo(); y = M + 6; } };
+    const corpo = (tam, cor, estilo) => { doc.setFont('helvetica', estilo || 'normal'); doc.setFontSize(tam || 10); doc.setTextColor(...(cor || C.texto)); };
+    fundo();
+    corpo(8, C.rose, 'bold'); doc.text('A P R O V A Ç Ã O   D E   C O N T E Ú D O', M, 22);
+    corpo(8, C.suave); doc.text(limpa(dona.nome).toUpperCase(), W - M, 22, {align:'right'});
+    y = 40;
+    doc.setFont('times', 'normal'); doc.setFontSize(28); doc.setTextColor(...C.cafe);
+    doc.text('Conteúdos de ' + nomes[Number(mes.slice(5,7)) - 1], M, y); y += 9;
+    corpo(11.5, C.cafe); doc.text(doc.splitTextToSize(limpa('Para ' + c.nome), CW), M, y); y += 6;
+    corpo(9, C.suave); doc.text(limpa(itens.length + ' conteúdos · enviado em ' + formatDate(today()) + ' · retorno até ' + formatDate(o.prazo)), M, y); y += 9;
+    // como aprovar
+    const instr = ['Confere cada conteúdo e marca "Aprovado" ou escreve o ajuste.', 'Responde pelo WhatsApp com "aprovado" ou com o número do conteúdo e o ajuste.', 'Prazo pra retorno: ' + formatDate(o.prazo) + '.' + (o.tacita ? ' Sem retorno até essa data, os conteúdos ficam aprovados, conforme o contrato.' : '')];
+    if (o.obs) instr.push(o.obs);
+    corpo(9.5);
+    const li = instr.map(t => doc.splitTextToSize(limpa(t), CW - 16));
+    const hI = 12 + li.reduce((s, l) => s + l.length * 4.6 + 1.2, 0);
+    doc.setFillColor(...C.papel); doc.roundedRect(M, y, CW, hI, 3, 3, 'F'); doc.setFillColor(...C.rose); doc.rect(M, y, 1.6, hI, 'F');
+    let yy = y + 7; corpo(7.5, C.rose, 'bold'); doc.text('C O M O   A P R O V A R', M + 8, yy); yy += 6; corpo(9.5);
+    li.forEach(ls => { doc.setFillColor(...C.rose); doc.circle(M + 9.3, yy - 1.2, 0.7, 'F'); ls.forEach(l => { doc.text(l, M + 12, yy); yy += 4.6; }); yy += 1.2; });
+    y += hI + 9;
+    // conteúdos
+    itens.forEach((e, i) => {
+      const dia = /^\d{4}-\d{2}-\d{2}$/.test(e.prazo || '') ? FMT_DIA_EA(e.prazo) : (e.prazo && e.prazo !== '--' ? e.prazo : 'sem data');
+      const blocos = [];
+      if (e.sinopse) blocos.push(['ROTEIRO / IDEIA', e.sinopse]);
+      if (o.legendas && e.legenda) blocos.push(['LEGENDA', e.legenda]);
+      corpo(9.5);
+      const linhasB = blocos.map(([r, t]) => [r, String(t).split(/\n/).map(limpa).reduce((a, p) => a.concat(p ? doc.splitTextToSize(p, CW - 10) : ['']), [])]);
+      doc.setFont('times', 'normal'); doc.setFontSize(14);
+      const tit = doc.splitTextToSize(limpa(e.text || '(sem título)'), CW - 14);
+      const link = linkSeguroEA(e.drive);
+      precisa(14 + tit.length * 6 + Math.min(16, linhasB.reduce((s, b) => s + 5 + b[1].length * 4.5, 0)) + 16);
+      doc.setDrawColor(...C.linha); doc.setLineWidth(0.25); doc.line(M, y, W - M, y); y += 7;
+      doc.setFont('times', 'normal'); doc.setFontSize(20); doc.setTextColor(...C.rose); doc.text(String(i + 1).padStart(2, '0'), M, y + 3);
+      corpo(8, C.suave, 'bold'); doc.text(limpa(dia + (e.tipo ? '  ·  ' + e.tipo : '')).toUpperCase(), M + 14, y - 1);
+      y += 4.5; doc.setFont('times', 'normal'); doc.setFontSize(14); doc.setTextColor(...C.cafe);
+      tit.forEach(l => { doc.text(l, M + 14, y); y += 6; });
+      y += 1;
+      linhasB.forEach(([rot, ls]) => {
+        precisa(10); corpo(7.5, C.rose, 'bold'); doc.text(rot, M + 14, y); y += 4.5; corpo(9.5);
+        ls.forEach(l => { precisa(5); doc.text(l, M + 14, y); y += 4.5; });
+        y += 2;
+      });
+      if (link){ precisa(7); corpo(9, [26,115,232], 'bold'); doc.textWithLink('Ver o arquivo no Drive', M + 14, y, {url: link}); y += 6; }
+      // marcação do cliente
+      precisa(10);
+      doc.setDrawColor(...C.rose); doc.setLineWidth(0.35);
+      doc.rect(M + 14, y - 3.4, 3.6, 3.6); corpo(9.5, C.cafe); doc.text('Aprovado', M + 20, y);
+      doc.rect(M + 48, y - 3.4, 3.6, 3.6); doc.text('Ajustar:', M + 54, y);
+      doc.setDrawColor(...C.linha); doc.line(M + 69, y + 0.6, W - M, y + 0.6);
+      y += 9;
+    });
+    const n = doc.getNumberOfPages();
+    for (let p = 1; p <= n; p++){
+      doc.setPage(p);
+      doc.setDrawColor(...C.linha); doc.setLineWidth(0.2); doc.line(M, H - 15, W - M, H - 15);
+      corpo(8, C.suave);
+      doc.text(limpa([dona.nome, dona.arroba, dona.wpp ? 'WhatsApp ' + dona.wpp : ''].filter(Boolean).join(' · ')), M, H - 10);
+      doc.text(p + '/' + n, W - M, H - 10, {align:'right'});
+    }
+    const slug = String(c.nome || 'cliente').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const ok = await salvarArquivoEA('aprovacao-' + slug + '-' + mes + '.pdf', doc.output('blob'));
+    if (ok){
+      const md = getCliMes(cId, mes); md.aprovacao = {enviadoEm: today(), prazo: o.prazo, itens: itens.length}; setCliMes(cId, mes, md);
+      renderClientes();
+      showToast('PDF pronto! Manda pro cliente junto com a mensagem.', 'success');
+    }
+  } catch(err){ console.error(err); showToast('Não consegui montar o PDF agora. Confere a internet e tenta de novo.', 'error'); }
+  if (btn){ btn.disabled = false; btn.textContent = '📄 Gerar PDF'; }
 }
 
 // ============================================================
