@@ -171,7 +171,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     const u=auth.currentUser; if(!isAdmin(u)) throw new Error('Só a Emillyn cria contas.');
     const email=String(d.email||'').trim().toLowerCase();
     const id=await idContaEmail(email);
-    await fdb.doc('convites/'+id).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(d.plano)?d.plano:'mentoria',versao:d.versao==='completo'?'completo':'padrao',nome:String(d.nome||'').trim().slice(0,80),whatsapp:String(d.whatsapp||'').trim().slice(0,25),email,robo:!!d.robo,conta:true});
+    await fdb.doc('convites/'+id).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(d.plano)?d.plano:'mentoria',versao:d.versao==='completo'?'completo':'padrao',nome:String(d.nome||'').trim().slice(0,80),whatsapp:String(d.whatsapp||'').trim().slice(0,25),email,robo:!!d.robo,conta:true,...(d.dados?{dados:String(d.dados)}:{})});
     let jaExistia=false;
     const sec=firebase.apps.find(a=>a.name==='criador')||firebase.initializeApp(window.FB_CONFIG,'criador');
     const sa=sec.auth(); try{ await sa.setPersistence(firebase.auth.Auth.Persistence.NONE); }catch(x){}
@@ -209,6 +209,8 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     if(perfil&&String(perfil.ultimoAcesso||'').slice(0,10)!==hojeISO().slice(0,10)) fdb.doc('perfis/'+u.uid).update({ultimoAcesso:hojeISO()}).catch(()=>{});
     if(iniciado) return; iniciado=true;
     window.__CTX={uid:u.uid,isAdmin:adm,perfil};
+    /* Implantação: dados que a Emillyn anexou na criação da conta. O escritório aplica uma vez só, no primeiro acesso. */
+    if(!adm&&perfil&&/^CONTA-/.test(String(perfil.convite||''))){ try{ const cv=await fdb.doc('convites/'+perfil.convite).get(); const t=cv.exists&&cv.data().dados; if(t) window.__CTX.implantacao=JSON.parse(t); }catch(x){ console.warn('[implantação]',x); } }
     window.__DB={collection:n=>fdb.collection('users/'+u.uid+'/'+n)};
     window.__onCfg=cfg=>{ if(!perfil) return; const n=String(cfg.nome||'').trim().slice(0,80), w=String(cfg.whats||'').trim().slice(0,25); if(n&&(n!==perfil.nome||w!==perfil.whatsapp)){ perfil.nome=n; perfil.whatsapp=w; fdb.doc('perfis/'+u.uid).update({nome:n,whatsapp:w}).catch(()=>{}); } };
     A.hidden=true; const bt=document.getElementById('boot'); if(bt) bt.style.display='';
@@ -222,6 +224,7 @@ window.ADMINS=['emillynamorim.ass@gmail.com'];
     setAtivo:(uid,v)=>fdb.doc('perfis/'+uid).update({ativo:!!v}),
     criarConvite:(c,plano,versao)=>fdb.doc('convites/'+c).set({ativo:true,criadoEm:hojeISO(),plano:['escritorio','comunidade'].includes(plano)?plano:'mentoria',versao:versao==='completo'?'completo':'padrao'}),
     criarConta:d=>criarContaAdmin(d),
+    setDadosConta:(id,texto)=>fdb.doc('convites/'+id).update({dados:String(texto||'')}),
     setPlano:(uid,p)=>fdb.doc('perfis/'+uid).update({plano:['escritorio','comunidade'].includes(p)?p:'mentoria'}),
     setVersao:(uid,v)=>fdb.doc('perfis/'+uid).update({versao:v==='completo'?'completo':'padrao'}),
     setRobo:(uid,v)=>fdb.doc('perfis/'+uid).update({robo:!!v}),
@@ -9966,6 +9969,14 @@ async function apagarPropostaEA(id){
         document.getElementById('ea-boot-msg').innerHTML = 'Não consegui buscar seus dados na nuvem agora.<br><br><button onclick="location.reload()" style="padding:8px 14px;border-radius:8px;border:1.5px solid #574135;background:#fff;color:#574135;font-weight:700;cursor:pointer">Tentar de novo</button>';
         return; // não abre o app vazio por cima dos seus dados
       }
+      // Implantação: o escritório chega montado (marca, serviços, processos...) no primeiro acesso. Só preenche o que ainda não existe.
+      try {
+        const imp = window.__CTX && !window.__CTX.isAdmin && window.__CTX.implantacao;
+        if (imp && typeof imp === 'object' && !cache.has('ea_implantacao')){
+          Object.keys(imp).filter(k => k.startsWith('ea_') && k !== 'ea_implantacao' && !cache.has(k)).forEach(k => { const v = imp[k]; EAStore.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); });
+          EAStore.setItem('ea_implantacao', JSON.stringify({em: new Date().toISOString(), versao: String(imp._versao || '')}));
+        }
+      } catch(e){ console.warn('[implantação]', e); }
       iniciarApp();
       const b = document.getElementById('ea-boot'); if (b) b.remove();
     });
