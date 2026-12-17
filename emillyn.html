@@ -492,6 +492,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <div class="nav-item" onclick="showPage('agenda',this)">📆 Agenda</div>
     <div class="nav-item" onclick="showPage('clientes',this)">🏢 Clientes</div>
     <div class="nav-item" onclick="showPage('servicos',this)">💼 Serviços</div>
+    <!--@P--><div class="nav-item" onclick="showPage('alunas',this)">🎓 Alunas <span id="al-nav-novos" style="display:none;background:var(--pink);color:#fff;border-radius:99px;font-size:9px;padding:1px 6px;margin-left:auto"></span></div><!--@/P-->
   </div>
   <div class="nav-group">
     <div class="nav-label">Conteúdo</div>
@@ -760,6 +761,38 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div style="display:flex;align-items:center;gap:8px;padding:0 0 12px;overflow-x:auto;white-space:nowrap" id="cli-mes-bar"></div>
   <div id="clientes-container"></div>
 </div>
+
+<!--@P-->
+<!-- ALUNAS E CLIENTES (só no escritório da Emillyn) -->
+<div id="page-alunas" class="page">
+  <div class="page-header">
+    <div class="page-header-left"><h2>🎓 Alunas e clientes</h2><p>Todo mundo que já comprou contigo, por serviço e status, com o briefing do GPS</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost btn-sm" onclick="alCopiarLinkBriefing()">🔗 Copiar link do briefing</button>
+      <button class="btn btn-primary btn-sm" onclick="alEditar(null)">+ Nova aluna</button>
+    </div>
+  </div>
+  <div id="al-cards" class="cards cards-4" style="margin-bottom:14px"></div>
+  <div class="section" id="al-briefings"></div>
+  <div class="section" style="margin-top:14px">
+    <div class="section-title"><span>👩‍💻 Alunas e clientes</span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="al-cats"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <input id="al-busca" type="search" placeholder="Buscar por nome, @ ou telefone" oninput="alRender()" style="flex:1;min-width:200px;border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px">
+      <select id="al-f-status" onchange="alRender()" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:7px 10px;font-size:13px">
+        <option value="">Todos os status</option>
+        <option value="ativa">🟢 Ativa</option>
+        <option value="concluida">✅ Concluída</option>
+        <option value="pausada">⏸️ Pausada</option>
+        <option value="cancelada">✖️ Cancelada</option>
+      </select>
+      <span id="al-contagem" style="font-size:12px;color:var(--gray)"></span>
+    </div>
+    <div id="al-lista"></div>
+  </div>
+  <div id="al-fundo" style="display:none" onclick="alFechar()"></div>
+</div>
+<!--@/P-->
 
 <!-- CONTEÚDO (Instagram + Editorial) -->
 <div id="page-conteudo" class="page">
@@ -2519,6 +2552,7 @@ function showPage(id, el) {
   if (id === 'robo') renderRobo();
   if (id === 'pesquisa') renderPesquisa();
   if (id === 'processos' && window.EA_GENERICO) renderProcessos();
+  /*@P*/ if (id === 'alunas') alAbrirPagina(); /*@/P*/
 }
 
 // ============================================================
@@ -8643,6 +8677,198 @@ function pqiRender(){
   }
   box.innerHTML = h;
 }
+
+// (já dentro do bloco pessoal que começa antes da Pesquisa)
+// ===== Alunas e clientes + briefings do GPS (Firebase, coleção briefings_gps) — só no escritório da Emillyn =====
+const AL_KEY = 'ea_alunas';
+const AL_LINK_BRIEFING = 'https://emillynamorim-ass.github.io/escritorio/briefing-gps.html';
+const AL_CATS = [
+  ['gps', '🧭 GPS do Perfil', '#1d4ed8', '#dbeafe'],
+  ['consultoria', '💰 Consultoria de Monetização', '#047857', '#d1fae5'],
+  ['mentoria', '🎯 Mentoria', '#6d28d9', '#ede9fe'],
+  ['best', '🎀 Desafio Best Criadora', '#be185d', '#fce7f3'],
+  ['jornada', '✨ Jornada Criativa', '#b45309', '#fef3c7'],
+  ['social', '📱 Social media / gerenciamento', '#0e7490', '#cffafe'],
+  ['escritorio', '🏢 Escritório', '#57534e', '#f5f5f4'],
+  ['infoproduto', '📚 Infoproduto', '#9a3412', '#ffedd5'],
+  ['outro', '📌 Outro', '#6b7280', '#f3f4f6']
+];
+const AL_STATUS = { ativa: ['🟢 Ativa', '#047857', '#d1fae5'], concluida: ['✅ Concluída', '#1d4ed8', '#dbeafe'], pausada: ['⏸️ Pausada', '#b45309', '#fef3c7'], cancelada: ['✖️ Cancelada', '#6b7280', '#f3f4f6'] };
+let alCat = '', alBriefings = null, alBrErro = '';
+if (typeof EA_KEYS !== 'undefined' && !EA_KEYS.includes(AL_KEY)) EA_KEYS.push(AL_KEY);
+function alGet(){ try { return JSON.parse(EAStore.getItem(AL_KEY) || '[]') || []; } catch(e){ return []; } }
+function alSet(a){ EAStore.setItem(AL_KEY, JSON.stringify(a)); }
+function alCatInfo(k){ return AL_CATS.find(c => c[0] === k) || AL_CATS[AL_CATS.length - 1]; }
+function alTel(t){ let d = String(t || '').replace(/\D/g, ''); if (d && d.length <= 11) d = '55' + d; return d; }
+function alIg(s){ return String(s || '').trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').toLowerCase(); }
+function alData(d){ return d ? formatDate(d) : ''; }
+function alBadge(txt, cor, bg){ return '<span style="background:' + bg + ';color:' + cor + ';border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">' + txt + '</span>'; }
+function alAbrirPagina(){ alRender(); alCarregarBriefings(); }
+function alCopiarLinkBriefing(){ copiarTextoEA(AL_LINK_BRIEFING); }
+
+// ---- Briefings (Firebase) ----
+async function alCarregarBriefings(){
+  if (!pqiFirebaseOk()){ alBrErro = 'site'; alBriefings = []; alRenderBriefings(); return; }
+  alBrErro = ''; alBriefings = null; alRenderBriefings();
+  try {
+    const snap = await firebase.firestore().collection('briefings_gps').get();
+    alBriefings = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+  } catch(e){ alBrErro = e.message || String(e); alBriefings = []; }
+  alRenderBriefings(); alRenderCards();
+}
+function alBrDados(b){ try { return JSON.parse(b.dados || '{}'); } catch(e){ return { secoes: [] }; } }
+function alBrResp(b, id){ for (const s of (alBrDados(b).secoes || [])) for (const q of s.q || []) if (q[0] === id) return q[2]; return ''; }
+function alAlunaDoBriefing(b){ const ig = alIg(b.instagram); return alGet().find(a => a.briefingId === b.id) || (ig && ig !== '-' ? alGet().find(a => alIg(a.instagram) === ig) : null); }
+function alRenderBriefings(){
+  const box = document.getElementById('al-briefings'); if (!box) return;
+  const novos = (alBriefings || []).filter(b => !b.visto).length;
+  const nav = document.getElementById('al-nav-novos'); if (nav){ nav.style.display = novos ? 'inline-block' : 'none'; nav.textContent = novos; }
+  let h = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>📝 Briefings do GPS <span style="font-size:11px;color:var(--gray);font-weight:400">respostas do formulário</span></span>' +
+    '<span style="display:flex;gap:6px"><a class="btn btn-ghost btn-sm" href="' + AL_LINK_BRIEFING + '" target="_blank" rel="noopener">Ver formulário</a><button class="btn btn-ghost btn-sm" onclick="alCarregarBriefings()">🔄 Atualizar</button></span></div>';
+  if (alBrErro === 'site') h += '<p style="font-size:12px;color:var(--gray)">As respostas ficam no Firebase. Abre o escritório pelo site, logada, pra ver.</p>';
+  else if (alBrErro) h += '<p style="font-size:12px;color:#b3261e">Não consegui ler os briefings: ' + pqEsc(alBrErro) + (/permission/i.test(alBrErro) ? '<br>Falta publicar a regra nova (briefings_gps) no Firebase.' : '') + '</p>';
+  else if (!alBriefings) h += '<p style="font-size:12px;color:var(--gray)">Carregando…</p>';
+  else if (!alBriefings.length) h += '<p style="font-size:12px;color:var(--gray)">Nenhum briefing ainda. Manda o link pra aluna depois que ela comprar o GPS (botão "Copiar link do briefing").</p>';
+  else {
+    h += '<div style="overflow-x:auto"><table class="crm-table" style="width:100%;font-size:12px"><thead><tr><th>Quando</th><th>Quem</th><th>Nicho · objetivo</th><th>Aluna</th><th></th></tr></thead><tbody>' +
+      alBriefings.map(b => {
+        const al = alAlunaDoBriefing(b);
+        const ig = b.instagram && b.instagram !== '-' ? '<a href="https://instagram.com/' + encodeURIComponent(b.instagram) + '" target="_blank" rel="noopener" style="color:var(--gray)">@' + pqEsc(b.instagram) + '</a>' : '';
+        return '<tr style="' + (b.visto ? '' : 'background:#fff8f3') + '"><td style="white-space:nowrap">' + (b.visto ? '' : '<span class="today-marker" style="margin:0 4px 0 0">NOVO</span>') + pqiQuando(b.criadoEm) + '</td>' +
+          '<td><b>' + pqEsc(b.nome) + '</b><br>' + ig + '</td>' +
+          '<td>' + pqEsc(alBrResp(b, 'nicho')) + '<br><span style="color:var(--gray)">' + pqEsc(alBrResp(b, 'objetivo')) + '</span></td>' +
+          '<td>' + (al ? alBadge('✓ ' + pqEsc(al.nome.split(' ')[0]), '#047857', '#d1fae5') : '<button class="btn btn-ghost btn-sm" onclick="alVirarAluna(\'' + b.id + '\')">➕ Virar aluna</button>') + '</td>' +
+          '<td style="white-space:nowrap"><button class="btn btn-primary btn-sm" onclick="alVerBriefing(\'' + b.id + '\')">Ver respostas</button> ' +
+          '<a class="btn btn-ghost btn-sm" href="https://wa.me/' + alTel(b.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  box.innerHTML = h;
+}
+function alBriefingTexto(b){
+  const d = alBrDados(b);
+  return 'BRIEFING GPS DO PERFIL · ' + b.nome + ' (@' + b.instagram + ') · ' + pqiQuando(b.criadoEm) + '\n\n' +
+    (d.secoes || []).map(s => '== ' + s.t.toUpperCase() + ' ==\n' + (s.q || []).map(q => q[1] + '\n→ ' + (q[2] || '—')).join('\n\n')).join('\n\n');
+}
+function alVerBriefing(id){
+  const b = (alBriefings || []).find(x => x.id === id); if (!b) return;
+  const d = alBrDados(b), al = alAlunaDoBriefing(b);
+  let h = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px"><div><div style="font-size:11px;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Briefing GPS · ' + pqiQuando(b.criadoEm) + '</div>' +
+    '<h3 style="font-size:22px;color:var(--brown);margin:2px 0">' + pqEsc(b.nome) + '</h3><div style="font-size:12px;color:var(--gray)">@' + pqEsc(b.instagram) + ' · WhatsApp ' + pqEsc(b.whatsapp) + '</div></div>' +
+    '<button class="btn btn-ghost btn-sm" onclick="alFechar()">✕</button></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px">' +
+      '<button class="btn btn-ghost btn-sm" onclick="copiarTextoEA(alBriefingTexto((alBriefings||[]).find(x=>x.id===\'' + b.id + '\')))">📋 Copiar tudo</button>' +
+      '<a class="btn btn-ghost btn-sm" href="https://wa.me/' + alTel(b.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a>' +
+      (al ? '<button class="btn btn-ghost btn-sm" onclick="alEditar(\'' + al.id + '\')">🎓 Ver aluna</button>' : '<button class="btn btn-primary btn-sm" onclick="alVirarAluna(\'' + b.id + '\')">➕ Virar aluna</button>') +
+    '</div>';
+  (d.secoes || []).forEach(s => {
+    h += '<div style="margin-top:16px"><div style="font-size:12px;font-weight:800;color:var(--pink-dark,#b4566a);text-transform:uppercase;letter-spacing:.6px;border-bottom:1.5px solid #f0e8e4;padding-bottom:4px;margin-bottom:6px">' + pqEsc(s.t) + '</div>' +
+      (s.q || []).map(q => '<div style="padding:7px 0;border-bottom:1px dashed #f0e8e4"><div style="font-size:11.5px;color:var(--gray);font-weight:600">' + pqEsc(q[1]) + '</div><div style="font-size:13px;color:var(--brown);white-space:pre-wrap;margin-top:2px">' + (q[2] ? pqEsc(q[2]) : '<span style="color:#c4b5ab">—</span>') + '</div></div>').join('') + '</div>';
+  });
+  alAbrirJanela(h);
+  if (!b.visto){
+    b.visto = true; alRenderBriefings(); alRenderCards();
+    try { firebase.firestore().collection('briefings_gps').doc(b.id).update({ visto: true }).catch(e => console.warn('visto não salvo', e)); } catch(e){}
+  }
+}
+function alVirarAluna(id){
+  const b = (alBriefings || []).find(x => x.id === id); if (!b) return;
+  if (alAlunaDoBriefing(b)){ showToast('Ela já está nas alunas', 'success'); return; }
+  const lista = alGet();
+  const nova = { id: 'al' + Date.now(), nome: String(b.nome || '').trim(), instagram: b.instagram && b.instagram !== '-' ? b.instagram : '', whatsapp: b.whatsapp || '',
+    categoria: 'gps', status: 'ativa', inicio: ymdLocal(new Date()), fim: '', valor: '', obs: '', briefingId: b.id, criadoEm: Date.now() };
+  lista.unshift(nova); alSet(lista);
+  showToast('🎓 ' + nova.nome.split(' ')[0] + ' entrou nas alunas', 'success');
+  alRender(); alRenderBriefings(); alEditar(nova.id);
+}
+
+// ---- Lista de alunas ----
+function alFiltradas(){
+  const busca = normEA((document.getElementById('al-busca') || {}).value || '');
+  const st = (document.getElementById('al-f-status') || {}).value || '';
+  const ordem = { ativa: 0, pausada: 1, concluida: 2, cancelada: 3 };
+  return alGet().filter(a => (!alCat || a.categoria === alCat) && (!st || a.status === st) &&
+      (!busca || normEA(a.nome).includes(busca) || normEA(a.instagram).includes(busca) || (busca.length >= 4 && String(a.whatsapp || '').replace(/\D/g, '').includes(busca))))
+    .sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9) || String(b.inicio || '').localeCompare(String(a.inicio || '')));
+}
+function alRenderCards(){
+  const box = document.getElementById('al-cards'); if (!box) return;
+  const t = alGet(), ativas = t.filter(a => a.status === 'ativa').length;
+  const novos = (alBriefings || []).filter(b => !b.visto).length;
+  const porCat = {}; t.forEach(a => { porCat[a.categoria] = (porCat[a.categoria] || 0) + 1; });
+  const top = Object.entries(porCat).sort((a, b) => b[1] - a[1])[0];
+  box.innerHTML = '<div class="card card-green"><div class="card-label">Ativas agora</div><div class="card-value">' + ativas + '</div></div>' +
+    '<div class="card"><div class="card-label">Total (já tive + tenho)</div><div class="card-value">' + t.length + '</div></div>' +
+    '<div class="card card-blue"><div class="card-label">Briefings novos</div><div class="card-value">' + novos + '</div><div class="card-sub">' + (alBriefings ? (alBriefings.length + ' no total') : '') + '</div></div>' +
+    '<div class="card card-yellow"><div class="card-label">Serviço que mais vende</div><div class="card-value" style="font-size:14px">' + (top ? pqEsc(alCatInfo(top[0])[1]) + ' (' + top[1] + ')' : '—') + '</div></div>';
+}
+function alRender(){
+  alRenderCards();
+  const cats = document.getElementById('al-cats');
+  if (cats){
+    const t = alGet();
+    const chip = (k, txt, n) => '<button onclick="alCat=\'' + k + '\';alRender()" style="padding:4px 12px;border-radius:20px;border:1.5px solid ' + (alCat === k ? 'var(--brown)' : '#e8ddd8') + ';font-size:11px;font-weight:700;cursor:pointer;background:' + (alCat === k ? 'var(--brown)' : 'white') + ';color:' + (alCat === k ? 'white' : 'var(--gray)') + '">' + txt + ' <span style="opacity:.7">' + n + '</span></button>';
+    cats.innerHTML = chip('', 'Todas', t.length) + AL_CATS.filter(c => t.some(a => a.categoria === c[0]) || alCat === c[0]).map(c => chip(c[0], c[1], t.filter(a => a.categoria === c[0]).length)).join('');
+  }
+  const box = document.getElementById('al-lista'); if (!box) return;
+  const lista = alFiltradas();
+  const cont = document.getElementById('al-contagem'); if (cont) cont.textContent = lista.length + ' de ' + alGet().length;
+  if (!alGet().length){ box.innerHTML = '<div style="text-align:center;padding:36px;color:var(--gray)"><div style="font-size:32px;margin-bottom:8px">🎓</div><p style="font-size:13px">Ainda não tem ninguém aqui. Clica em <b>+ Nova aluna</b> ou transforma um briefing em aluna.</p></div>'; return; }
+  if (!lista.length){ box.innerHTML = '<p style="font-size:13px;color:var(--gray);padding:12px 0">Ninguém encontrado com esse filtro.</p>'; return; }
+  box.innerHTML = '<div style="overflow-x:auto"><table class="crm-table" style="width:100%;font-size:12px"><thead><tr><th>Quem</th><th>Serviço</th><th>Status</th><th>Período</th><th>Valor</th><th></th></tr></thead><tbody>' +
+    lista.map(a => {
+      const c = alCatInfo(a.categoria), s = AL_STATUS[a.status] || AL_STATUS.ativa;
+      const ig = a.instagram ? '<a href="https://instagram.com/' + encodeURIComponent(alIg(a.instagram)) + '" target="_blank" rel="noopener" style="color:var(--gray)" onclick="event.stopPropagation()">@' + pqEsc(alIg(a.instagram)) + '</a>' : '';
+      return '<tr style="cursor:pointer" onclick="alEditar(\'' + a.id + '\')"><td><b>' + pqEsc(a.nome) + '</b><br>' + ig + '</td>' +
+        '<td>' + alBadge(pqEsc(c[1]), c[2], c[3]) + '</td><td>' + alBadge(s[0], s[1], s[2]) + '</td>' +
+        '<td style="white-space:nowrap">' + (alData(a.inicio) || '—') + (a.fim ? ' a ' + alData(a.fim) : '') + '</td>' +
+        '<td style="white-space:nowrap">' + (a.valor ? pqEsc(a.valor) : '') + '</td>' +
+        '<td style="white-space:nowrap" onclick="event.stopPropagation()">' +
+          (a.whatsapp ? '<a class="btn btn-ghost btn-sm" href="https://wa.me/' + alTel(a.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a> ' : '') +
+          (a.briefingId ? '<button class="btn btn-ghost btn-sm" onclick="alVerBriefing(\'' + a.briefingId + '\')">📝 Briefing</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+function alEditar(id){
+  const a = id ? alGet().find(x => x.id === id) : { id: '', nome: '', instagram: '', whatsapp: '', categoria: alCat || 'gps', status: 'ativa', inicio: ymdLocal(new Date()), fim: '', valor: '', obs: '', briefingId: '' };
+  if (!a) return;
+  const inp = (k, lbl, tipo, ph) => '<div class="form-group"><label>' + lbl + '</label><input id="al-e-' + k + '" type="' + (tipo || 'text') + '" value="' + eaEsc(a[k] || '') + '" placeholder="' + (ph || '') + '"></div>';
+  const h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:20px;color:var(--brown)">' + (id ? '🎓 ' + pqEsc(a.nome) : '+ Nova aluna') + '</h3><button class="btn btn-ghost btn-sm" onclick="alFechar()">✕</button></div>' +
+    '<div class="form-grid form-grid-2">' + inp('nome', 'Nome') + inp('instagram', 'Instagram', 'text', '@perfil') + inp('whatsapp', 'WhatsApp', 'tel', '47999999999') + inp('valor', 'Valor pago', 'text', 'R$497,90 em 2x') +
+    '<div class="form-group"><label>Serviço</label><select id="al-e-categoria">' + AL_CATS.map(c => '<option value="' + c[0] + '"' + (a.categoria === c[0] ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select></div>' +
+    '<div class="form-group"><label>Status</label><select id="al-e-status">' + Object.entries(AL_STATUS).map(([k, v]) => '<option value="' + k + '"' + (a.status === k ? ' selected' : '') + '>' + v[0] + '</option>').join('') + '</select></div>' +
+    inp('inicio', 'Começou em', 'date') + inp('fim', 'Termina / terminou em', 'date') + '</div>' +
+    '<div class="form-group" style="margin-top:8px"><label>Observações</label><textarea id="al-e-obs" rows="4" style="width:100%">' + eaEsc(a.obs || '') + '</textarea></div>' +
+    (a.briefingId ? '<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="alVerBriefing(\'' + a.briefingId + '\')">📝 Ver briefing dela</button>' : '') +
+    '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px">' + (id ? '<button class="btn btn-ghost btn-sm" style="color:#ef4444" onclick="alRemover(\'' + id + '\')">🗑 Remover</button>' : '<span></span>') +
+    '<span style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="alFechar()">Cancelar</button><button class="btn btn-primary btn-sm" onclick="alSalvar(\'' + (id || '') + '\')">Salvar</button></span></div>';
+  alAbrirJanela(h);
+  setTimeout(() => { const n = document.getElementById('al-e-nome'); if (n && !id) n.focus(); }, 50);
+}
+function alSalvar(id){
+  const v = k => { const el = document.getElementById('al-e-' + k); return el ? el.value.trim() : ''; };
+  if (!v('nome')){ showToast('Coloca o nome dela', 'error'); return; }
+  const lista = alGet();
+  let a = id ? lista.find(x => x.id === id) : null;
+  if (!a){ a = { id: 'al' + Date.now(), briefingId: '', criadoEm: Date.now() }; lista.unshift(a); }
+  ['nome', 'whatsapp', 'categoria', 'status', 'inicio', 'fim', 'valor', 'obs'].forEach(k => a[k] = v(k));
+  a.instagram = alIg(v('instagram'));
+  alSet(lista); alFechar(); alRender(); alRenderBriefings();
+  showToast('Salvo 🤍', 'success');
+}
+async function alRemover(id){
+  const a = alGet().find(x => x.id === id); if (!a) return;
+  if (!(await pedirOk('Remover ' + a.nome + ' da lista de alunas? O briefing dela continua guardado.', 'Remover'))) return;
+  alSet(alGet().filter(x => x.id !== id)); alFechar(); alRender(); alRenderBriefings();
+}
+function alAbrirJanela(h){
+  const f = document.getElementById('al-fundo'); if (!f) return;
+  f.style.cssText = 'display:flex;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:900;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow-y:auto';
+  f.innerHTML = '<div onclick="event.stopPropagation()" style="background:var(--white,#fff);border-radius:14px;padding:22px;width:680px;max-width:100%;box-shadow:0 8px 40px rgba(0,0,0,.18)">' + h + '</div>';
+  f.scrollTop = 0;
+}
+function alFechar(){ const f = document.getElementById('al-fundo'); if (f){ f.style.display = 'none'; f.innerHTML = ''; } }
+document.addEventListener('keydown', e => { const f = document.getElementById('al-fundo'); if (e.key === 'Escape' && f && f.style.display !== 'none' && !document.querySelector('.modal-overlay.open')) alFechar(); });
+// Contador de briefings novos no menu, mesmo sem abrir a página
+setTimeout(() => { try { if (pqiFirebaseOk()) alCarregarBriefings(); } catch(e){} }, 4000);
 
 // ===== Aula de permuta na Lucradiva (16/12): quem fez o guia (leads_isca, isca 'aula-permuta') =====
 const PQA_TXT = {

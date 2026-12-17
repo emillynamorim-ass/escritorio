@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Briefing · GPS do Perfil · Emillyn Amorim</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F3EEE6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --creme:#F3EEE6; --papel:#FBF8F3; --areia:#EFE8DE; --linha:#E4DBCF;
+    --cafe:#231A17; --taupe:#857770; --texto:#4d413c;
+    --rose:#B4566A; --rose-esc:#8F3F52; --rose-suave:#F1E0E0; --rose-claro:#D98A98;
+    --verde:#4A7A58; --verde-s:#E1EBDF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--creme);color:var(--cafe);font-family:'Manrope',system-ui,sans-serif;font-size:15px;line-height:1.5;
+       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);min-height:100vh}
+  button{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+  .wrap{max-width:560px;margin:0 auto;padding:0 18px 56px}
+  .serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+  em{font-style:italic;color:var(--rose)}
+  .rotulo{font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--taupe)}
+  .capa{text-align:center;padding:40px 0 10px}
+  .capa h1{font-size:46px;line-height:1;margin:10px 0 14px}
+  .capa p{color:var(--texto);font-size:15px;max-width:440px;margin:0 auto 10px}
+  .pills{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 24px}
+  .pill{font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--papel);border:1px solid var(--linha)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;border-radius:12px;padding:14px 20px;
+       background:var(--rose);color:#fff;border:0;cursor:pointer;min-height:50px;transition:background .2s}
+  .btn:hover{background:var(--rose-esc)}
+  .btn:disabled{background:#d8c9c4;cursor:not-allowed}
+  .btn.cheio{width:100%}
+  .btn.sec{background:transparent;color:var(--cafe);border:1px solid var(--linha)}
+  .barra{height:6px;background:var(--areia);border-radius:99px;overflow:hidden;margin:26px 0 8px}
+  .barra i{display:block;height:100%;width:0;background:var(--rose);border-radius:99px;transition:width .35s}
+  .passo-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:12.5px;color:var(--taupe);font-weight:600}
+  .secao{background:var(--papel);border:1px solid var(--linha);border-radius:22px;padding:24px 20px}
+  .secao h2{font-size:32px;line-height:1.05;margin:4px 0 4px}
+  .secao .sub{color:var(--taupe);font-size:13.5px;margin-bottom:8px}
+  .q{padding:18px 0;border-top:1px solid var(--linha)}
+  .q:first-of-type{border-top:0}
+  .q label.t{display:block;font-weight:700;font-size:15px;margin-bottom:4px}
+  .q label.t b{color:var(--rose)}
+  .q .aj{color:var(--taupe);font-size:12.5px;margin-bottom:8px}
+  .campo{width:100%;font:inherit;font-size:16px;background:var(--creme);border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;color:var(--cafe)}
+  .campo:focus{outline:none;border-color:var(--rose)}
+  textarea.campo{min-height:92px;resize:vertical}
+  .ops{display:grid;gap:7px;margin-top:6px}
+  .op{display:flex;gap:10px;align-items:center;background:var(--creme);border:1.5px solid var(--linha);border-radius:12px;padding:11px 13px;cursor:pointer;font-size:14.5px;font-weight:500}
+  .op input{accent-color:var(--rose);width:17px;height:17px;flex:none}
+  .op:has(input:checked){background:var(--rose-suave);border-color:var(--rose)}
+  .escala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+  .escala .op{justify-content:center;padding:12px 0}
+  .escala-leg{display:flex;justify-content:space-between;font-size:11.5px;color:var(--taupe);margin-top:6px}
+  .q.erro .campo,.q.erro .op{border-color:#c0392b}
+  .q .msg-erro{color:#c0392b;font-size:12.5px;font-weight:600;margin-top:6px}
+  .acoes{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
+  .nota-fim{background:var(--verde-s);border-radius:14px;padding:14px 16px;font-size:13.5px;color:var(--texto);margin-top:16px}
+  .nota-fim ol{margin:8px 0 0 18px}
+  .aviso{background:#fbeaea;border:1px solid #e8c2c2;color:#8f2f2f;border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:14px}
+  .fim{text-align:center;padding:60px 0 20px}
+  .fim h1{font-size:44px;line-height:1.02;margin:10px 0 14px}
+  .fim p{color:var(--texto);max-width:420px;margin:0 auto 10px}
+  .rodape{text-align:center;color:var(--taupe);font-size:12px;margin-top:26px}
+  .salvo{font-size:11.5px;color:var(--verde);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="tela-capa" class="capa">
+    <span class="rotulo">GPS do Perfil · Briefing</span>
+    <h1 class="serif">Vamos achar o teu <em>caminho</em> 🧭</h1>
+    <p>O GPS existe pra te mostrar em que ponto você está e pra onde precisa ir. Esse briefing é o começo de tudo: é com ele que eu entendo o seu momento, os seus objetivos e o seu negócio antes de observar o seu perfil.</p>
+    <p>Responde com calma e com sinceridade. Não existe resposta certa, e quanto mais detalhes você me der, mais o seu GPS vai ter a sua cara.</p>
+    <div class="pills"><span class="pill">⏱ uns 15 minutos</span><span class="pill">10 partes</span><span class="pill">💾 salva sozinho</span></div>
+    <button class="btn cheio" onclick="comecar()">Começar meu briefing</button>
+    <p class="rodape">Emillyn Amorim · @emillyn.amorim</p>
+  </section>
+
+  <section id="tela-form" hidden>
+    <div class="barra"><i id="barra"></i></div>
+    <div class="passo-info"><span id="passo-txt"></span><span class="salvo" id="salvo"></span></div>
+    <div class="secao" id="secao"></div>
+    <div id="erro-envio" class="aviso" hidden></div>
+    <div class="acoes">
+      <button class="btn sec" id="btn-voltar" onclick="voltar()">Voltar</button>
+      <button class="btn" id="btn-avancar" onclick="avancar()">Continuar</button>
+    </div>
+  </section>
+
+  <section id="tela-fim" class="fim" hidden>
+    <span class="rotulo">Briefing enviado</span>
+    <h1 class="serif">Recebi tudo! <em>🧭</em></h1>
+    <p>Agora é comigo: nos próximos dias eu vou observar o seu perfil na rotina, stories e feed, pra montar o seu GPS.</p>
+    <p><b>Não esquece de me mandar os prints das métricas no WhatsApp.</b> Logo te chamo pra marcar a nossa reunião 💛</p>
+    <a class="btn cheio" id="btn-whats" target="_blank" rel="noopener" style="margin-top:14px">Mandar meus prints no WhatsApp</a>
+  </section>
+
+</div>
+<script>
+// ============================================================
+//  AJUSTES
+// ============================================================
+const FIREBASE_PROJETO = 'escritorioestrutura';
+const FIREBASE_CHAVE = 'AIzaSyBh0QyuiK8WS2FPpB9eQx8S9rTuNaB5z_E';
+const WHATSAPP = '5547999323070';
+const VERSAO = '2027';
+const RASCUNHO = 'briefing_gps_2027_rascunho';
+
+// Tipos: curta, longa, unica (uma opção), varias (caixas), escala (1 a 5)
+const SECOES = [
+  { t: 'Sobre você e o seu perfil', s: 'Vamos começar pelo básico.', q: [
+    { id: 'nome', p: 'Qual é o seu nome?', tipo: 'curta', ob: 1 },
+    { id: 'instagram', p: 'Qual é o seu @ no Instagram?', a: 'Ex.: @meuperfil', tipo: 'curta', ob: 1 },
+    { id: 'whatsapp', p: 'Seu WhatsApp (com DDD)', a: 'É por ele que vou te mandar a data da reunião e o suporte de 30 dias.', tipo: 'curta', ob: 1, tel: 1 },
+    { id: 'cidade', p: 'Cidade e estado onde você mora', tipo: 'curta', ob: 1 },
+    { id: 'nicho', p: 'Qual é o seu nicho ou segmento?', a: 'Ex.: nail designer, maternidade, confeitaria, moda, fitness...', tipo: 'curta', ob: 1 },
+    { id: 'seguidores', p: 'Quantos seguidores você tem hoje?', tipo: 'curta', ob: 1 },
+    { id: 'tempo_ig', p: 'Há quanto tempo você cria conteúdo no Instagram?', tipo: 'unica', ob: 1, o: ['Menos de 3 meses', '3 a 6 meses', '6 meses a 1 ano', '1 a 2 anos', 'Mais de 2 anos'] },
+    { id: 'frequencia', p: 'Com que frequência você posta hoje?', tipo: 'unica', ob: 1, o: ['Raramente (menos de 1x por semana)', '1 a 2x por semana', '3 a 4x por semana', 'Todos os dias', 'Várias vezes ao dia'] },
+    { id: 'outras_redes', p: 'Além do Instagram, você usa alguma outra rede?', tipo: 'varias', o: ['TikTok', 'YouTube', 'Pinterest', 'Grupo ou canal no WhatsApp', 'Nenhuma', 'Outra'] }
+  ]},
+  { t: 'Seus objetivos', s: 'Isso guia toda a análise.', q: [
+    { id: 'objetivo', p: 'Qual é o seu objetivo principal no Instagram em 2027?', tipo: 'unica', ob: 1, o: ['Vender meu produto ou serviço', 'Ganhar dinheiro com publi, permuta e afiliação', 'Construir autoridade no meu nicho', 'Crescer seguidores e audiência', 'Me tornar influenciadora', 'Outro'] },
+    { id: 'seis_meses', p: 'Onde você quer estar daqui a 6 meses?', a: 'Pode ser em seguidores, faturamento, visibilidade, o que fizer sentido pra você.', tipo: 'longa', ob: 1 },
+    { id: 'fim_2027', p: 'E no fim de 2027?', a: 'Sonha alto aqui 💛', tipo: 'longa', ob: 1 },
+    { id: 'nao_funciona', p: 'O que você sente que não está funcionando no seu perfil hoje?', tipo: 'longa', ob: 1 },
+    { id: 'dificuldade', p: 'Qual é a sua maior dificuldade no Instagram agora?', a: 'Ex.: não saber o que postar, falta de tempo, vergonha de aparecer, engajamento baixo, seguidores que não viram clientes...', tipo: 'longa', ob: 1 }
+  ]},
+  { t: 'Sua zona de genialidade', s: 'Aquilo que você faz melhor que ninguém, e muitas vezes nem percebe. Responde no primeiro pensamento.', q: [
+    { id: 'pedem_ajuda', p: 'Sobre o que as pessoas sempre te pedem ajuda ou conselho?', tipo: 'longa', ob: 1 },
+    { id: 'falaria_horas', p: 'Sobre qual assunto você falaria por horas sem cansar?', tipo: 'longa', ob: 1 },
+    { id: 'facil_pra_mim', p: 'O que é fácil pra você e parece difícil pros outros?', tipo: 'longa', ob: 1 },
+    { id: 'historia', p: 'Tem alguma história da sua vida que te marcou e que você toparia contar no perfil?', a: 'Uma virada, um desafio, uma conquista, um erro que te ensinou muito.', tipo: 'longa' },
+    { id: 'nao_expor', p: 'Tem algo que você NÃO quer expor no perfil?', a: 'Ex.: filhos, relacionamento, casa, rotina. Vou respeitar esses limites no seu plano.', tipo: 'longa' }
+  ]},
+  { t: 'Seu negócio e seus preços', s: 'Aqui eu entendo como você ganha dinheiro hoje. É com isso que monto a sua tabela de sugestão de precificação.', q: [
+    { id: 'vende', p: 'O que você vende hoje? Lista cada produto ou serviço com o preço.', a: 'Ex.: alongamento em gel R$120, manutenção R$90, curso online R$197. Se ainda não vende nada, escreve "ainda não vendo".', tipo: 'longa', ob: 1 },
+    { id: 'faturamento', p: 'Qual é o seu faturamento médio por mês?', tipo: 'unica', ob: 1, o: ['Ainda não faturo', 'Até R$1.000', 'R$1.000 a R$3.000', 'R$3.000 a R$5.000', 'R$5.000 a R$10.000', 'Mais de R$10.000', 'Prefiro não dizer'] },
+    { id: 'do_instagram', p: 'Quanto disso vem do Instagram, mais ou menos?', tipo: 'unica', ob: 1, o: ['Quase nada', 'Menos da metade', 'Mais ou menos metade', 'Mais da metade', 'Quase tudo', 'Não sei dizer'] },
+    { id: 'meta_2027', p: 'Qual é a sua meta de faturamento por mês em 2027?', tipo: 'curta', ob: 1 },
+    { id: 'canal_venda', p: 'Por onde você mais vende?', tipo: 'varias', ob: 1, o: ['Direct do Instagram', 'WhatsApp', 'Link na bio ou site', 'Loja física ou atendimento presencial', 'Indicação', 'Ainda não vendo'] },
+    { id: 'horas_negocio', p: 'Quantas horas por semana você trabalha no seu negócio, contando atendimento?', tipo: 'curta' },
+    { id: 'preco_barato', p: 'Tem algum preço que você sente que cobra barato demais? Qual?', tipo: 'longa' }
+  ]},
+  { t: 'Suas conversas de venda', s: 'Com isso eu monto o seu script de conversas.', q: [
+    { id: 'responde_preco', p: 'Quando alguém te chama perguntando preço, o que você costuma responder? Cola uma mensagem real, se puder.', tipo: 'longa', ob: 1 },
+    { id: 'objecoes', p: 'Quais são as objeções que você mais ouve?', tipo: 'varias', ob: 1, o: ['"Tá caro"', '"Vou pensar"', '"Depois eu te chamo"', '"Preciso falar com meu marido"', 'Some depois de saber o preço', 'Outra'] },
+    { id: 'follow_up', p: 'Você chama de volta quem perguntou e não comprou?', tipo: 'unica', ob: 1, o: ['Sim, sempre', 'Às vezes', 'Não, fico com vergonha', 'Não, nem lembro de fazer'] }
+  ]},
+  { t: 'Publi, permuta e afiliação', s: 'Seu perfil pode gerar dinheiro além do que você vende. Quero entender onde você está nisso.', q: [
+    { id: 'ja_fez', p: 'Você já fez alguma dessas?', tipo: 'varias', ob: 1, o: ['Permuta (produto ou serviço em troca de divulgação)', 'Afiliação (comissão por venda com link ou cupom)', 'Publi paga', 'Ainda não fiz nenhuma'] },
+    { id: 'marcas_feitas', p: 'Se já fez, com quais marcas ou lojas?', tipo: 'longa' },
+    { id: 'marcas_sonho', p: 'Quais 3 marcas você amaria divulgar?', a: 'Podem ser marcas grandes ou lojinhas da sua cidade.', tipo: 'longa' },
+    { id: 'nunca_divulgaria', p: 'O que você nunca divulgaria, nem por dinheiro?', tipo: 'longa' }
+  ]},
+  { t: 'Seu conteúdo e o seu público', s: 'Me ajuda a entender como você cria e o que já funciona.', q: [
+    { id: 'tipo_conteudo', p: 'Que tipo de conteúdo você mais publica?', tipo: 'varias', ob: 1, o: ['Reels', 'Carrosséis', 'Fotos', 'Stories', 'Lives'] },
+    { id: 'mais_resultado', p: 'Qual conteúdo já gerou mais resultado pra você?', a: 'Pode ser um post específico, um tema ou um formato que bombou.', tipo: 'longa' },
+    { id: 'mais_gostou', p: 'Qual conteúdo você mais gostou de fazer, mesmo que não tenha bombado?', tipo: 'longa' },
+    { id: 'publico', p: 'Quem é o seu público ideal? Como você descreveria essa pessoa?', a: 'Pensa em idade, rotina, o que ela busca e o que tira o sono dela.', tipo: 'longa', ob: 1 },
+    { id: 'antes_de_mim', p: 'O que essa pessoa sente ou vive antes de te encontrar?', tipo: 'longa', ob: 1 },
+    { id: 'referencias', p: 'Tem algum perfil que você admira ou usa como referência?', a: 'Pode ser mais de um @, separados por vírgula.', tipo: 'curta' },
+    { id: 'concorrentes', p: 'Tem algum concorrente que você acompanha?', tipo: 'curta' }
+  ]},
+  { t: 'Sua rotina de criação', s: 'Seu calendário de conteúdo precisa caber na sua vida real.', q: [
+    { id: 'tempo_semana', p: 'Quanto tempo por semana você consegue dedicar ao Instagram?', tipo: 'unica', ob: 1, o: ['Menos de 1 hora', '1 a 3 horas', '3 a 5 horas', 'Mais de 5 horas'] },
+    { id: 'dias_gravar', p: 'Em quais dias e horários você consegue gravar?', a: 'Ex.: terça e quinta de manhã, enquanto as crianças estão na escola.', tipo: 'longa', ob: 1 },
+    { id: 'aparecer', p: 'Como você se sente aparecendo em vídeo?', tipo: 'escala', ob: 1, min: 'morro de vergonha', max: 'amo aparecer' },
+    { id: 'ferramentas', p: 'Quais ferramentas você já usa?', tipo: 'varias', ob: 1, o: ['CapCut', 'Canva', 'InShot', 'Edits (do Instagram)', 'ChatGPT ou outra IA', 'Nenhuma', 'Outras'] },
+    { id: 'ajuda', p: 'Você tem alguém que te ajuda com o conteúdo?', tipo: 'unica', ob: 1, o: ['Sim, tenho ajuda', 'Às vezes', 'Não, faço tudo sozinha'] },
+    { id: 'rotina', p: 'Como é a sua rotina hoje?', a: 'Ex.: trabalho CLT, tenho filhos pequenos, atendo o dia todo. Assim eu monto um plano que você consegue cumprir.', tipo: 'longa' }
+  ]},
+  { t: 'Métricas do seu perfil', s: 'Esses números me ajudam a preparar a análise antes da reunião.', q: [
+    { id: 'engajamento', p: 'Você sabe qual é a sua taxa de engajamento?', tipo: 'unica', ob: 1, o: ['Sim, está acima de 5%', 'Sim, está entre 2% e 5%', 'Sim, está abaixo de 2%', 'Não sei calcular'] },
+    { id: 'mais_views', p: 'Qual foi o seu conteúdo com mais visualizações até hoje?', a: 'Me conta o tema ou descreve o que era.', tipo: 'longa' },
+    { id: 'conta_prof', p: 'Seu perfil está como conta profissional (comercial ou criador de conteúdo)?', tipo: 'unica', ob: 1, o: ['Sim, é perfil profissional', 'Não, é perfil pessoal', 'Não sei'] }
+  ], fim: '📲 <b>Depois de enviar, me manda no WhatsApp os prints das suas métricas:</b><ol><li>Visão geral dos últimos 30 dias (visualizações, contas alcançadas e interações)</li><li>Público: idade, gênero, cidades e horários em que seus seguidores mais ficam online</li><li>Seus conteúdos com mais visualizações nos últimos 90 dias</li><li>Um print do seu perfil aberto, do jeito que ele está hoje</li></ol>Se não souber onde achar, é só me chamar que eu te mostro 💛' },
+  { t: 'Só mais algumas perguntas 🌸', s: 'Essas respostas me ajudam a entender quem me contrata e a melhorar o meu trabalho.', q: [
+    { id: 'conheceu', p: 'Como você me conheceu?', tipo: 'unica', ob: 1, o: ['Instagram (@emillyn.amorim)', 'Indicação de amiga', 'Aula ou comunidade de outra mentora', 'Grupo do WhatsApp', 'YouTube', 'TikTok', 'Outra forma'] },
+    { id: 'indicou', p: 'Se foi por indicação, quem te indicou?', tipo: 'curta' },
+    { id: 'vou_fazer', p: 'Qual foi o ponto que te fez dizer "vou fazer"?', tipo: 'longa', ob: 1 },
+    { id: 'impede', p: 'O que normalmente te impede de investir em serviços assim?', a: 'Preço, tempo, dúvida se funciona, medo de não aplicar... pode ser honesta!', tipo: 'longa', ob: 1 },
+    { id: 'investiu', p: 'Você já investiu em algum serviço de Instagram antes? Se sim, qual?', a: 'Ex.: mentoria, curso, gestão de perfil. Se não, escreve "não".', tipo: 'curta', ob: 1 },
+    { id: 'espera', p: 'O que você espera que o GPS do Perfil mude no seu Instagram e no seu negócio?', a: 'Pode ser prático (mais vendas, primeira publi) ou emocional (clareza, confiança). O que vier do coração.', tipo: 'longa', ob: 1 },
+    { id: 'antes_depois', p: 'Posso usar o seu antes e depois como resultado no meu perfil?', tipo: 'unica', ob: 1, o: ['Sim, pode marcar meu @', 'Sim, mas sem mostrar meu @', 'Prefiro que não'] },
+    { id: 'mais_algo', p: 'Tem mais alguma coisa que você quer que eu saiba?', tipo: 'longa' }
+  ]}
+];
+
+let passo = 0;
+let resp = {};
+try { resp = JSON.parse(localStorage.getItem(RASCUNHO) || '{}') || {}; } catch (e) { resp = {}; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function comecar() {
+  $('tela-capa').hidden = true; $('tela-form').hidden = false;
+  render(); window.scrollTo({ top: 0 });
+}
+function guardar() {
+  try { localStorage.setItem(RASCUNHO, JSON.stringify(resp)); $('salvo').textContent = '💾 salvo neste celular'; } catch (e) {}
+}
+function campoHtml(q) {
+  const v = resp[q.id];
+  if (q.tipo === 'curta') return '<input class="campo" id="f-' + q.id + '" ' + (q.tel ? 'type="tel" inputmode="tel"' : 'type="text"') + ' maxlength="300" value="' + esc(v || '') + '" oninput="resp[\'' + q.id + '\']=this.value;guardar()">';
+  if (q.tipo === 'longa') return '<textarea class="campo" id="f-' + q.id + '" maxlength="3000" oninput="resp[\'' + q.id + '\']=this.value;guardar()">' + esc(v || '') + '</textarea>';
+  if (q.tipo === 'escala') {
+    let h = '<div class="escala">';
+    for (let i = 1; i <= 5; i++) h += '<label class="op"><input type="radio" name="f-' + q.id + '" value="' + i + '"' + (String(v) === String(i) ? ' checked' : '') + ' onchange="resp[\'' + q.id + '\']=\'' + i + '\';guardar()"> ' + i + '</label>';
+    return h + '</div><div class="escala-leg"><span>1 = ' + esc(q.min) + '</span><span>5 = ' + esc(q.max) + '</span></div>';
+  }
+  const varias = q.tipo === 'varias';
+  const sel = varias ? (Array.isArray(v) ? v : []) : v;
+  return '<div class="ops">' + q.o.map((o, i) => {
+    const marcado = varias ? sel.includes(o) : sel === o;
+    return '<label class="op"><input type="' + (varias ? 'checkbox' : 'radio') + '" name="f-' + q.id + '" data-i="' + i + '"' + (marcado ? ' checked' : '') + ' onchange="marcar(\'' + q.id + '\',' + i + ',this.checked)"> ' + esc(o) + '</label>';
+  }).join('') + '</div>';
+}
+function acharQ(id) { for (const s of SECOES) for (const q of s.q) if (q.id === id) return q; }
+function marcar(id, i, on) {
+  const q = acharQ(id), o = q.o[i];
+  if (q.tipo === 'varias') {
+    let a = Array.isArray(resp[id]) ? resp[id].slice() : [];
+    a = on ? a.concat(a.includes(o) ? [] : [o]) : a.filter(x => x !== o);
+    resp[id] = a;
+  } else resp[id] = o;
+  guardar();
+}
+function render() {
+  const s = SECOES[passo];
+  $('barra').style.width = Math.round(passo / SECOES.length * 100) + '%';
+  $('passo-txt').textContent = 'Parte ' + (passo + 1) + ' de ' + SECOES.length;
+  let h = '<span class="rotulo">Parte ' + (passo + 1) + '</span><h2 class="serif">' + esc(s.t) + '</h2><p class="sub">' + esc(s.s) + '</p>';
+  s.q.forEach(q => {
+    h += '<div class="q" id="q-' + q.id + '"><label class="t" for="f-' + q.id + '">' + esc(q.p) + (q.ob ? ' <b>*</b>' : '') + '</label>' +
+      (q.a ? '<div class="aj">' + esc(q.a) + '</div>' : '') + campoHtml(q) + '</div>';
+  });
+  if (s.fim) h += '<div class="nota-fim">' + s.fim + '</div>';
+  $('secao').innerHTML = h;
+  $('btn-voltar').style.visibility = passo === 0 ? 'hidden' : 'visible';
+  $('btn-avancar').textContent = passo === SECOES.length - 1 ? 'Enviar meu briefing' : 'Continuar';
+  $('erro-envio').hidden = true;
+}
+function vazio(q) {
+  const v = resp[q.id];
+  return Array.isArray(v) ? v.length === 0 : !String(v == null ? '' : v).trim();
+}
+function validar() {
+  let primeiro = null;
+  SECOES[passo].q.forEach(q => {
+    const el = $('q-' + q.id); el.classList.remove('erro');
+    const velho = el.querySelector('.msg-erro'); if (velho) velho.remove();
+    let msg = '';
+    if (q.ob && vazio(q)) msg = 'Essa é obrigatória 💛';
+    else if (q.tel && String(resp[q.id] || '').replace(/\D/g, '').length < 10) msg = 'Coloca o número com DDD, só os números.';
+    if (msg) { el.classList.add('erro'); el.insertAdjacentHTML('beforeend', '<div class="msg-erro">' + msg + '</div>'); primeiro = primeiro || el; }
+  });
+  if (primeiro) primeiro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return !primeiro;
+}
+function voltar() { if (passo > 0) { passo--; render(); window.scrollTo({ top: 0 }); } }
+function avancar() {
+  if (!validar()) return;
+  if (passo < SECOES.length - 1) { passo++; render(); window.scrollTo({ top: 0 }); return; }
+  enviar();
+}
+function montarDados() {
+  const secoes = SECOES.map(s => ({ t: s.t, q: s.q.map(q => {
+    const v = resp[q.id];
+    return [q.id, q.p, Array.isArray(v) ? v.join(' · ') : String(v == null ? '' : v).trim()];
+  }) }));
+  return JSON.stringify({ versao: VERSAO, secoes });
+}
+async function enviar() {
+  const btn = $('btn-avancar');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  const st = v => ({ stringValue: String(v == null ? '' : v) });
+  const insta = String(resp.instagram || '').trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').slice(0, 40);
+  const doc = { fields: {
+    nome: st(String(resp.nome || '').trim().slice(0, 80)),
+    instagram: st(insta || '-'),
+    whatsapp: st(String(resp.whatsapp || '').replace(/\D/g, '').slice(0, 20)),
+    criadoEm: st(new Date().toISOString()),
+    versao: st(VERSAO),
+    dados: st(montarDados().slice(0, 60000))
+  } };
+  try {
+    const r = await fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJETO + '/databases/(default)/documents/briefings_gps?key=' + FIREBASE_CHAVE,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) });
+    if (!r.ok) throw new Error('status ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    try { localStorage.removeItem(RASCUNHO); } catch (e) {}
+    const nome = String(resp.nome || '').trim().split(' ')[0];
+    $('btn-whats').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Oi Emillyn! Aqui é a ' + nome + ', acabei de enviar o briefing do GPS. Vou te mandar os prints das minhas métricas 📲');
+    $('tela-form').hidden = true; $('tela-fim').hidden = false; window.scrollTo({ top: 0 });
+  } catch (e) {
+    console.warn('briefing não enviado', e);
+    btn.disabled = false; btn.textContent = 'Tentar enviar de novo';
+    $('erro-envio').hidden = false;
+    $('erro-envio').innerHTML = 'Ops, não consegui enviar agora. Tuas respostas estão salvas neste celular: confere a internet e aperta pra tentar de novo. Se continuar, me chama no <a href="https://wa.me/' + WHATSAPP + '" target="_blank" rel="noopener" style="text-decoration:underline">WhatsApp</a>.';
+  }
+}
+if (Object.keys(resp).length) {
+  // Já tinha rascunho: avisa na capa
+  document.querySelector('#tela-capa .btn').textContent = 'Continuar de onde parei';
+}
+</script>
+</body>
+</html>
