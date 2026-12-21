@@ -8988,6 +8988,7 @@ function alVerBriefing(id){
       '<button class="btn btn-ghost btn-sm" onclick="copiarTextoEA(alBriefingTexto((alBriefings||[]).find(x=>x.id===\'' + b.id + '\')))">📋 Copiar tudo</button>' +
       '<a class="btn btn-ghost btn-sm" href="https://wa.me/' + alTel(b.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a>' +
       (al ? '<button class="btn btn-ghost btn-sm" onclick="alEditar(\'' + al.id + '\')">🎓 Ver aluna</button>' : '<button class="btn btn-primary btn-sm" onclick="alVirarAluna(\'' + b.id + '\')">➕ Virar aluna</button>') +
+      '<button class="btn btn-ghost btn-sm" style="color:#ef4444;margin-left:auto" onclick="alApagarBriefing(\'' + b.id + '\')">🗑 Apagar</button>' +
     '</div>';
   (d.secoes || []).forEach(s => {
     h += '<div style="margin-top:16px"><div style="font-size:12px;font-weight:800;color:var(--pink-dark,#b4566a);text-transform:uppercase;letter-spacing:.6px;border-bottom:1.5px solid #f0e8e4;padding-bottom:4px;margin-bottom:6px">' + pqEsc(s.t) + '</div>' +
@@ -8998,6 +8999,15 @@ function alVerBriefing(id){
     b.visto = true; alRenderBriefings(); alRenderCards();
     try { firebase.firestore().collection('briefings_gps').doc(b.id).update({ visto: true }).catch(e => console.warn('visto não salvo', e)); } catch(e){}
   }
+}
+async function alApagarBriefing(id){
+  const b = (alBriefings || []).find(x => x.id === id); if (!b) return;
+  if (!(await pedirOk('Apagar o briefing de ' + b.nome + '? As respostas somem de vez.', 'Apagar'))) return;
+  try {
+    await firebase.firestore().collection('briefings_gps').doc(id).delete();
+    alBriefings = alBriefings.filter(x => x.id !== id);
+    alFechar(); alRenderBriefings(); alRenderCards(); showToast('Briefing apagado', 'success');
+  } catch(e){ showToast('Não consegui apagar: ' + (e.message || e), 'error'); }
 }
 function alVirarAluna(id){
   const b = (alBriefings || []).find(x => x.id === id); if (!b) return;
