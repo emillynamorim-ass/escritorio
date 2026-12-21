@@ -3952,6 +3952,8 @@ function agCatNome(a){const c=agCat(a);return (c&&c.nome)||a.categoria_nome||'';
 function agTint(cor,p){return 'color-mix(in srgb, '+cor+' '+p+'%, white)';}
 function agForte(cor){return 'color-mix(in srgb, '+cor+' 55%, #3a2a22)';}
 function agEhTarefa(a){return a.tipo_item==='tarefa';}
+// A tarefa só entra no bloco se couber nele: começa dentro e termina até o fim do bloco (sem fim: bloco de 45 min ou mais)
+function agTarefaCabe(t,b){const s=agMin(t.hora);if(s==null||s<b.s||s>=b.e)return false;const e=agMin(t.horafim);return (e!=null&&e>s)?e<=b.e:(b.e-b.s)>=45;}
 function agMin(h){if(!h)return null;const p=h.split(':');return parseInt(p[0])*60+parseInt(p[1]||0);}
 function agCaixinha(a,tam){
   tam=tam||18;const feito=!!a.feito;const forte=agForte(agCor(a));
@@ -4120,15 +4122,16 @@ function renderCalendario(){
   const tarefas=doSemana.filter(agEhTarefa), feitas=tarefas.filter(a=>a.feito).length;
 
   // Cada tarefa com horário vai pra dentro do bloco em que ela cai; as que não caem em bloco ficam na faixa "tarefas" do dia
-  const blocosDia={}, soltas={};
+  const blocosDia={}, soltas={}, soltasHora={};
   dias.forEach(d=>{
     const doDia=doSemana.filter(a=>a.data===d&&a.hora);
     const bl=doDia.filter(a=>!agEhTarefa(a)).map(a=>{const s=agMin(a.hora);let e=agMin(a.horafim);if(e==null||e<=s)e=s+60;return {a,s,e,tarefas:[]};}).sort((x,y)=>x.s-y.s||y.e-x.e);
     soltas[d]=doSemana.filter(a=>a.data===d&&!a.hora);
+    soltasHora[d]=[];
     doDia.filter(agEhTarefa).sort((x,y)=>agMin(x.hora)-agMin(y.hora)).forEach(t=>{
       const s=agMin(t.hora);
-      const dentro=bl.filter(b=>s>=b.s&&s<b.e).sort((x,y)=>(x.e-x.s)-(y.e-y.s))[0];
-      if(dentro) dentro.tarefas.push(t); else soltas[d].push(t);
+      const dentro=bl.filter(b=>agTarefaCabe(t,b)).sort((x,y)=>(x.e-x.s)-(y.e-y.s))[0];
+      if(dentro) dentro.tarefas.push(t); else { let e=agMin(t.horafim); if(e==null||e<=s) e=s+30; soltasHora[d].push({a:t,s,e,solta:true}); }
     });
     blocosDia[d]=bl;
   });
@@ -4164,7 +4167,7 @@ function renderCalendario(){
   };
   if(dias.some(d=>soltas[d].length)){
     html+='<div style="display:grid;grid-template-columns:'+COLS+';border-bottom:1.5px solid #f0e8e4;background:#fffdfb">';
-    html+='<div style="font-size:8px;color:var(--gray);text-align:right;padding:6px 4px 0 0;line-height:1.1">tarefas<br>e dia todo</div>';
+    html+='<div style="font-size:8px;color:var(--gray);text-align:right;padding:6px 4px 0 0;line-height:1.1">sem<br>horário</div>';
     dias.forEach(function(d){
       html+='<div style="border-left:1px solid #f0e8e4;padding:4px 5px;display:flex;flex-direction:column;gap:3px;min-height:24px;min-width:0">';
       soltas[d].forEach(a=>{
@@ -4192,7 +4195,7 @@ function renderCalendario(){
       html+='<div style="position:absolute;top:'+((h-H_START)*H_HEIGHT)+'px;left:0;right:0;border-top:1px solid #f5f0ec;pointer-events:none"></div>';
     }
     // Blocos: lado a lado quando se sobrepõem; as tarefas do horário aparecem dentro, como checklist
-    const blocos=blocosDia[d];
+    const blocos=blocosDia[d].concat(soltasHora[d]).sort((x,y)=>x.s-y.s||y.e-x.e);
     let grupo=[],fimGrupo=-1;
     const fecha=()=>{const fins=[];grupo.forEach(it=>{let l=fins.findIndex(f=>f<=it.s);if(l<0){l=fins.length;fins.push(0);}fins[l]=it.e;it.lane=l;});grupo.forEach(it=>it.n=fins.length);grupo=[];};
     blocos.forEach(it=>{if(it.s>=fimGrupo)fecha();grupo.push(it);fimGrupo=Math.max(fimGrupo,it.e);});fecha();
@@ -4200,6 +4203,11 @@ function renderCalendario(){
       const a=it.a,cor=agCor(a),forte=agForte(cor);
       const top=px(it.s),alt=Math.max(px(it.e)-top-2,18);
       const largura=100/it.n, esq=it.lane*largura;
+      if(it.solta){ // tarefa que não cabe em nenhum bloco: aparece no horário dela, tracejada
+        html+='<div style="position:absolute;top:'+top+'px;left:calc('+esq+'% + 2px);width:calc('+largura+'% - 4px);height:'+alt+'px;background:#fff;border:1.5px dashed '+agTint(cor,70)+';border-radius:7px;padding:2px 5px;overflow:hidden;z-index:2">'
+          +linhaTarefa(a,9.5).replace('align-items:center','align-items:flex-start').replace('white-space:nowrap;overflow:hidden;text-overflow:ellipsis;','white-space:normal;overflow-wrap:break-word;hyphens:auto;')+(alt>30&&a.horafim?'<div style="font-size:9px;color:var(--gray);margin-top:1px">até '+a.horafim+'</div>':'')+'</div>';
+        return;
+      }
       const agoraAqui=isToday&&nowMin>=it.s&&nowMin<it.e;
       const tf=it.tarefas, fT=tf.filter(t=>t.feito).length;
       const cabem=Math.max(0,Math.floor((alt-(alt>28?30:18))/15));
@@ -5621,7 +5629,7 @@ function renderAgendaHoje(){
   const soltasH=[];
   appts.filter(agEhTarefa).forEach(t=>{
     const s=agMin(t.hora);
-    const b=s==null?null:blocosH.filter(b=>s>=b.s&&s<b.e).sort((x,y)=>(x.e-x.s)-(y.e-y.s))[0];
+    const b=s==null?null:blocosH.filter(b=>agTarefaCabe(t,b)).sort((x,y)=>(x.e-x.s)-(y.e-y.s))[0];
     if(b) b.tarefas.push(t); else soltasH.push(t);
   });
   const linhaT=t=>{
