@@ -718,6 +718,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
   <div class="page-header">
     <div class="page-header-left"><h2>📆 Agenda</h2><p><!--@P-->Consultorias, reuniões e encontros BEST<!--@/P--><!--@G Atendimentos, reuniões e compromissos @G--></p></div>
     <div style="display:flex;gap:8px">
+      <!--@P--><button class="btn btn-ghost btn-sm" onclick="focoAbrir()" title="Cronometrar o que tu tá fazendo agora">⏱️ Foco</button><!--@/P-->
       <button class="btn btn-ghost btn-sm" onclick="openCategoriasManager()">🎨 Categorias</button>
       <button class="btn btn-primary btn-sm" onclick="openAddAppt()">+ Agendar</button>
     </div>
@@ -9107,6 +9108,156 @@ function alAbrirJanela(h){
 }
 function alFechar(){ const f = document.getElementById('al-fundo'); if (f){ f.style.display = 'none'; f.innerHTML = ''; } }
 document.addEventListener('keydown', e => { const f = document.getElementById('al-fundo'); if (e.key === 'Escape' && f && f.style.display !== 'none' && !document.querySelector('.modal-overlay.open')) alFechar(); });
+// ===== Temporizador de foco: tela cheia com relógio + tarefa; ao encerrar vira bloco na agenda =====
+const FOCO_KEY = 'ea_foco_atual';
+let _focoTick = null, _focoWake = null, _focoOcultar = null;
+function focoGet(){ try { return JSON.parse(EAStore.getItem(FOCO_KEY) || 'null'); } catch(e){ return null; } }
+function focoSet(f){ if (f) EAStore.setItem(FOCO_KEY, JSON.stringify(f)); else EAStore.removeItem(FOCO_KEY); }
+function focoMs(f){ return (f.acumulado || 0) + (f.pausadoEm ? 0 : Date.now() - f.retomadoEm); }
+function focoFmt(ms){ const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0'); return (h ? h + ':' + p(m) : p(m)) + ':' + p(x); }
+function focoHM(t){ const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function focoCat(id){ const cs = getCategorias(); return cs.find(c => c.id === id) || cs.find(c => /neg[oó]cio/i.test(c.nome)) || cs[0] || { id: '', nome: 'Outro', cor: '#9ca3af' }; }
+function focoAbrir(){
+  if (focoGet()){ focoTela(); return; }
+  const cats = getCategorias(), pad = focoCat('');
+  let f = document.getElementById('foco-escolha'); if (f) f.remove();
+  f = document.createElement('div'); f.id = 'foco-escolha';
+  f.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1900;display:flex;align-items:flex-start;justify-content:center;padding:10vh 12px';
+  f.onclick = e => { if (e.target === f) f.remove(); };
+  const dur = [['', 'Livre'], ['25', '25 min'], ['50', '50 min'], ['90', '1h30']];
+  f.innerHTML = '<div style="background:#fff;border-radius:14px;padding:22px;width:460px;max-width:100%;box-shadow:0 8px 40px rgba(0,0,0,.18)">' +
+    '<h3 style="font-size:20px;color:var(--brown);margin-bottom:12px">⏱️ Começar foco</h3>' +
+    '<div class="form-group"><label>O que tu vai fazer agora?</label><input id="foco-txt" maxlength="90" placeholder="Ex.: Gravar 3 reels do Komprão" onkeydown="if(event.key===\'Enter\')focoComecar()"></div>' +
+    '<div class="form-group" style="margin-top:8px"><label>Categoria</label><select id="foco-cat">' + cats.map(c => '<option value="' + eaEsc(c.id) + '"' + (c.id === pad.id ? ' selected' : '') + '>' + pqEsc(c.nome) + '</option>').join('') + '</select></div>' +
+    '<div class="form-group" style="margin-top:8px"><label>Quanto tempo?</label><div id="foco-dur" style="display:flex;gap:6px;flex-wrap:wrap">' +
+      dur.map((d, i) => '<button type="button" data-min="' + d[0] + '" onclick="document.querySelectorAll(\'#foco-dur button\').forEach(b=>b.className=\'btn btn-ghost btn-sm\');this.className=\'btn btn-primary btn-sm\'" class="btn ' + (i ? 'btn-ghost' : 'btn-primary') + ' btn-sm">' + d[1] + '</button>').join('') + '</div></div>' +
+    '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'foco-escolha\').remove()">Cancelar</button><button class="btn btn-primary btn-sm" onclick="focoComecar()">▶ Começar</button></div></div>';
+  document.body.appendChild(f);
+  setTimeout(() => { const i = document.getElementById('foco-txt'); if (i) i.focus(); }, 50);
+}
+function focoComecar(){
+  const txt = (document.getElementById('foco-txt') || {}).value || '';
+  if (!txt.trim()){ showToast('Escreve o que tu vai fazer', 'error'); return; }
+  const b = document.querySelector('#foco-dur .btn-primary'), meta = b && b.dataset.min ? parseInt(b.dataset.min) : 0;
+  const agora = Date.now();
+  focoSet({ texto: txt.trim(), cat: document.getElementById('foco-cat').value, meta, inicio: agora, retomadoEm: agora, acumulado: 0, pausadoEm: 0, avisou: false });
+  document.getElementById('foco-escolha').remove();
+  focoTela(true);
+}
+function focoTela(cheia){
+  const f = focoGet(); if (!f) return;
+  const pill = document.getElementById('foco-pill'); if (pill) pill.remove();
+  let t = document.getElementById('foco-tela');
+  if (!t){
+    t = document.createElement('div'); t.id = 'foco-tela';
+    t.style.cssText = 'position:fixed;inset:0;z-index:2000;background:radial-gradient(ellipse at 50% 35%,#FCF7D0 0%,#F6EEDF 55%,#efe2cf 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#574135;font-family:Montserrat,inherit;cursor:default';
+    t.innerHTML = '<div style="font-size:clamp(11px,1.3vw,15px);font-weight:800;letter-spacing:.35em;color:#B4532A;margin-bottom:1vh" id="foco-rotulo">EM FOCO</div>' +
+      '<div id="foco-relogio" style="font-size:clamp(84px,21vw,300px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums">00:00</div>' +
+      '<div id="foco-barra" style="width:min(520px,70vw);height:6px;border-radius:6px;background:rgba(87,65,53,.12);margin:3vh 0 2vh;overflow:hidden;display:none"><div style="height:100%;width:0;background:#B4532A;border-radius:6px;transition:width .5s"></div></div>' +
+      '<div id="foco-texto" style="font-size:clamp(22px,3.4vw,46px);font-weight:700;max-width:min(900px,90vw);line-height:1.2;margin-top:1vh"></div>' +
+      '<div id="foco-info" style="font-size:clamp(12px,1.3vw,16px);color:#8a7466;margin-top:1.6vh"></div>' +
+      '<div id="foco-ctrl" style="position:absolute;bottom:4vh;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;transition:opacity .4s">' +
+        '<button class="btn btn-ghost btn-sm" id="foco-bt-pausa" onclick="focoPausar()">⏸ Pausar</button>' +
+        '<button class="btn btn-primary btn-sm" onclick="focoEncerrar()">✓ Encerrar e salvar na agenda</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="focoMinimizar()">↘ Minimizar</button>' +
+        '<button class="btn btn-ghost btn-sm" style="color:#b3261e" onclick="focoDescartar()">✕ Descartar</button></div>' +
+      '<div style="position:absolute;bottom:1.4vh;right:2vw;font-size:12px;color:#a8968a;letter-spacing:.08em">@emillyn.amorim</div>';
+    t.addEventListener('mousemove', focoMostrarCtrl); t.addEventListener('touchstart', focoMostrarCtrl);
+    document.body.appendChild(t);
+  }
+  document.getElementById('foco-texto').textContent = f.texto;
+  focoAtualizar(); focoMostrarCtrl();
+  clearInterval(_focoTick); _focoTick = setInterval(focoAtualizar, 500);
+  if (cheia || !document.fullscreenElement){ try { t.requestFullscreen && t.requestFullscreen().catch(() => {}); } catch(e){} }
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => _focoWake = w).catch(() => {}); } catch(e){}
+}
+function focoMostrarCtrl(){
+  const c = document.getElementById('foco-ctrl'); if (!c) return;
+  c.style.opacity = '1'; document.getElementById('foco-tela').style.cursor = 'default';
+  clearTimeout(_focoOcultar);
+  _focoOcultar = setTimeout(() => { const c2 = document.getElementById('foco-ctrl'), t = document.getElementById('foco-tela'); if (c2) c2.style.opacity = '0'; if (t) t.style.cursor = 'none'; }, 3000);
+}
+function focoAtualizar(){
+  const f = focoGet(); if (!f){ focoFecharTela(); return; }
+  const ms = focoMs(f), metaMs = f.meta * 60000, cat = focoCat(f.cat);
+  const rel = document.getElementById('foco-relogio'), pill = document.getElementById('foco-pill');
+  let txtRel = focoFmt(ms), info = 'começou às ' + focoHM(f.inicio) + ' · ' + cat.nome;
+  if (metaMs){
+    if (ms < metaMs){ txtRel = focoFmt(metaMs - ms); info += ' · ' + focoFmt(ms) + ' de ' + f.meta + ' min'; }
+    else { txtRel = '+' + focoFmt(ms - metaMs); info += ' · tempo planejado concluído 🤍'; }
+    if (ms >= metaMs && !f.avisou){ f.avisou = true; focoSet(f); focoBip(); }
+  }
+  if (f.pausadoEm) info = '⏸ pausado · ' + info;
+  if (rel){
+    rel.textContent = txtRel; rel.style.opacity = f.pausadoEm ? '.45' : '1';
+    document.getElementById('foco-info').textContent = info;
+    document.getElementById('foco-rotulo').textContent = f.pausadoEm ? 'PAUSA' : 'EM FOCO';
+    const bt = document.getElementById('foco-bt-pausa'); if (bt) bt.textContent = f.pausadoEm ? '▶ Continuar' : '⏸ Pausar';
+    const barra = document.getElementById('foco-barra');
+    barra.style.display = metaMs ? 'block' : 'none';
+    if (metaMs) barra.firstChild.style.width = Math.min(100, ms / metaMs * 100) + '%';
+  }
+  if (pill) pill.querySelector('b').textContent = (f.pausadoEm ? '⏸ ' : '⏱ ') + txtRel;
+  document.title = (f.pausadoEm ? '⏸ ' : '⏱ ') + txtRel + ' · ' + f.texto;
+}
+function focoBip(){
+  try { const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .35].forEach(d => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.0001, ctx.currentTime + d); g.gain.exponentialRampToValueAtTime(.2, ctx.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + d + .3); o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + .32); });
+  } catch(e){}
+}
+function focoPausar(){
+  const f = focoGet(); if (!f) return;
+  if (f.pausadoEm){ f.retomadoEm = Date.now(); f.pausadoEm = 0; }
+  else { f.acumulado = focoMs(f); f.pausadoEm = Date.now(); }
+  focoSet(f); focoAtualizar();
+}
+function focoFecharTela(){
+  clearInterval(_focoTick); _focoTick = null;
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch(e){}
+  try { if (_focoWake) _focoWake.release(); } catch(e){} _focoWake = null;
+  const t = document.getElementById('foco-tela'); if (t) t.remove();
+  document.title = 'Escritório da Emillyn';
+}
+function focoMinimizar(){
+  focoFecharTela();
+  const f = focoGet(); if (!f) return;
+  let p = document.getElementById('foco-pill'); if (p) p.remove();
+  p = document.createElement('div'); p.id = 'foco-pill';
+  p.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:1500;background:#574135;color:#FCF7D0;border-radius:30px;padding:9px 16px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.2);cursor:pointer;max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  p.innerHTML = '<b style="font-variant-numeric:tabular-nums"></b> · <span></span>';
+  p.querySelector('span').textContent = f.texto;
+  p.title = 'Abrir o temporizador'; p.onclick = () => focoTela(true);
+  document.body.appendChild(p);
+  clearInterval(_focoTick); _focoTick = setInterval(focoAtualizar, 1000); focoAtualizar();
+}
+function focoEncerrar(){
+  const f = focoGet(); if (!f) return;
+  const fim = Date.now(), min = Math.round(focoMs(f) / 60000), cat = focoCat(f.cat);
+  focoSet(null); focoFecharTela(); const p = document.getElementById('foco-pill'); if (p) p.remove();
+  if (min < 1){ showToast('Menos de 1 minuto, não salvei na agenda', 'success'); return; }
+  const dIni = ymdLocal(new Date(f.inicio)), horafim = ymdLocal(new Date(fim)) === dIni ? focoHM(fim) : '23:59';
+  const appts = getAppts();
+  appts.push({ id: Date.now(), data: dIni, hora: focoHM(f.inicio), horafim, titulo: '⏱️ ' + f.texto,
+    categoria_id: cat.id, categoria_nome: cat.nome, categoria_cor: cat.cor,
+    obs: 'Foco cronometrado: ' + min + ' min' + (f.meta ? ' (planejado ' + f.meta + ' min)' : '') + '.', tipo_item: 'bloco', feito: true, foco_min: min });
+  setAppts(appts);
+  try { if (typeof renderAgenda === 'function' && document.getElementById('page-agenda').classList.contains('active')) renderAgenda(); } catch(e){}
+  showToast('Salvo na agenda: ' + min + ' min de foco 🤍', 'success');
+}
+async function focoDescartar(){
+  const t = document.getElementById('foco-tela');
+  if (document.fullscreenElement){ try { await document.exitFullscreen(); } catch(e){} }
+  if (t) t.style.display = 'none';
+  if (!(await pedirOk('Descartar esse foco? Não vai pra agenda.', 'Descartar'))){ if (t) t.style.display = 'flex'; return; }
+  focoSet(null); focoFecharTela(); const pl = document.getElementById('foco-pill'); if (pl) pl.remove();
+}
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('foco-tela')) return;
+  if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')){ e.preventDefault(); focoPausar(); }
+});
+// Se tinha um foco rodando (recarregou a página), volta com a bolinha
+setTimeout(() => { try { if (focoGet() && !document.getElementById('foco-tela')) focoMinimizar(); } catch(e){} }, 3000);
+
 // ===== Compradoras dos infoprodutos: relacionamento pra evoluir pra serviço =====
 const CP_KEY = 'ea_compradoras';
 if (typeof EA_KEYS !== 'undefined' && !EA_KEYS.includes(CP_KEY)) EA_KEYS.push(CP_KEY);
