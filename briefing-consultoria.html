@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Briefing · Consultoria de Monetização · Emillyn Amorim</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F3EEE6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --creme:#F3EEE6; --papel:#FBF8F3; --areia:#EFE8DE; --linha:#E4DBCF;
+    --cafe:#231A17; --taupe:#857770; --texto:#4d413c;
+    --rose:#B4566A; --rose-esc:#8F3F52; --rose-suave:#F1E0E0; --rose-claro:#D98A98;
+    --verde:#4A7A58; --verde-s:#E1EBDF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--creme);color:var(--cafe);font-family:'Manrope',system-ui,sans-serif;font-size:15px;line-height:1.5;
+       padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);min-height:100vh}
+  button{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+  .wrap{max-width:560px;margin:0 auto;padding:0 18px 56px}
+  .serif{font-family:'Instrument Serif',Georgia,serif;font-weight:400}
+  em{font-style:italic;color:var(--rose)}
+  .rotulo{font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--taupe)}
+  .capa{text-align:center;padding:40px 0 10px}
+  .capa h1{font-size:46px;line-height:1;margin:10px 0 14px}
+  .capa p{color:var(--texto);font-size:15px;max-width:440px;margin:0 auto 10px}
+  .pills{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:18px 0 24px}
+  .pill{font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;background:var(--papel);border:1px solid var(--linha)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px;border-radius:12px;padding:14px 20px;
+       background:var(--rose);color:#fff;border:0;cursor:pointer;min-height:50px;transition:background .2s}
+  .btn:hover{background:var(--rose-esc)}
+  .btn:disabled{background:#d8c9c4;cursor:not-allowed}
+  .btn.cheio{width:100%}
+  .btn.sec{background:transparent;color:var(--cafe);border:1px solid var(--linha)}
+  .barra{height:6px;background:var(--areia);border-radius:99px;overflow:hidden;margin:26px 0 8px}
+  .barra i{display:block;height:100%;width:0;background:var(--rose);border-radius:99px;transition:width .35s}
+  .passo-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:12.5px;color:var(--taupe);font-weight:600}
+  .secao{background:var(--papel);border:1px solid var(--linha);border-radius:22px;padding:24px 20px}
+  .secao h2{font-size:32px;line-height:1.05;margin:4px 0 4px}
+  .secao .sub{color:var(--taupe);font-size:13.5px;margin-bottom:8px}
+  .q{padding:18px 0;border-top:1px solid var(--linha)}
+  .q:first-of-type{border-top:0}
+  .q label.t{display:block;font-weight:700;font-size:15px;margin-bottom:4px}
+  .q label.t b{color:var(--rose)}
+  .q .aj{color:var(--taupe);font-size:12.5px;margin-bottom:8px}
+  .campo{width:100%;font:inherit;font-size:16px;background:var(--creme);border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;color:var(--cafe)}
+  .campo:focus{outline:none;border-color:var(--rose)}
+  textarea.campo{min-height:92px;resize:vertical}
+  .ops{display:grid;gap:7px;margin-top:6px}
+  .op{display:flex;gap:10px;align-items:center;background:var(--creme);border:1.5px solid var(--linha);border-radius:12px;padding:11px 13px;cursor:pointer;font-size:14.5px;font-weight:500}
+  .op input{accent-color:var(--rose);width:17px;height:17px;flex:none}
+  .op:has(input:checked){background:var(--rose-suave);border-color:var(--rose)}
+  .escala{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+  .escala .op{justify-content:center;padding:12px 0}
+  .escala-leg{display:flex;justify-content:space-between;font-size:11.5px;color:var(--taupe);margin-top:6px}
+  .q.erro .campo,.q.erro .op{border-color:#c0392b}
+  .q .msg-erro{color:#c0392b;font-size:12.5px;font-weight:600;margin-top:6px}
+  .acoes{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:18px}
+  .nota-fim{background:var(--verde-s);border-radius:14px;padding:14px 16px;font-size:13.5px;color:var(--texto);margin-top:16px}
+  .nota-fim ol{margin:8px 0 0 18px}
+  .aviso{background:#fbeaea;border:1px solid #e8c2c2;color:#8f2f2f;border-radius:12px;padding:12px 14px;font-size:13.5px;margin-top:14px}
+  .fim{text-align:center;padding:60px 0 20px}
+  .fim h1{font-size:44px;line-height:1.02;margin:10px 0 14px}
+  .fim p{color:var(--texto);max-width:420px;margin:0 auto 10px}
+  .rodape{text-align:center;color:var(--taupe);font-size:12px;margin-top:26px}
+  .salvo{font-size:11.5px;color:var(--verde);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="tela-capa" class="capa">
+    <span class="rotulo">Consultoria de Monetização · Briefing</span>
+    <h1 class="serif">Teu perfil tem <em>valor</em> pras marcas 💰</h1>
+    <p>Esse briefing é o começo da tua consultoria. É com ele que eu entendo o teu perfil, o que tu já fez com marcas e onde tu quer chegar, pra pesquisar as oportunidades certas pro teu nicho antes do nosso primeiro encontro.</p>
+    <p>Responde com calma e com sinceridade. Não existe resposta certa, e quanto mais detalhes tu me der, mais o teu plano vai ter a tua cara.</p>
+    <div class="pills"><span class="pill">⏱ uns 15 minutos</span><span class="pill">8 partes</span><span class="pill">💾 salva sozinho</span></div>
+    <button class="btn cheio" onclick="comecar()">Começar meu briefing</button>
+    <p class="rodape">Emillyn Amorim · @emillyn.amorim</p>
+  </section>
+
+  <section id="tela-form" hidden>
+    <div class="barra"><i id="barra"></i></div>
+    <div class="passo-info"><span id="passo-txt"></span><span class="salvo" id="salvo"></span></div>
+    <div class="secao" id="secao"></div>
+    <div id="erro-envio" class="aviso" hidden></div>
+    <div class="acoes">
+      <button class="btn sec" id="btn-voltar" onclick="voltar()">Voltar</button>
+      <button class="btn" id="btn-avancar" onclick="avancar()">Continuar</button>
+    </div>
+  </section>
+
+  <section id="tela-fim" class="fim" hidden>
+    <span class="rotulo">Briefing enviado</span>
+    <h1 class="serif">Recebi tudo! <em>💰</em></h1>
+    <p>Agora é comigo: vou estudar o teu perfil e pesquisar as marcas e oportunidades do teu nicho pro nosso primeiro encontro.</p>
+    <p><b>Não esquece de me mandar os prints das métricas no WhatsApp.</b> Eles entram no teu mídia kit 💛</p>
+    <a class="btn cheio" id="btn-whats" target="_blank" rel="noopener" style="margin-top:14px">Mandar meus prints no WhatsApp</a>
+  </section>
+
+</div>
+<script>
+// ============================================================
+//  AJUSTES
+// ============================================================
+const FIREBASE_PROJETO = 'escritorioestrutura';
+const FIREBASE_CHAVE = 'AIzaSyBh0QyuiK8WS2FPpB9eQx8S9rTuNaB5z_E';
+const WHATSAPP = '5547999323070';
+const VERSAO = '2027';
+const RASCUNHO = 'briefing_consultoria_2027_rascunho';
+// O formulário grava na mesma coleção do GPS (briefings_gps), com servico = 'consultoria' dentro de "dados".
+// Assim a regra do Firebase que já está publicada vale pra ele também, sem mexer no console.
+const SERVICO = 'consultoria';
+
+// Tipos: curta, longa, unica (uma opção), varias (caixas), escala (1 a 5)
+const SECOES = [
+  { t: 'Sobre você e o seu perfil', s: 'Vamos começar pelo básico.', q: [
+    { id: 'nome', p: 'Qual é o seu nome?', tipo: 'curta', ob: 1 },
+    { id: 'instagram', p: 'Qual é o seu @ no Instagram?', a: 'Ex.: @meuperfil', tipo: 'curta', ob: 1 },
+    { id: 'whatsapp', p: 'Seu WhatsApp (com DDD)', a: 'É por ele que vou marcar os nossos encontros e fazer o acompanhamento.', tipo: 'curta', ob: 1, tel: 1 },
+    { id: 'email', p: 'Seu melhor e-mail', a: 'Vai no seu mídia kit, pra marca falar com você.', tipo: 'curta', ob: 1 },
+    { id: 'cidade', p: 'Cidade e estado onde você mora', a: 'Ajuda a achar lojas e marcas da sua região pra permuta.', tipo: 'curta', ob: 1 },
+    { id: 'nicho', p: 'Qual é o seu nicho ou segmento?', a: 'Ex.: confeitaria, maternidade, moda, beleza, fitness, casa...', tipo: 'curta', ob: 1 },
+    { id: 'seguidores', p: 'Quantos seguidores você tem hoje?', tipo: 'curta', ob: 1 },
+    { id: 'outras_redes', p: 'Além do Instagram, você usa alguma outra rede?', a: 'Se usar, coloca o @ e quantos seguidores tem em cada uma no campo de baixo.', tipo: 'varias', o: ['TikTok', 'YouTube', 'Pinterest', 'Grupo ou canal no WhatsApp', 'Nenhuma', 'Outra'] },
+    { id: 'outras_redes_at', p: 'Os @ e seguidores das outras redes', tipo: 'curta' },
+    { id: 'conta_prof', p: 'Seu perfil está como conta profissional (comercial ou criador de conteúdo)?', tipo: 'unica', ob: 1, o: ['Sim, é perfil profissional', 'Não, é perfil pessoal', 'Não sei'] }
+  ]},
+  { t: 'O que você já vende', s: 'Preciso saber o que já é seu pra nenhuma parceria competir com o seu próprio produto.', q: [
+    { id: 'vende', p: 'O que você vende hoje? Lista cada produto ou serviço com o preço.', a: 'Ex.: curso online R$197, mentoria R$1.500, encomendas a partir de R$80. Se não vende nada, escreve "não vendo".', tipo: 'longa', ob: 1 },
+    { id: 'faturamento', p: 'Qual é o seu faturamento médio por mês?', tipo: 'unica', ob: 1, o: ['Ainda não faturo', 'Até R$1.000', 'R$1.000 a R$3.000', 'R$3.000 a R$5.000', 'R$5.000 a R$10.000', 'Mais de R$10.000', 'Prefiro não dizer'] },
+    { id: 'do_instagram', p: 'Quanto disso vem do Instagram, mais ou menos?', tipo: 'unica', ob: 1, o: ['Quase nada', 'Menos da metade', 'Mais ou menos metade', 'Mais da metade', 'Quase tudo', 'Não sei dizer'] },
+    { id: 'cnpj', p: 'Você tem CNPJ ou MEI?', a: 'Algumas marcas e programas de afiliados pedem nota fiscal.', tipo: 'unica', ob: 1, o: ['Sim, tenho CNPJ', 'Sim, sou MEI', 'Ainda não tenho'] }
+  ]},
+  { t: 'Você e as marcas até aqui', s: 'Não tem resposta errada. Se nunca fez nada, tá tudo bem: a gente começa do zero.', q: [
+    { id: 'ja_fez', p: 'Você já fez alguma dessas?', tipo: 'varias', ob: 1, o: ['Permuta (produto ou serviço em troca de divulgação)', 'Afiliação (comissão por venda com link ou cupom)', 'Publi paga', 'Embaixadora de marca', 'Ainda não fiz nenhuma'] },
+    { id: 'marcas_feitas', p: 'Se já fez, com quais marcas ou lojas? E como foi?', a: 'Conta o que foi entregue e se você gostou do resultado.', tipo: 'longa' },
+    { id: 'quanto_cobrou', p: 'Já cobrou por alguma publi? Quanto e por qual entrega?', a: 'Ex.: R$300 por 1 reel + 3 stories. Se nunca cobrou, escreve "nunca cobrei".', tipo: 'longa', ob: 1 },
+    { id: 'propostas', p: 'Já recebeu proposta de marca e não soube o que responder ou quanto cobrar? Conta como foi.', tipo: 'longa' },
+    { id: 'afiliados_ativos', p: 'Você tem algum link de afiliada ou cupom ativo hoje? Quais?', tipo: 'longa' },
+    { id: 'midia_kit', p: 'Você já tem mídia kit?', tipo: 'unica', ob: 1, o: ['Sim, e está atualizado', 'Tenho, mas está desatualizado', 'Não tenho', 'Não sei o que é'] },
+    { id: 'trava', p: 'O que mais te trava hoje pra ganhar dinheiro com marcas?', a: 'Ex.: não sei quanto cobrar, vergonha de abordar, acho que tenho poucos seguidores, não sei por onde começar.', tipo: 'longa', ob: 1 }
+  ]},
+  { t: 'Marcas e limites', s: 'É daqui que sai a lista de marcas que eu vou pesquisar pra você.', q: [
+    { id: 'marcas_usa', p: 'Quais marcas e produtos você já usa no dia a dia e indicaria de olho fechado?', a: 'Lista o máximo que lembrar: casa, beleza, trabalho, filhos, comida, ferramentas. Pode ser marca grande ou lojinha.', tipo: 'longa', ob: 1 },
+    { id: 'marcas_sonho', p: 'Quais marcas você amaria divulgar?', tipo: 'longa', ob: 1 },
+    { id: 'lojas_locais', p: 'Tem lojas ou negócios da sua cidade que combinam com o seu perfil?', a: 'Ótimas pra permuta. Ex.: salão, restaurante, loja de roupa, buffet.', tipo: 'longa' },
+    { id: 'nunca_divulgaria', p: 'O que você nunca divulgaria, nem por dinheiro?', tipo: 'longa', ob: 1 },
+    { id: 'nao_expor', p: 'Tem algo que você NÃO quer expor no perfil?', a: 'Ex.: filhos, relacionamento, casa. Vou respeitar esses limites nas sugestões.', tipo: 'longa' },
+    { id: 'formatos', p: 'Quais formatos você toparia fazer pra uma marca?', tipo: 'varias', ob: 1, o: ['Reels', 'Stories', 'Carrossel', 'Foto no feed', 'Unboxing (abrindo o produto)', 'Live', 'Vídeo só pra marca usar (UGC)', 'Evento presencial'] }
+  ]},
+  { t: 'Seus objetivos com monetização', s: 'Isso guia todo o plano.', q: [
+    { id: 'caminho', p: 'Qual caminho mais te interessa agora?', a: 'Pode marcar mais de um.', tipo: 'varias', ob: 1, o: ['Publi paga', 'Afiliação', 'Permuta', 'Virar embaixadora de uma marca', 'Ainda não sei, quero entender tudo'] },
+    { id: 'meta_marcas', p: 'Quanto você gostaria de ganhar por mês com marcas?', a: 'Um número que faria diferença na sua vida. Não é promessa, é pra eu entender o seu alvo.', tipo: 'curta', ob: 1 },
+    { id: 'seis_meses', p: 'Onde você quer estar daqui a 6 meses com o seu perfil?', tipo: 'longa', ob: 1 },
+    { id: 'tempo_semana', p: 'Quanto tempo por semana você consegue dedicar a prospectar marcas e criar conteúdo pra elas?', tipo: 'unica', ob: 1, o: ['Menos de 1 hora', '1 a 3 horas', '3 a 5 horas', 'Mais de 5 horas'] },
+    { id: 'abordar', p: 'Como você se sente pra chamar uma marca e oferecer parceria?', tipo: 'escala', ob: 1, min: 'morro de vergonha', max: 'chamo de boa' },
+    { id: 'aparecer', p: 'E aparecendo em vídeo?', tipo: 'escala', ob: 1, min: 'morro de vergonha', max: 'amo aparecer' }
+  ]},
+  { t: 'Seu conteúdo e o seu público', s: 'É isso que as marcas olham antes de fechar.', q: [
+    { id: 'publico', p: 'Quem é o seu público? Como você descreveria essa pessoa?', a: 'Idade, rotina, o que ela compra, o que ela busca no seu perfil.', tipo: 'longa', ob: 1 },
+    { id: 'tipo_conteudo', p: 'Que tipo de conteúdo você mais publica?', tipo: 'varias', ob: 1, o: ['Reels', 'Carrosséis', 'Fotos', 'Stories', 'Lives'] },
+    { id: 'mais_resultado', p: 'Qual conteúdo já gerou mais resultado pra você?', a: 'Um post, um tema ou um formato que bombou.', tipo: 'longa' },
+    { id: 'views_reel', p: 'Mais ou menos quantas visualizações seus reels costumam ter?', tipo: 'curta' },
+    { id: 'views_stories', p: 'E quantas pessoas costumam ver os seus stories?', tipo: 'curta' },
+    { id: 'referencias', p: 'Tem algum perfil que você admira e que faz parceria com marcas?', a: 'Pode ser mais de um @, separados por vírgula.', tipo: 'curta' }
+  ], fim: '📲 <b>Depois de enviar, me manda no WhatsApp:</b><ol><li>Visão geral dos últimos 30 dias (visualizações, contas alcançadas e interações)</li><li>Público: idade, gênero, cidades e horários em que seus seguidores mais ficam online</li><li>Seus conteúdos com mais visualizações nos últimos 90 dias</li><li>Prints de parcerias que você já fez, se tiver (conversa com a marca, post, resultado)</li></ol>Esses números entram no seu mídia kit. Se não souber onde achar, é só me chamar que eu te mostro 💛' },
+  { t: 'Seu dia a dia', s: 'O plano precisa caber na sua vida real.', q: [
+    { id: 'rotina', p: 'Como é a sua rotina hoje?', a: 'Ex.: trabalho CLT, tenho filhos pequenos, atendo o dia todo.', tipo: 'longa', ob: 1 },
+    { id: 'ajuda', p: 'Você tem alguém que te ajuda com o conteúdo?', tipo: 'unica', ob: 1, o: ['Sim, tenho ajuda', 'Às vezes', 'Não, faço tudo sozinha'] }
+  ]},
+  { t: 'Só mais algumas perguntas 🌸', s: 'Essas respostas me ajudam a entender quem me contrata e a melhorar o meu trabalho.', q: [
+    { id: 'conheceu', p: 'Como você me conheceu?', tipo: 'unica', ob: 1, o: ['Instagram (@emillyn.amorim)', 'Indicação de amiga', 'Aula ou comunidade de outra mentora', 'Grupo do WhatsApp', 'YouTube', 'TikTok', 'Outra forma'] },
+    { id: 'indicou', p: 'Se foi por indicação, quem te indicou?', tipo: 'curta' },
+    { id: 'vou_fazer', p: 'Qual foi o ponto que te fez dizer "vou fazer"?', tipo: 'longa', ob: 1 },
+    { id: 'espera', p: 'O que você espera que a consultoria mude no seu perfil e na sua renda?', a: 'Pode ser prático (primeira publi, saber quanto cobrar) ou emocional (confiança pra chamar marca). O que vier do coração.', tipo: 'longa', ob: 1 },
+    { id: 'case', p: 'Posso usar os seus resultados como case no meu perfil?', tipo: 'unica', ob: 1, o: ['Sim, pode marcar meu @', 'Sim, mas sem mostrar meu @', 'Prefiro que não'] },
+    { id: 'mais_algo', p: 'Tem mais alguma coisa que você quer que eu saiba?', tipo: 'longa' }
+  ]}
+];
+
+let passo = 0;
+let resp = {};
+try { resp = JSON.parse(localStorage.getItem(RASCUNHO) || '{}') || {}; } catch (e) { resp = {}; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function comecar() {
+  $('tela-capa').hidden = true; $('tela-form').hidden = false;
+  render(); window.scrollTo({ top: 0 });
+}
+function guardar() {
+  try { localStorage.setItem(RASCUNHO, JSON.stringify(resp)); $('salvo').textContent = '💾 salvo neste celular'; } catch (e) {}
+}
+function campoHtml(q) {
+  const v = resp[q.id];
+  if (q.tipo === 'curta') return '<input class="campo" id="f-' + q.id + '" ' + (q.tel ? 'type="tel" inputmode="tel"' : 'type="text"') + ' maxlength="300" value="' + esc(v || '') + '" oninput="resp[\'' + q.id + '\']=this.value;guardar()">';
+  if (q.tipo === 'longa') return '<textarea class="campo" id="f-' + q.id + '" maxlength="3000" oninput="resp[\'' + q.id + '\']=this.value;guardar()">' + esc(v || '') + '</textarea>';
+  if (q.tipo === 'escala') {
+    let h = '<div class="escala">';
+    for (let i = 1; i <= 5; i++) h += '<label class="op"><input type="radio" name="f-' + q.id + '" value="' + i + '"' + (String(v) === String(i) ? ' checked' : '') + ' onchange="resp[\'' + q.id + '\']=\'' + i + '\';guardar()"> ' + i + '</label>';
+    return h + '</div><div class="escala-leg"><span>1 = ' + esc(q.min) + '</span><span>5 = ' + esc(q.max) + '</span></div>';
+  }
+  const varias = q.tipo === 'varias';
+  const sel = varias ? (Array.isArray(v) ? v : []) : v;
+  return '<div class="ops">' + q.o.map((o, i) => {
+    const marcado = varias ? sel.includes(o) : sel === o;
+    return '<label class="op"><input type="' + (varias ? 'checkbox' : 'radio') + '" name="f-' + q.id + '" data-i="' + i + '"' + (marcado ? ' checked' : '') + ' onchange="marcar(\'' + q.id + '\',' + i + ',this.checked)"> ' + esc(o) + '</label>';
+  }).join('') + '</div>';
+}
+function acharQ(id) { for (const s of SECOES) for (const q of s.q) if (q.id === id) return q; }
+function marcar(id, i, on) {
+  const q = acharQ(id), o = q.o[i];
+  if (q.tipo === 'varias') {
+    let a = Array.isArray(resp[id]) ? resp[id].slice() : [];
+    a = on ? a.concat(a.includes(o) ? [] : [o]) : a.filter(x => x !== o);
+    resp[id] = a;
+  } else resp[id] = o;
+  guardar();
+}
+function render() {
+  const s = SECOES[passo];
+  $('barra').style.width = Math.round(passo / SECOES.length * 100) + '%';
+  $('passo-txt').textContent = 'Parte ' + (passo + 1) + ' de ' + SECOES.length;
+  let h = '<span class="rotulo">Parte ' + (passo + 1) + '</span><h2 class="serif">' + esc(s.t) + '</h2><p class="sub">' + esc(s.s) + '</p>';
+  s.q.forEach(q => {
+    h += '<div class="q" id="q-' + q.id + '"><label class="t" for="f-' + q.id + '">' + esc(q.p) + (q.ob ? ' <b>*</b>' : '') + '</label>' +
+      (q.a ? '<div class="aj">' + esc(q.a) + '</div>' : '') + campoHtml(q) + '</div>';
+  });
+  if (s.fim) h += '<div class="nota-fim">' + s.fim + '</div>';
+  $('secao').innerHTML = h;
+  $('btn-voltar').style.visibility = passo === 0 ? 'hidden' : 'visible';
+  $('btn-avancar').textContent = passo === SECOES.length - 1 ? 'Enviar meu briefing' : 'Continuar';
+  $('erro-envio').hidden = true;
+}
+function vazio(q) {
+  const v = resp[q.id];
+  return Array.isArray(v) ? v.length === 0 : !String(v == null ? '' : v).trim();
+}
+function validar() {
+  let primeiro = null;
+  SECOES[passo].q.forEach(q => {
+    const el = $('q-' + q.id); el.classList.remove('erro');
+    const velho = el.querySelector('.msg-erro'); if (velho) velho.remove();
+    let msg = '';
+    if (q.ob && vazio(q)) msg = 'Essa é obrigatória 💛';
+    else if (q.tel && String(resp[q.id] || '').replace(/\D/g, '').length < 10) msg = 'Coloca o número com DDD, só os números.';
+    if (msg) { el.classList.add('erro'); el.insertAdjacentHTML('beforeend', '<div class="msg-erro">' + msg + '</div>'); primeiro = primeiro || el; }
+  });
+  if (primeiro) primeiro.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return !primeiro;
+}
+function voltar() { if (passo > 0) { passo--; render(); window.scrollTo({ top: 0 }); } }
+function avancar() {
+  if (!validar()) return;
+  if (passo < SECOES.length - 1) { passo++; render(); window.scrollTo({ top: 0 }); return; }
+  enviar();
+}
+function montarDados() {
+  const secoes = SECOES.map(s => ({ t: s.t, q: s.q.map(q => {
+    const v = resp[q.id];
+    return [q.id, q.p, Array.isArray(v) ? v.join(' · ') : String(v == null ? '' : v).trim()];
+  }) }));
+  return JSON.stringify({ versao: VERSAO, servico: SERVICO, email: String(resp.email || '').trim().slice(0, 120), secoes });
+}
+async function enviar() {
+  const btn = $('btn-avancar');
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  const st = v => ({ stringValue: String(v == null ? '' : v) });
+  const insta = String(resp.instagram || '').trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?].*$/, '').slice(0, 40);
+  const doc = { fields: {
+    nome: st(String(resp.nome || '').trim().slice(0, 80)),
+    instagram: st(insta || '-'),
+    whatsapp: st(String(resp.whatsapp || '').replace(/\D/g, '').slice(0, 20)),
+    criadoEm: st(new Date().toISOString()),
+    versao: st(VERSAO),
+    dados: st(montarDados().slice(0, 60000))
+  } };
+  try {
+    const r = await fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_PROJETO + '/databases/(default)/documents/briefings_gps?key=' + FIREBASE_CHAVE,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(doc) });
+    if (!r.ok) throw new Error('status ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    try { localStorage.removeItem(RASCUNHO); } catch (e) {}
+    const nome = String(resp.nome || '').trim().split(' ')[0];
+    $('btn-whats').href = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Oi Emillyn! Aqui é a ' + nome + ', acabei de enviar o briefing da Consultoria de Monetização. Vou te mandar os prints das minhas métricas 📲');
+    $('tela-form').hidden = true; $('tela-fim').hidden = false; window.scrollTo({ top: 0 });
+  } catch (e) {
+    console.warn('briefing não enviado', e);
+    btn.disabled = false; btn.textContent = 'Tentar enviar de novo';
+    $('erro-envio').hidden = false;
+    $('erro-envio').innerHTML = 'Ops, não consegui enviar agora. Tuas respostas estão salvas neste celular: confere a internet e aperta pra tentar de novo. Se continuar, me chama no <a href="https://wa.me/' + WHATSAPP + '" target="_blank" rel="noopener" style="text-decoration:underline">WhatsApp</a>.';
+  }
+}
+if (Object.keys(resp).length) {
+  // Já tinha rascunho: avisa na capa
+  document.querySelector('#tela-capa .btn').textContent = 'Continuar de onde parei';
+}
+</script>
+</body>
+</html>

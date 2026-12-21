@@ -767,14 +767,16 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 <!-- ALUNAS E CLIENTES (só no escritório da Emillyn) -->
 <div id="page-alunas" class="page">
   <div class="page-header">
-    <div class="page-header-left"><h2>🎓 Alunas e clientes</h2><p>Todo mundo que já comprou contigo, por serviço e status, com o briefing do GPS</p></div>
+    <div class="page-header-left"><h2>🎓 Alunas e clientes</h2><p>Todo mundo que já comprou contigo, por serviço e status, com os briefings do GPS e da Consultoria</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn btn-ghost btn-sm" onclick="alCopiarLinkBriefing()">🔗 Copiar link do briefing</button>
+      <button class="btn btn-ghost btn-sm" onclick="alCopiarLinkBriefing()">🔗 Link briefing GPS</button>
+      <button class="btn btn-ghost btn-sm" onclick="alCopiarLinkBriefing('consultoria')">🔗 Link briefing Consultoria</button>
       <button class="btn btn-primary btn-sm" onclick="alEditar(null)">+ Nova aluna</button>
     </div>
   </div>
   <div id="al-cards" class="cards cards-4" style="margin-bottom:14px"></div>
   <div class="section" id="al-briefings"></div>
+  <div class="section" id="cp-box" style="margin-top:14px"></div>
   <div class="section" style="margin-top:14px">
     <div class="section-title"><span>👩‍💻 Alunas e clientes</span></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px" id="al-cats"></div>
@@ -8905,6 +8907,9 @@ function pqiRender(){
 // ===== Alunas e clientes + briefings do GPS (Firebase, coleção briefings_gps) — só no escritório da Emillyn =====
 const AL_KEY = 'ea_alunas';
 const AL_LINK_BRIEFING = 'https://emillynamorim-ass.github.io/escritorio/briefing-gps.html';
+const AL_LINK_BRIEFING_CONS = 'https://emillynamorim-ass.github.io/escritorio/briefing-consultoria.html';
+// Os dois formulários gravam em briefings_gps; o da Consultoria leva servico:'consultoria' dentro de "dados".
+const AL_BR_SERV = { gps: ['🧭 GPS', '#1d4ed8', '#dbeafe', 'BRIEFING GPS DO PERFIL', 'objetivo'], consultoria: ['💰 Consultoria', '#047857', '#d1fae5', 'BRIEFING CONSULTORIA DE MONETIZAÇÃO', 'caminho'] };
 const AL_CATS = [
   ['gps', '🧭 GPS do Perfil', '#1d4ed8', '#dbeafe'],
   ['consultoria', '💰 Consultoria de Monetização', '#047857', '#d1fae5'],
@@ -8927,7 +8932,7 @@ function alIg(s){ return String(s || '').trim().replace(/^@+/, '').replace(/^htt
 function alData(d){ return d ? formatDate(d) : ''; }
 function alBadge(txt, cor, bg){ return '<span style="background:' + bg + ';color:' + cor + ';border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap">' + txt + '</span>'; }
 function alAbrirPagina(){ alRender(); alCarregarBriefings(); }
-function alCopiarLinkBriefing(){ copiarTextoEA(AL_LINK_BRIEFING); }
+function alCopiarLinkBriefing(s){ copiarTextoEA(s === 'consultoria' ? AL_LINK_BRIEFING_CONS : AL_LINK_BRIEFING); }
 
 // ---- Briefings (Firebase) ----
 async function alCarregarBriefings(){
@@ -8940,26 +8945,27 @@ async function alCarregarBriefings(){
   alRenderBriefings(); alRenderCards();
 }
 function alBrDados(b){ try { return JSON.parse(b.dados || '{}'); } catch(e){ return { secoes: [] }; } }
+function alBrServ(b){ const s = alBrDados(b).servico; return AL_BR_SERV[s] ? s : 'gps'; }
 function alBrResp(b, id){ for (const s of (alBrDados(b).secoes || [])) for (const q of s.q || []) if (q[0] === id) return q[2]; return ''; }
 function alAlunaDoBriefing(b){ const ig = alIg(b.instagram); return alGet().find(a => a.briefingId === b.id) || (ig && ig !== '-' ? alGet().find(a => alIg(a.instagram) === ig) : null); }
 function alRenderBriefings(){
   const box = document.getElementById('al-briefings'); if (!box) return;
   const novos = (alBriefings || []).filter(b => !b.visto).length;
   const nav = document.getElementById('al-nav-novos'); if (nav){ nav.style.display = novos ? 'inline-block' : 'none'; nav.textContent = novos; }
-  let h = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>📝 Briefings do GPS <span style="font-size:11px;color:var(--gray);font-weight:400">respostas do formulário</span></span>' +
-    '<span style="display:flex;gap:6px"><a class="btn btn-ghost btn-sm" href="' + AL_LINK_BRIEFING + '" target="_blank" rel="noopener">Ver formulário</a><button class="btn btn-ghost btn-sm" onclick="alCarregarBriefings()">🔄 Atualizar</button></span></div>';
+  let h = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>📝 Briefings <span style="font-size:11px;color:var(--gray);font-weight:400">respostas dos formulários do GPS e da Consultoria</span></span>' +
+    '<span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="' + AL_LINK_BRIEFING + '" target="_blank" rel="noopener">Ver form GPS</a><a class="btn btn-ghost btn-sm" href="' + AL_LINK_BRIEFING_CONS + '" target="_blank" rel="noopener">Ver form Consultoria</a><button class="btn btn-ghost btn-sm" onclick="alCarregarBriefings()">🔄 Atualizar</button></span></div>';
   if (alBrErro === 'site') h += '<p style="font-size:12px;color:var(--gray)">As respostas ficam no Firebase. Abre o escritório pelo site, logada, pra ver.</p>';
   else if (alBrErro) h += '<p style="font-size:12px;color:#b3261e">Não consegui ler os briefings: ' + pqEsc(alBrErro) + (/permission/i.test(alBrErro) ? '<br>Falta publicar a regra nova (briefings_gps) no Firebase.' : '') + '</p>';
   else if (!alBriefings) h += '<p style="font-size:12px;color:var(--gray)">Carregando…</p>';
-  else if (!alBriefings.length) h += '<p style="font-size:12px;color:var(--gray)">Nenhum briefing ainda. Manda o link pra aluna depois que ela comprar o GPS (botão "Copiar link do briefing").</p>';
+  else if (!alBriefings.length) h += '<p style="font-size:12px;color:var(--gray)">Nenhum briefing ainda. Manda o link pra cliente depois que ela comprar o GPS ou a Consultoria (botões "Link briefing" lá em cima).</p>';
   else {
     h += '<div style="overflow-x:auto"><table class="crm-table" style="width:100%;font-size:12px"><thead><tr><th>Quando</th><th>Quem</th><th>Nicho · objetivo</th><th>Aluna</th><th></th></tr></thead><tbody>' +
       alBriefings.map(b => {
-        const al = alAlunaDoBriefing(b);
-        const ig = b.instagram && b.instagram !== '-' ? '<a href="https://instagram.com/' + encodeURIComponent(b.instagram) + '" target="_blank" rel="noopener" style="color:var(--gray)">@' + pqEsc(b.instagram) + '</a>' : '';
+        const al = alAlunaDoBriefing(b), sv = AL_BR_SERV[alBrServ(b)];
+        const ig =b.instagram && b.instagram !== '-' ? '<a href="https://instagram.com/' + encodeURIComponent(b.instagram) + '" target="_blank" rel="noopener" style="color:var(--gray)">@' + pqEsc(b.instagram) + '</a>' : '';
         return '<tr style="' + (b.visto ? '' : 'background:#fff8f3') + '"><td style="white-space:nowrap">' + (b.visto ? '' : '<span class="today-marker" style="margin:0 4px 0 0">NOVO</span>') + pqiQuando(b.criadoEm) + '</td>' +
-          '<td><b>' + pqEsc(b.nome) + '</b><br>' + ig + '</td>' +
-          '<td>' + pqEsc(alBrResp(b, 'nicho')) + '<br><span style="color:var(--gray)">' + pqEsc(alBrResp(b, 'objetivo')) + '</span></td>' +
+          '<td>' + alBadge(sv[0], sv[1], sv[2]) + '<br><b>' + pqEsc(b.nome) + '</b><br>' + ig + '</td>' +
+          '<td>' + pqEsc(alBrResp(b, 'nicho')) + '<br><span style="color:var(--gray)">' + pqEsc(alBrResp(b, sv[4])) + '</span></td>' +
           '<td>' + (al ? alBadge('✓ ' + pqEsc(al.nome.split(' ')[0]), '#047857', '#d1fae5') : '<button class="btn btn-ghost btn-sm" onclick="alVirarAluna(\'' + b.id + '\')">➕ Virar aluna</button>') + '</td>' +
           '<td style="white-space:nowrap"><button class="btn btn-primary btn-sm" onclick="alVerBriefing(\'' + b.id + '\')">Ver respostas</button> ' +
           '<a class="btn btn-ghost btn-sm" href="https://wa.me/' + alTel(b.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a></td></tr>';
@@ -8969,13 +8975,13 @@ function alRenderBriefings(){
 }
 function alBriefingTexto(b){
   const d = alBrDados(b);
-  return 'BRIEFING GPS DO PERFIL · ' + b.nome + ' (@' + b.instagram + ') · ' + pqiQuando(b.criadoEm) + '\n\n' +
+  return AL_BR_SERV[alBrServ(b)][3] + ' · ' + b.nome + ' (@' + b.instagram + ') · ' + pqiQuando(b.criadoEm) + '\n\n' +
     (d.secoes || []).map(s => '== ' + s.t.toUpperCase() + ' ==\n' + (s.q || []).map(q => q[1] + '\n→ ' + (q[2] || '—')).join('\n\n')).join('\n\n');
 }
 function alVerBriefing(id){
   const b = (alBriefings || []).find(x => x.id === id); if (!b) return;
   const d = alBrDados(b), al = alAlunaDoBriefing(b);
-  let h = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px"><div><div style="font-size:11px;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Briefing GPS · ' + pqiQuando(b.criadoEm) + '</div>' +
+  let h = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px"><div><div style="font-size:11px;color:var(--gray);font-weight:700;text-transform:uppercase;letter-spacing:.5px">Briefing ' + (alBrServ(b) === 'consultoria' ? 'Consultoria' : 'GPS') + ' · ' + pqiQuando(b.criadoEm) + '</div>' +
     '<h3 style="font-size:22px;color:var(--brown);margin:2px 0">' + pqEsc(b.nome) + '</h3><div style="font-size:12px;color:var(--gray)">@' + pqEsc(b.instagram) + ' · WhatsApp ' + pqEsc(b.whatsapp) + '</div></div>' +
     '<button class="btn btn-ghost btn-sm" onclick="alFechar()">✕</button></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px">' +
@@ -8998,7 +9004,7 @@ function alVirarAluna(id){
   if (alAlunaDoBriefing(b)){ showToast('Ela já está nas alunas', 'success'); return; }
   const lista = alGet();
   const nova = { id: 'al' + Date.now(), nome: String(b.nome || '').trim(), instagram: b.instagram && b.instagram !== '-' ? b.instagram : '', whatsapp: b.whatsapp || '',
-    categoria: 'gps', status: 'ativa', inicio: ymdLocal(new Date()), fim: '', valor: '', obs: '', briefingId: b.id, criadoEm: Date.now() };
+    categoria: alBrServ(b), status: 'ativa', inicio: ymdLocal(new Date()), fim: '', valor: '', obs: '', briefingId: b.id, criadoEm: Date.now() };
   lista.unshift(nova); alSet(lista);
   showToast('🎓 ' + nova.nome.split(' ')[0] + ' entrou nas alunas', 'success');
   alRender(); alRenderBriefings(); alEditar(nova.id);
@@ -9026,6 +9032,7 @@ function alRenderCards(){
 }
 function alRender(){
   alRenderCards();
+  try { cpRender(); } catch(e){ console.warn('[compradoras]', e); }
   const cats = document.getElementById('al-cats');
   if (cats){
     const t = alGet();
@@ -9090,6 +9097,101 @@ function alAbrirJanela(h){
 }
 function alFechar(){ const f = document.getElementById('al-fundo'); if (f){ f.style.display = 'none'; f.innerHTML = ''; } }
 document.addEventListener('keydown', e => { const f = document.getElementById('al-fundo'); if (e.key === 'Escape' && f && f.style.display !== 'none' && !document.querySelector('.modal-overlay.open')) alFechar(); });
+// ===== Compradoras dos infoprodutos: relacionamento pra evoluir pra serviço =====
+const CP_KEY = 'ea_compradoras';
+if (typeof EA_KEYS !== 'undefined' && !EA_KEYS.includes(CP_KEY)) EA_KEYS.push(CP_KEY);
+const CP_ETAPAS = [
+  ['comprou', '🛒 Comprou', '#9a3412', '#ffedd5'],
+  ['boasvindas', '👋 Boas-vindas enviada', '#b45309', '#fef3c7'],
+  ['conversa', '💬 Conversamos', '#1d4ed8', '#dbeafe'],
+  ['oferta', '🎁 Ofereci serviço', '#6d28d9', '#ede9fe'],
+  ['cliente', '🎓 Virou cliente', '#047857', '#d1fae5'],
+  ['pausa', '⏸️ Sem interesse agora', '#6b7280', '#f3f4f6']
+];
+const CP_PROXIMO = [
+  [/neg[oó]cio em um lugar/i, 'GPS do Perfil ou Mentoria Estrutura'],
+  [/rob[oô]/i, 'GPS do Perfil'],
+  [/monetiz|permuta|indica|publi|renda extra/i, 'Consultoria de Monetização']
+];
+let cpFiltro = '';
+function cpGet(){ try { return JSON.parse(EAStore.getItem(CP_KEY) || '[]') || []; } catch(e){ return []; } }
+function cpSet(l){ EAStore.setItem(CP_KEY, JSON.stringify(l)); }
+function cpEtapa(k){ return CP_ETAPAS.find(e => e[0] === k) || CP_ETAPAS[0]; }
+function cpUltima(c){ return (c.compras || []).map(x => x.data || '').sort().pop() || ''; }
+function cpProximo(c){
+  const prods = (c.compras || []).map(x => x.produto).join(' ');
+  const m = CP_PROXIMO.find(p => p[0].test(prods)); return c.proximo || (m ? m[1] : 'GPS do Perfil');
+}
+function cpEhAluna(c){
+  const ig = alIg(c.instagram), nome = normEA(c.nome || '');
+  return alGet().find(a => (ig && alIg(a.instagram) === ig) || (nome && normEA(a.nome).split(' ')[0] === nome.split(' ')[0] && normEA(a.nome).includes(nome.split(' ').slice(-1)[0])));
+}
+function cpDias(d){ return d ? Math.round((new Date(today() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5) : 0; }
+function cpRender(){
+  const box = document.getElementById('cp-box'); if (!box) return;
+  const todas = cpGet().sort((a, b) => cpUltima(b).localeCompare(cpUltima(a)));
+  const esfriando = todas.filter(c => c.etapa === 'comprou' && cpDias(cpUltima(c)) >= 7 && !cpEhAluna(c));
+  const lista = cpFiltro ? todas.filter(c => c.etapa === cpFiltro) : todas;
+  const chip = (k, txt, n) => '<button onclick="cpFiltro=\'' + k + '\';cpRender()" style="padding:4px 12px;border-radius:20px;border:1.5px solid ' + (cpFiltro === k ? 'var(--brown)' : '#e8ddd8') + ';font-size:11px;font-weight:700;cursor:pointer;background:' + (cpFiltro === k ? 'var(--brown)' : 'white') + ';color:' + (cpFiltro === k ? 'white' : 'var(--gray)') + '">' + txt + ' <span style="opacity:.7">' + n + '</span></button>';
+  let h = '<div class="section-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>📚 Compradoras dos infoprodutos <span style="font-size:11px;color:var(--gray);font-weight:400">relacionamento pra virar serviço</span></span>' +
+    '<button class="btn btn-ghost btn-sm" onclick="cpEditar(null)">+ Compradora</button></div>';
+  if (esfriando.length) h += '<div style="background:#fff8ed;border:1.5px solid #f6d9a8;border-radius:10px;padding:8px 12px;font-size:12px;color:#8a5a12;margin-bottom:10px">⏰ <b>' + esfriando.length + '</b> comprou há mais de 7 dias e ainda não recebeu contato: ' + esfriando.map(c => pqEsc(String(c.nome || '').split(' ')[0])).join(', ') + '</div>';
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + chip('', 'Todas', todas.length) + CP_ETAPAS.map(e => chip(e[0], e[1], todas.filter(c => c.etapa === e[0]).length)).join('') + '</div>';
+  if (!todas.length) h += '<p style="font-size:12px;color:var(--gray)">Ninguém aqui ainda. Quem compra um infoproduto entra aqui (peça pro Claude puxar da Kiwify, ou clica em + Compradora).</p>';
+  else if (!lista.length) h += '<p style="font-size:12px;color:var(--gray)">Ninguém nessa etapa.</p>';
+  else h += '<div style="overflow-x:auto"><table class="crm-table" style="width:100%;font-size:12px"><thead><tr><th>Quem</th><th>Comprou</th><th>Etapa</th><th>Próximo passo</th><th></th></tr></thead><tbody>' +
+    lista.map(c => {
+      const al = cpEhAluna(c), u = cpUltima(c);
+      const ig = c.instagram ? '<a href="https://instagram.com/' + encodeURIComponent(alIg(c.instagram)) + '" target="_blank" rel="noopener" style="color:var(--gray)" onclick="event.stopPropagation()">@' + pqEsc(alIg(c.instagram)) + '</a>' : '<span style="color:#c4b5ab">sem @</span>';
+      return '<tr style="cursor:pointer" onclick="cpEditar(\'' + c.id + '\')"><td><b>' + pqEsc(c.nome) + '</b>' + (al ? ' ' + alBadge('já é aluna', '#047857', '#d1fae5') : '') + '<br>' + ig + '</td>' +
+        '<td>' + (c.compras || []).map(x => '<div style="white-space:nowrap">' + pqEsc(x.produto) + ' <span style="color:var(--gray)">· ' + alData(x.data) + '</span></div>').join('') + '</td>' +
+        '<td onclick="event.stopPropagation()"><select onchange="cpMudarEtapa(\'' + c.id + '\',this.value)" style="border:1.5px solid #e8ddd8;border-radius:8px;padding:4px 6px;font-size:12px;font-family:inherit">' +
+          CP_ETAPAS.map(e => '<option value="' + e[0] + '"' + (c.etapa === e[0] ? ' selected' : '') + '>' + e[1] + '</option>').join('') + '</select>' +
+          (c.ultimoContato ? '<div style="font-size:10px;color:var(--gray);margin-top:2px">último contato ' + alData(c.ultimoContato) + '</div>' : (u ? '<div style="font-size:10px;color:var(--gray);margin-top:2px">comprou há ' + cpDias(u) + ' dia' + (cpDias(u) === 1 ? '' : 's') + '</div>' : '')) + '</td>' +
+        '<td>' + pqEsc(cpProximo(c)) + (c.obs ? '<div style="font-size:11px;color:var(--gray);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + pqEsc(c.obs) + '</div>' : '') + '</td>' +
+        '<td style="white-space:nowrap" onclick="event.stopPropagation()">' + (c.whatsapp ? '<a class="btn btn-ghost btn-sm" href="https://wa.me/' + alTel(c.whatsapp) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  box.innerHTML = h;
+}
+function cpMudarEtapa(id, etapa){
+  const l = cpGet(), c = l.find(x => x.id === id); if (!c) return;
+  c.etapa = etapa; if (etapa !== 'comprou') c.ultimoContato = today();
+  cpSet(l); cpRender(); showToast('Etapa atualizada', 'success');
+}
+function cpEditar(id){
+  const c = id ? cpGet().find(x => x.id === id) : { id: '', nome: '', instagram: '', whatsapp: '', email: '', etapa: 'comprou', proximo: '', obs: '', compras: [{ produto: '', data: today() }] };
+  if (!c) return;
+  const inp = (k, lbl, tipo, ph, val) => '<div class="form-group"><label>' + lbl + '</label><input id="cp-e-' + k + '" type="' + (tipo || 'text') + '" value="' + eaEsc(val != null ? val : (c[k] || '')) + '" placeholder="' + (ph || '') + '"></div>';
+  const compras = (c.compras || []).map(x => x.produto + ' | ' + (x.data || '')).join('\n');
+  const h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="font-size:20px;color:var(--brown)">' + (id ? '📚 ' + pqEsc(c.nome) : '+ Compradora') + '</h3><button class="btn btn-ghost btn-sm" onclick="alFechar()">✕</button></div>' +
+    '<div class="form-grid form-grid-2">' + inp('nome', 'Nome') + inp('instagram', 'Instagram', 'text', '@perfil') + inp('whatsapp', 'WhatsApp', 'tel', '47999999999') + inp('email', 'E-mail', 'email') +
+    '<div class="form-group"><label>Etapa</label><select id="cp-e-etapa">' + CP_ETAPAS.map(e => '<option value="' + e[0] + '"' + (c.etapa === e[0] ? ' selected' : '') + '>' + e[1] + '</option>').join('') + '</select></div>' +
+    inp('proximo', 'Próximo passo (serviço)', 'text', cpProximo(c), c.proximo || '') + '</div>' +
+    '<div class="form-group" style="margin-top:8px"><label>Compras <span style="font-weight:400;color:var(--gray)">(uma por linha: produto | AAAA-MM-DD)</span></label><textarea id="cp-e-compras" rows="3" style="width:100%">' + eaEsc(compras) + '</textarea></div>' +
+    '<div class="form-group" style="margin-top:8px"><label>Anotações do relacionamento</label><textarea id="cp-e-obs" rows="4" style="width:100%" placeholder="O que ela contou, do que precisa, quando falar de novo...">' + eaEsc(c.obs || '') + '</textarea></div>' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px">' + (id ? '<button class="btn btn-ghost btn-sm" style="color:#ef4444" onclick="cpRemover(\'' + id + '\')">🗑 Remover</button>' : '<span></span>') +
+    '<span style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="alFechar()">Cancelar</button><button class="btn btn-primary btn-sm" onclick="cpSalvar(\'' + (id || '') + '\')">Salvar</button></span></div>';
+  alAbrirJanela(h);
+}
+function cpSalvar(id){
+  const v = k => { const el = document.getElementById('cp-e-' + k); return el ? el.value.trim() : ''; };
+  if (!v('nome')){ showToast('Coloca o nome dela', 'error'); return; }
+  const l = cpGet();
+  let c = id ? l.find(x => x.id === id) : null;
+  if (!c){ c = { id: 'cp' + Date.now(), criadoEm: Date.now() }; l.unshift(c); }
+  const etapaAntes = c.etapa;
+  ['nome', 'whatsapp', 'email', 'etapa', 'proximo', 'obs'].forEach(k => c[k] = v(k));
+  c.instagram = alIg(v('instagram'));
+  c.compras = v('compras').split('\n').map(s => s.split('|').map(x => x.trim())).filter(p => p[0]).map(p => ({ produto: p[0], data: /^\d{4}-\d{2}-\d{2}$/.test(p[1] || '') ? p[1] : '' }));
+  if (c.etapa !== etapaAntes && c.etapa !== 'comprou') c.ultimoContato = today();
+  cpSet(l); alFechar(); cpRender(); showToast('Salvo 🤍', 'success');
+}
+async function cpRemover(id){
+  const c = cpGet().find(x => x.id === id); if (!c) return;
+  if (!(await pedirOk('Remover ' + c.nome + ' das compradoras?', 'Remover'))) return;
+  cpSet(cpGet().filter(x => x.id !== id)); alFechar(); cpRender();
+}
+
 // Contador de briefings novos no menu, mesmo sem abrir a página
 setTimeout(() => { try { if (pqiFirebaseOk()) alCarregarBriefings(); } catch(e){} }, 4000);
 
