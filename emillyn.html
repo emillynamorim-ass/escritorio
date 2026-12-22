@@ -1614,6 +1614,10 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
 
   <!--@G<div class="section"><div class="section-title"><span>📋 Meus roteiros</span><button class="btn btn-ghost btn-sm" onclick="procEditar(-1)">+ Roteiro</button></div><p style="font-size:12px;color:var(--gray);margin-bottom:10px">Tuas mensagens e checklists prontos pra copiar. Clica em ✏️ pra mudar do teu jeito.</p><div id="proc-lista"></div></div>@G-->
   <!--@P-->
+  <div class="section"><div class="section-title"><span>✅ Checklists dos processos</span></div>
+    <p style="font-size:12px;color:var(--gray);margin-bottom:10px">Segue o passo a passo sem precisar lembrar do que vem depois. Marca conforme faz; "Recomeçar" limpa pra próxima cliente ou próximo mês.</p>
+    <div id="proc-checklists"></div>
+  </div>
   <!-- PROSPECÇÃO: tu puxa a conversa, o robô assume quando a pessoa responde a palavra -->
   <div class="section"><div class="section-title"><span>🎯 Prospecção no direct: tu começa, o robô termina</span></div>
     <div class="prose" style="font-size:12px;line-height:1.6">
@@ -2550,8 +2554,78 @@ function showPage(id, el) {
   if (id === 'robo') renderRobo();
   if (id === 'pesquisa') renderPesquisa();
   if (id === 'processos' && window.EA_GENERICO) renderProcessos();
-  /*@P*/ if (id === 'alunas') alAbrirPagina(); /*@/P*/
+  /*@P*/ if (id === 'alunas') alAbrirPagina(); if (id === 'processos') pcRender(); /*@/P*/
 }
+/*@P*/
+// Checklists dos processos que se repetem (marcações salvas na nuvem)
+const PC_LISTAS = [
+  {id:'gps', t:'🗺️ Venda e entrega do GPS do Perfil', q:'por cliente', p:[
+    'Pagamento confirmado na Kiwify (aparece sozinho em Compradoras/financeiro)',
+    'Mandar o link do briefing do GPS',
+    'Mandar o contrato em PDF com os dados dela (remarcação: 1x de cada lado, com 36h de antecedência)',
+    'Marcar a data da reunião na agenda (quarta de manhã)',
+    'Briefing respondido: conferir na aba Alunas',
+    'Observar o perfil por alguns dias',
+    'Rodar a skill do GPS e montar os slides no Canva (só fotos e prints ficam contigo)',
+    'Reunião de entrega',
+    'Mandar os slides e abrir os 30 dias de suporte no WhatsApp (anotar o fim na aba Alunas)',
+    'No fim dos 30 dias: pedir depoimento e oferecer o próximo passo (Best ou Consultoria)']},
+  {id:'consult', t:'💰 Consultoria de Monetização', q:'por cliente', p:[
+    'Pagamento confirmado (à vista ou parcela combinada como produto separado na Kiwify)',
+    'Mandar o briefing da consultoria',
+    'Marcar a reunião na agenda (quarta de manhã)',
+    'Pesquisa: perfil, nicho, marcas, programas de afiliação e oportunidades',
+    'Montar o plano individual (tu pesquisa e cria, ela aplica)',
+    'Reunião de entrega',
+    'Acompanhamento combinado no WhatsApp',
+    'No fim: pedir depoimento e registrar o resultado como case']},
+  {id:'best', t:'🎀 Virada do mês do Desafio Best', q:'todo mês', p:[
+    'Definir o Foco do Mês',
+    'Duplicar o template mensal no Notion',
+    'Preencher Relação de Ideias e Banco de Ganchos',
+    'Zerar e abrir o Ranking do Desafio',
+    'Avisar as Bests no grupo do tema novo',
+    'Conferir na Kiwify quem renovou e quem cancelou',
+    'Semana 2 da rotação: posts e stories vendendo o Desafio']},
+  {id:'kompr', t:'🛒 Komprão no mês', q:'todo mês', p:[
+    'Planejamento do mês (quando tu participa)',
+    'Quinta 1: captação de manhã e receita à noite',
+    'Quinta 2: receita',
+    'Editar e enviar os conteúdos',
+    'Alinhamentos semanais (quinta 16h30, quando for)',
+    'Conferir o recebimento do mês no financeiro']},
+  {id:'mes', t:'📊 Fechamento do mês (dias 1 a 5)', q:'todo mês', p:[
+    'Marcar as contas pagas do mês que passou',
+    'Conferir as vendas da Kiwify (a tarefa de segunda puxa sozinha, tu só confere)',
+    'Marcar os recebidos que entraram',
+    'Retirada PF: ir tirando conforme entra, até o mínimo de R$4.500 no mês',
+    'Ver em qual degrau o mês fechou (R$6 mil, R$8 mil, R$10 mil)',
+    'Lançar as contas fixas do mês novo',
+    'Backup: "📤 Exportar agora" na Visão Geral']},
+  {id:'semana', t:'🔄 Começo de cada semana (segunda de manhã)', q:'toda semana', p:[
+    'Qual oferta da rotação: S1 low ticket · S2 Desafio Best · S3 GPS · S4 Consultoria',
+    'Qual palavra do robô entra nos CTAs da semana',
+    'Planejar os posts e stories da semana com o CTA certo',
+    'CRM: abrir 🔥 Quentes e responder quem está esperando',
+    'Conferir retornos (follow-ups) marcados pra semana',
+    'Ver a agenda: reuniões de quarta, Komprão de quinta, aulas de sexta']}
+];
+function pcGet(){ try{ return JSON.parse(EAStore.getItem('ea_proc_check')||'{}'); }catch(e){ return {}; } }
+function pcSet(v){ EAStore.setItem('ea_proc_check', JSON.stringify(v)); }
+function pcRender(){
+  const el = document.getElementById('proc-checklists'); if (!el) return;
+  const st = pcGet();
+  el.innerHTML = PC_LISTAS.map(L => {
+    const m = st[L.id] || {}; const feitos = L.p.filter((_,i) => m[i]).length;
+    return '<details style="border:1px solid #f0e0da;border-radius:10px;padding:10px 12px;margin-bottom:8px"><summary style="cursor:pointer;font-weight:600;font-size:13px;color:var(--brown)">' + L.t
+      + ' <span style="font-weight:400;font-size:11px;color:var(--gray)">· ' + L.q + ' · ' + feitos + '/' + L.p.length + (feitos === L.p.length ? ' ✅' : '') + '</span></summary>'
+      + '<div style="margin-top:8px">' + L.p.map((txt,i) => '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:4px 0;cursor:pointer' + (m[i] ? ';color:var(--gray);text-decoration:line-through' : '') + '"><input type="checkbox"' + (m[i] ? ' checked' : '') + ' onchange="pcMarcar(\'' + L.id + '\',' + i + ',this.checked)" style="margin-top:2px">' + txt + '</label>').join('')
+      + '<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="pcZerar(\'' + L.id + '\')">↺ Recomeçar</button></div></details>';
+  }).join('');
+}
+function pcMarcar(id, i, v){ const st = pcGet(); st[id] = st[id] || {}; if (v) st[id][i] = 1; else delete st[id][i]; pcSet(st); const ab = [...document.querySelectorAll('#proc-checklists details')].map(d => d.open); pcRender(); document.querySelectorAll('#proc-checklists details').forEach((d,k) => d.open = ab[k]); }
+function pcZerar(id){ const st = pcGet(); delete st[id]; pcSet(st); const ab = [...document.querySelectorAll('#proc-checklists details')].map(d => d.open); pcRender(); document.querySelectorAll('#proc-checklists details').forEach((d,k) => d.open = ab[k]); }
+/*@/P*/
 
 // ============================================================
 // ROBÔ DO INSTAGRAM (painel com os números do robô na Cloudflare)
