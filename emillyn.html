@@ -590,6 +590,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;text-align:left
     <button class="tab-btn" onclick="switchTab('crm','kanban',this);document.getElementById('crm-filtros').style.display='flex'">Kanban</button>
     <button class="tab-btn" onclick="switchTab('crm','propostas',this);renderPropostas();document.getElementById('crm-filtros').style.display='none'">📄 Propostas</button>
     <button class="btn btn-ghost btn-sm" id="crm-btn-robo" style="margin-left:auto" onclick="crmAlternarRobo(this)">🤖 Só os do robô</button>
+    <!--@P--><button class="btn btn-ghost btn-sm" id="crm-btn-quentes" onclick="crmAlternarQuentes(this)" title="Só os leads com nota 7 ou mais, da mais quente pra menos quente. Passa o mouse na nota pra ver o porquê.">🔥 Quentes</button><!--@/P-->
     <!--@P--><button class="btn btn-primary btn-sm" onclick="abrirColarAssistente()" title="Cola o bloco CRM-EA que o assistente de vendas entrega">💬 Colar do assistente</button><!--@/P--><!--@G<button class="btn btn-primary btn-sm" onclick="eaAbrirMsgs()" title="As mensagens do botão WhatsApp, por interesse e estágio">✉️ Mensagens do WhatsApp</button>@G-->
   </div>
   <div id="crm-filtros" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 12px">
@@ -2254,6 +2255,45 @@ function crmAlternarRobo(btn) {
   btn.classList.toggle('btn-primary', crmSoRobo); btn.classList.toggle('btn-ghost', !crmSoRobo);
   crmAplicarFiltros();
 }
+// 🔥 Temperatura do lead: nota por intenção, conversa, contato e recência (quem já comprou contigo ganha bônus)
+let crmSoQuentes = false;
+let CRM_RE_SERV = /Consultoria|Mentoria|Servi[cç]o|Publi \(marca\)|Social Media/i, CRM_RE_PALAVRA = /indic|aula/i;
+let CRM_TEMP_ON = false;
+/*@P*/ CRM_TEMP_ON = true; CRM_RE_SERV = /GPS|Consultoria|Mentoria|Publi \(marca\)|Social Media/i; CRM_RE_PALAVRA = /BUSSOLA|MONETIZA|ESTRUTURA|indic|aula|Lucradiva/i; /*@/P*/
+function crmAlternarQuentes(btn) {
+  crmSoQuentes = !crmSoQuentes;
+  btn.classList.toggle('btn-primary', crmSoQuentes); btn.classList.toggle('btn-ghost', !crmSoQuentes);
+  crmAplicarFiltros();
+}
+function crmClientesRef(){
+  let l=[]; try{ if(typeof alGet==='function') l=l.concat(alGet()); }catch(e){} try{ if(typeof cpGet==='function') l=l.concat(cpGet()); }catch(e){}
+  return l.map(x=>({nome:crmNorm(x.nome).split(/\s+/).slice(0,2).join(' '), ig:crmNorm(x.instagram).replace(/^@/,''), tel:String(x.whatsapp||'').replace(/\D/g,'').slice(-8)}));
+}
+function crmEhCliente(lead, ref){
+  const nome=crmNorm(lead['Nome']).replace(/\(.*?\)/g,'').trim().split(/\s+/).slice(0,2).join(' ');
+  const ig=(crmNorm(lead['Instagram']||lead.insta||'')+' '+crmNorm(lead['Nome'])).match(/@([\w.]+)/); const igs=ig?ig[1]:'';
+  const tel=String(lead['Telefone']||'').replace(/\D/g,'').slice(-8);
+  return (ref||crmClientesRef()).some(c=>(c.nome&&nome&&c.nome.includes(' ')&&nome===c.nome)||(c.ig&&igs&&c.ig===igs)||(c.tel.length===8&&tel===c.tel));
+}
+function crmTemperatura(lead, ref){
+  let p=0; const why=[]; const i=String(lead['Interesse']||''); const txt=[lead['Conteudo'],lead['Origem'],lead['Observações']].join(' ');
+  if(CRM_RE_SERV.test(i)){p+=3;why.push('quer serviço');}
+  else if(i&&!/^Outro$|Grupo/i.test(i)){p+=1;why.push('quer produto');}
+  const est=lead['Estágio']||''; if(est==='Proposta enviada'){p+=3;why.push('recebeu proposta');} else if(est==='Conversa iniciada'){p+=1;why.push('conversa iniciada');}
+  if(CRM_RE_PALAVRA.test(txt)){p+=2;why.push('palavra de serviço, aula ou indicação');}
+  const h=(lead.historico||[]).length; if(h>=2){p+=2;why.push(h+' interações');}
+  if(String(lead['Telefone']||'').replace(/\D/g,'').length>=8){p+=1;why.push('tem WhatsApp');}
+  const datas=[lead.data].concat((lead.historico||[]).map(x=>x&&x.data)).filter(Boolean).sort(); const ult=datas[datas.length-1];
+  if(ult){ const d=Math.round((new Date(today())-new Date(ult))/864e5); if(d<=21){p+=2;why.push('falou nas últimas 3 semanas');} else if(d<=45){p+=1;why.push('falou no último mês e meio');} }
+  const cliente=crmEhCliente(lead, ref); if(cliente){p+=2;why.push('já comprou contigo');}
+  const nivel=(est==='Fechado'||est==='Perdido')?'':(p>=7?'quente':p>=4?'morna':'fria');
+  return {p, why, nivel, cliente};
+}
+function crmBadgeTemp(t){
+  if(!CRM_TEMP_ON||!t||!t.nivel) return '';
+  const cfg={quente:['🔥','#fff1ec','#c2410c'],morna:['🌤','#fffbeb','#a16207'],fria:['❄️','#f1f5f9','#64748b']}[t.nivel];
+  return '<span title="'+crmAsEsc('Nota '+t.p+': '+t.why.join(', '))+'" style="font-size:10px;background:'+cfg[1]+';color:'+cfg[2]+';border-radius:4px;padding:1px 5px;margin-left:4px;white-space:nowrap">'+cfg[0]+' '+t.p+'</span>'+(t.cliente?'<span title="Já comprou contigo: dá pra oferecer o próximo serviço ou info" style="font-size:10px;background:#f3e8ff;color:#7e22ce;border-radius:4px;padding:1px 5px;margin-left:3px">💎 cliente</span>':'');
+}
 // Busca + filtros + ordem do CRM (valem pra Lista e Kanban)
 function crmNorm(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim(); }
 function crmAplicarFiltros(){ renderCRMTable(); renderKanban(); }
@@ -2269,8 +2309,10 @@ function crmLeadsVisiveis(){
   const v = id => (document.getElementById(id) || {}).value || '';
   const busca = crmNorm(v('crm-busca')), buscaDig = busca.replace(/\D/g,'');
   const fEst = v('crm-f-estagio'), fInt = v('crm-f-interesse'), ordem = v('crm-f-ordem') || 'prioridade';
-  let itens = crmData.map((lead, i) => ({lead, i})).filter(({lead}) => {
+  const refCli = crmClientesRef();
+  let itens = crmData.map((lead, i) => ({lead, i, temp: crmTemperatura(lead, refCli)})).filter(({lead, temp}) => {
     if (crmSoRobo && lead['Origem'] !== 'Robô do Instagram') return false;
+    if (crmSoQuentes && temp.nivel !== 'quente') return false;
     const est = lead['Estágio'] || '';
     if (fEst === '__ativos' ? (est === 'Fechado' || est === 'Perdido') : (fEst && est !== fEst)) return false;
     if (fInt && lead['Interesse'] !== fInt) return false;
@@ -2285,7 +2327,8 @@ function crmLeadsVisiveis(){
   const hoje = today();
   const dataLead = l => String(l.data || l.pesquisaEm || l['Data'] || '');
   const porNome = (a,b) => String(a.lead['Nome']||'').localeCompare(String(b.lead['Nome']||''),'pt-BR');
-  if (ordem === 'nome') itens.sort(porNome);
+  if (crmSoQuentes || ordem === 'temperatura') itens.sort((a,b) => b.temp.p - a.temp.p || porNome(a,b));
+  else if (ordem === 'nome') itens.sort(porNome);
   else if (ordem === 'recentes') itens.sort((a,b) => dataLead(b.lead).localeCompare(dataLead(a.lead)) || b.i - a.i);
   else if (ordem === 'estagio') itens.sort((a,b) => (ordemEst[a.lead['Estágio']] ?? 5) - (ordemEst[b.lead['Estágio']] ?? 5) || porNome(a,b));
   else itens.sort((a,b) => {
@@ -3258,13 +3301,13 @@ function renderCRMTable() {
   if (!crmData.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--gray);padding:24px">Nenhum lead ainda.</td></tr>'; return; }
   if (!visiveis.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--gray);padding:24px">Ninguém encontrado com essa busca/filtro.</td></tr>'; return; }
   let html = '';
-  visiveis.forEach(({lead, i}) => {
+  visiveis.forEach(({lead, i, temp}) => {
     const phone = (lead['Telefone']||'').replace(/\D/g,'');
     const wppLink = phone ? `https://wa.me/55${phone}?text=${encodeURIComponent(getWPPMsg(lead))}` : '';
     const origemCell = (lead['Origem'] === 'Robô do Instagram' ? '<span class="badge badge-purple">🤖 Robô</span>' : (lead['Origem']||'—')) + (lead['Conteudo'] ? '<br><span style="color:var(--pink-dark);font-size:10px">'+lead['Conteudo'].slice(0,30)+'</span>' : '');
     const fuDate=lead['Followup']||''; const fuBadge=fuDate?(fuDate<today()?'<br><span style="font-size:10px;background:#fef2f2;color:#b03030;border-radius:4px;padding:1px 5px">📅 retorno: '+formatDate(fuDate)+' ⚠️</span>':fuDate===today()?'<br><span style="font-size:10px;background:#fff7ed;color:#c05a00;border-radius:4px;padding:1px 5px">📅 retorno: hoje!</span>':'<br><span style="font-size:10px;background:#f0fdf4;color:#2a7a4f;border-radius:4px;padding:1px 5px">📅 '+formatDate(fuDate)+'</span>'):'';
     html += `<tr onclick="viewLead(${i})" style="cursor:pointer">
-      <td><strong>${lead['Nome']||'—'}</strong>${fuBadge}</td>
+      <td><strong>${lead['Nome']||'—'}</strong>${crmBadgeTemp(temp)}${fuBadge}</td>
       <td>${badgeCanal(lead['Canal'])}</td>
       <td style="font-size:11px;color:var(--gray)">${origemCell}</td>
       <td>${badgeInteresse(lead['Interesse'])}</td><td>${badgeEstagio(lead['Estágio'])}</td>
